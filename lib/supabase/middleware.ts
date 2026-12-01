@@ -33,7 +33,12 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isPublic =
-    path === "/login" || path.startsWith("/preview") || path.startsWith("/auth");
+    path === "/login" ||
+    path === "/forgot-password" ||
+    path === "/reset-password" ||
+    path === "/register" ||
+    path.startsWith("/preview") ||
+    path.startsWith("/auth");
 
   const info = await resolveHost(supabase, request.headers.get("host"));
 
