@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 // 運営(dores.app)ログイン：パスワード → 2段階認証（認証アプリ6桁）→（初回は予備コード表示）。
 // 認証アプリが使えない時は予備コードで復旧。運営操作はDB側でも aal2/復旧窓 を必須化している。
-type Step = "password" | "enroll" | "backup" | "challenge" | "recovery";
+// skipPassword=true: 既にログイン中（運営ページでMFA未完了）→ パスワードを飛ばしてMFAから。
+type Step = "loading" | "password" | "enroll" | "backup" | "challenge" | "recovery";
 
 const inputCls =
   "min-h-[48px] w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder-white/30 outline-none focus:border-white/40";
@@ -28,8 +29,8 @@ function genBackupCodes(n = 10) {
   return codes;
 }
 
-export default function PlatformLoginForm() {
-  const [step, setStep] = useState<Step>("password");
+export default function PlatformLoginForm({ skipPassword = false }: { skipPassword?: boolean }) {
+  const [step, setStep] = useState<Step>(skipPassword ? "loading" : "password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -42,6 +43,21 @@ export default function PlatformLoginForm() {
 
   const sb = () => createClient();
   const toPlatform = () => (window.location.href = "/platform");
+
+  // 既にログイン中でMFA未完了のときは、パスワードを飛ばしてMFAへ
+  useEffect(() => {
+    if (!skipPassword) return;
+    (async () => {
+      setBusy(true);
+      try {
+        await afterPassword();
+      } catch {
+        setErr("2段階認証の準備に失敗しました。再読み込みしてください。");
+      }
+      setBusy(false);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function afterPassword() {
     const supabase = sb();
@@ -152,6 +168,9 @@ export default function PlatformLoginForm() {
   }
 
   // ---- 画面 ----
+  if (step === "loading") {
+    return <p className="py-4 text-center text-sm text-white/60">{err || "準備中…"}</p>;
+  }
   if (step === "password") {
     return (
       <form onSubmit={onPassword} className="space-y-4">
