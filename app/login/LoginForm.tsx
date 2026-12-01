@@ -64,6 +64,13 @@ export default function LoginForm() {
       >
         {busy ? "ログイン中…" : "ログイン"}
       </button>
+
+      <a
+        href="/forgot-password"
+        className="block text-center text-sm text-white/70 underline"
+      >
+        パスワードを忘れた方
+      </a>
     </form>
   );
 }
