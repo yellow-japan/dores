@@ -16,7 +16,7 @@ export const NAV: NavItem[] = [
   { key: "home",     label: "ホーム",   href: "/",        Icon: IconHome,    dock: true },
   { key: "notices",  label: "お知らせ", href: "/notices", Icon: IconBell,    dock: true },
   { key: "store",    label: "店舗",     Icon: IconStore,   dock: true },
-  { key: "people",   label: "人材",     Icon: IconPeople },
+  { key: "people",   label: "人材",     href: "/people",  Icon: IconPeople },
   { key: "report",   label: "日報",     Icon: IconReport },
   { key: "pl",       label: "店舗PL",   Icon: IconChart },
   { key: "labor",    label: "人件費",   Icon: IconYen },
