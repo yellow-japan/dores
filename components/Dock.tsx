@@ -1,34 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { NAV } from "@/components/nav";
+import { usePathname } from "next/navigation";
+import { IconHome, IconReport, IconGrid, IconUser } from "@/components/icons";
 
-// 下部のドック（マックのドック風）。スマホは dock:true の4つ、パソコンは全部。
-export default function Dock() {
+// 下部のドック（マックのドック風）。ホーム・（日報）・機能・わたし。
+// 日報は、その会社で「日報」が使えるときだけ出す（出さない機能はドックからも外す）。
+export default function Dock({ showReport = false }: { showReport?: boolean }) {
   const pathname = usePathname();
-  const router = useRouter();
 
-  function go(item: (typeof NAV)[number]) {
-    if (item.href) router.push(item.href);
-    else alert(`「${item.label}」は準備中です`);
-  }
+  const items = [
+    { key: "home", label: "ホーム", href: "/", Icon: IconHome },
+    ...(showReport ? [{ key: "report", label: "日報", href: "/report", Icon: IconReport }] : []),
+    { key: "apps", label: "機能", href: "/apps", Icon: IconGrid },
+    { key: "me", label: "わたし", href: "/me", Icon: IconUser },
+  ];
+
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
     <nav className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
       <div className="flex items-end gap-1 rounded-2xl border border-white/15 bg-black/35 px-2 py-1.5 backdrop-blur-xl sm:gap-2 sm:px-3">
-        {NAV.map((item) => {
-          const active = item.href === pathname;
-          const onDock = item.dock;
+        {items.map((item) => {
+          const active = isActive(item.href);
           return (
-            <button
+            <Link
               key={item.key}
-              type="button"
-              onClick={() => go(item)}
+              href={item.href}
               aria-label={item.label}
               className={[
                 "group flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition",
-                onDock ? "flex" : "hidden sm:flex",
                 active ? "bg-white/15" : "hover:bg-white/10",
               ].join(" ")}
             >
@@ -41,7 +42,7 @@ export default function Dock() {
                 <item.Icon className="h-5 w-5" />
               </span>
               <span className="text-[10px] font-medium text-white/80">{item.label}</span>
-            </button>
+            </Link>
           );
         })}
       </div>
