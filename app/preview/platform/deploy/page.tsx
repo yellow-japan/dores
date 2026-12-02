@@ -9,9 +9,9 @@ export default function Preview() {
     { layer: "FOUNDATION", label: "土台（共通）", description: "どの会社にも必ず入る共通部分", required: true },
   ];
   const features = [
-    { key: "notices", name: "お知らせ", description: "全社・店舗・個人へのお知らせと確認", stage: "done", layer: "THINKING", current_version: "v1.1" },
-    { key: "shifts", name: "シフト", description: "シフトの作成と共有（構想）", stage: "planning", layer: "DOING", current_version: "v0.1" },
-    { key: "reports", name: "レポート", description: "月次レポート（将来）", stage: "planning", layer: "FUTURE", current_version: "v0.1" },
+    { key: "notices", name: "お知らせ", description: "全社・店舗・個人へのお知らせと確認", stage: "done", layer: "THINKING", current_version: "v1.1", sort_order: 1 },
+    { key: "shifts", name: "シフト", description: "シフトの作成と共有（構想）", stage: "planning", layer: "DOING", current_version: "v0.1", sort_order: 2 },
+    { key: "reports", name: "レポート", description: "月次レポート（将来）", stage: "planning", layer: "FUTURE", current_version: "v0.1", sort_order: 3 },
   ];
   const tenants = [
     { id: "t1", slug: "yellow", display_name: "yellow.inc", status: "active", stores: 4, people: 8 },
