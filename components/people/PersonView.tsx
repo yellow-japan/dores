@@ -29,7 +29,6 @@ type Props = {
     quests: boolean; shifts: boolean; interviewSheet: boolean; privateInfo: boolean; procedures: boolean;
   };
   history: HistoryRow[];
-  priv: PrivateInfo;
 };
 
 function useCardState() {
@@ -53,18 +52,18 @@ function useCardState() {
 }
 
 function Card({
-  id, title, Icon, defaultOpen, badge, isOpen, toggle, onOpen, children,
+  id, title, Icon, defaultOpen, badge, isOpen, toggle, children,
 }: {
   id: string; title: string; Icon: (p: { className?: string }) => React.ReactElement; defaultOpen: boolean;
   badge?: string; isOpen: (id: string, d: boolean) => boolean; toggle: (id: string, d: boolean) => void;
-  onOpen?: () => void; children: React.ReactNode;
+  children: React.ReactNode;
 }) {
   const opened = isOpen(id, defaultOpen);
   return (
     <section className="overflow-hidden rounded-2xl border border-white/12 bg-black/25 backdrop-blur-md">
       <button
         type="button"
-        onClick={() => { if (!opened && onOpen) onOpen(); toggle(id, defaultOpen); }}
+        onClick={() => toggle(id, defaultOpen)}
         className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-white/5"
       >
         <Icon className="h-5 w-5 text-white/80" />
@@ -198,9 +197,11 @@ export default function PersonView(props: Props) {
         )}
       </Card>
 
-      {/* 個人情報（本部MASだけ・開いたら記録） */}
+      {/* 個人情報（本部MASだけ・開いたときにだけ取りに行く＝記録と同時に返す） */}
       {p.show.privateInfo && (
-        <PrivateCard personId={p.personId} priv={p.priv} isOpen={isOpen} toggle={toggle} />
+        <Card id="private" title="個人情報" Icon={IconUser} defaultOpen={false} badge="本部（MAS）だけ" isOpen={isOpen} toggle={toggle}>
+          <PrivatePanel personId={p.personId} />
+        </Card>
       )}
 
       {/* 手続き（登録リンク出し直し＋準備中） */}
@@ -223,26 +224,41 @@ export default function PersonView(props: Props) {
   );
 }
 
-function PrivateCard({
-  personId, priv, isOpen, toggle,
-}: {
-  personId: string; priv: PrivateInfo; isOpen: (id: string, d: boolean) => boolean; toggle: (id: string, d: boolean) => void;
-}) {
-  const [logged, setLogged] = useState(false);
-  async function onOpen() {
-    if (logged) return;
-    setLogged(true);
-    try { await createClient().rpc("log_private_view", { p_target: personId, p_panel: "個人情報" }); } catch { /* ok */ }
-  }
+// 個人情報パネルの中身。Card が開いているときだけ描画される＝開くたびにマウントされる。
+// マウント時に get_person_private を呼ぶので、「開いたまま」で開いたときも必ず記録される。
+function PrivatePanel({ personId }: { personId: string }) {
+  const [status, setStatus] = useState<"loading" | "error" | "done">("loading");
+  const [data, setData] = useState<PrivateInfo>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data: rows, error } = await createClient().rpc("get_person_private", { p_target: personId });
+        if (!alive) return;
+        if (error) { setStatus("error"); return; }
+        const row = Array.isArray(rows) ? rows[0] : rows;
+        setData(row ?? { legal_name: null, legal_name_kana: null, email: null, phone: null, birth_date: null });
+        setStatus("done");
+      } catch {
+        if (alive) setStatus("error");
+      }
+    })();
+    return () => { alive = false; };
+  }, [personId]);
+
+  if (status === "loading") return <p className="text-sm text-white/55">読み込み中…</p>;
+  if (status === "error") return <p className="text-sm text-rose-300">表示できませんでした。</p>;
+
   const rows: [string, string | null][] = [
-    ["本名", priv?.legal_name ?? null],
-    ["フリガナ", priv?.legal_name_kana ?? null],
-    ["メール", priv?.email ?? null],
-    ["電話", priv?.phone ?? null],
-    ["生年月日", priv?.birth_date ?? null],
+    ["本名", data?.legal_name ?? null],
+    ["フリガナ", data?.legal_name_kana ?? null],
+    ["メール", data?.email ?? null],
+    ["電話", data?.phone ?? null],
+    ["生年月日", data?.birth_date ?? null],
   ];
   return (
-    <Card id="private" title="個人情報" Icon={IconUser} defaultOpen={false} badge="本部（MAS）だけ" isOpen={isOpen} toggle={toggle} onOpen={onOpen}>
+    <>
       <dl className="space-y-1.5 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3">
@@ -252,6 +268,6 @@ function PrivateCard({
         ))}
       </dl>
       <p className="mt-2 text-[11px] text-white/40">開いたことは記録されます（記録は本部だけが見られます）。</p>
-    </Card>
+    </>
   );
 }
