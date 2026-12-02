@@ -1,0 +1,158 @@
+import { cache } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/**
+ * 人材ページ（本部・エリア長・店長の道具）用のデータ。
+ * 見える範囲は RLS（can_see_person）に任せる：本部=全員 / エリア長=担当エリア / 店長=自店 / 本人=自分。
+ * 主役はニックネーム（display_name）。本名はここでは扱わない（個人ページの「個人情報」だけ）。
+ */
+
+// 社員かアルバイトか（番号の付け方で判定：YA… = アルバイト、Y… = 社員）
+export function kindOfCode(code: string): "employee" | "part" {
+  return /^YA/i.test(code) ? "part" : "employee";
+}
+export const kindLabel: Record<string, string> = { employee: "社員", part: "アルバイト" };
+
+export type PersonLite = {
+  id: string;
+  display_name: string;
+  employee_code: string;
+  auth_user_id: string | null;
+  employment_status: string;
+  kind: "employee" | "part";
+  store_id: string | null;
+  store_name: string | null;
+  position: string | null;
+  rank_name: string | null;
+  joined_on: string | null;
+  roles: string[];
+};
+
+type RawPerson = {
+  id: string;
+  display_name: string;
+  employee_code: string;
+  auth_user_id: string | null;
+  employment_status: string;
+  joined_on: string | null;
+  assignments: {
+    store_id: string | null;
+    position: string | null;
+    end_on: string | null;
+    assignment_type: string;
+    stores: { name: string } | null;
+  }[];
+  rank_history: { rank_id: string; achieved_on: string; ranks: { name: string } | null }[];
+  role_grants: { role: string; end_on: string | null }[];
+};
+
+function shape(p: RawPerson): PersonLite {
+  const cur = p.assignments
+    ?.filter((a) => a.end_on === null && a.store_id)
+    .sort((x, y) => Number(y.assignment_type === "primary") - Number(x.assignment_type === "primary"))[0];
+  const rank = (p.rank_history ?? [])
+    .slice()
+    .sort((a, b) => (a.achieved_on < b.achieved_on ? 1 : -1))[0];
+  return {
+    id: p.id,
+    display_name: p.display_name,
+    employee_code: p.employee_code,
+    auth_user_id: p.auth_user_id,
+    employment_status: p.employment_status,
+    kind: kindOfCode(p.employee_code),
+    store_id: cur?.store_id ?? null,
+    store_name: cur?.stores?.name ?? null,
+    position: cur?.position ?? null,
+    rank_name: rank?.ranks?.name ?? null,
+    joined_on: p.joined_on,
+    roles: [...new Set((p.role_grants ?? []).filter((g) => g.end_on === null).map((g) => g.role))],
+  };
+}
+
+const SELECT =
+  "id, display_name, employee_code, auth_user_id, employment_status, joined_on, " +
+  "assignments(store_id, position, end_on, assignment_type, stores(name)), " +
+  "rank_history(rank_id, achieved_on, ranks(name)), " +
+  "role_grants(role, end_on)";
+
+export const roleLabel: Record<string, string> = {
+  MAS: "本部", AREA: "エリア長", LEA: "店長", MEM: "社員", PART: "アルバイト", FC: "FC",
+};
+
+// 見える範囲の在籍者（退職を除く）。RLS により範囲は自動で絞られる。
+export async function listVisiblePeople(supabase: SupabaseClient): Promise<PersonLite[]> {
+  const { data } = await supabase
+    .from("people")
+    .select(SELECT)
+    .neq("employment_status", "resigned");
+  return ((data ?? []) as unknown as RawPerson[]).map(shape);
+}
+
+// ある店舗の在籍者（退職を除く）。
+export async function listStorePeople(
+  supabase: SupabaseClient,
+  storeId: string,
+): Promise<PersonLite[]> {
+  // assignments 経由だと RLS の都合で取りこぼすため、人を取ってから店舗で絞る
+  const all = await listVisiblePeople(supabase);
+  return all.filter((p) => p.store_id === storeId);
+}
+
+// いま有効な登録リンク（送付済み）の person_id 集合
+export async function activeInviteSet(supabase: SupabaseClient): Promise<Set<string>> {
+  const { data } = await supabase
+    .from("registration_invites")
+    .select("person_id")
+    .eq("status", "active");
+  return new Set((data ?? []).map((r) => r.person_id as string));
+}
+
+export type StoreSummary = {
+  id: string;
+  name: string;
+  employees: number;
+  parts: number;
+  registered: number;
+  total: number;
+};
+
+// 店舗ごとの人数・登録の進み。見える人だけを数える。
+export function storeSummaries(people: PersonLite[]): StoreSummary[] {
+  const byStore = new Map<string, StoreSummary>();
+  for (const p of people) {
+    if (!p.store_id || !p.store_name) continue;
+    let s = byStore.get(p.store_id);
+    if (!s) {
+      s = { id: p.store_id, name: p.store_name, employees: 0, parts: 0, registered: 0, total: 0 };
+      byStore.set(p.store_id, s);
+    }
+    s.total++;
+    if (p.kind === "part") s.parts++;
+    else s.employees++;
+    if (p.auth_user_id) s.registered++;
+  }
+  return [...byStore.values()].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+}
+
+// 人材ページを使える人か（本部の道具なので“権限”で出す：MAS / AREA / LEA）
+export const canUsePeopleTool = cache(
+  async (supabase: SupabaseClient, meId: string): Promise<boolean> => {
+    const { data } = await supabase
+      .from("role_grants")
+      .select("id")
+      .eq("person_id", meId)
+      .in("role", ["MAS", "AREA", "LEA"])
+      .is("end_on", null)
+      .lte("start_on", new Date().toISOString().slice(0, 10))
+      .limit(1);
+    return (data?.length ?? 0) > 0;
+  },
+);
+
+// ランクの選択肢（絞り込み用）。無ければ空（UIは「未設定」を出す）。
+export async function listRanks(
+  supabase: SupabaseClient,
+): Promise<{ id: string; name: string }[]> {
+  const { data } = await supabase.from("ranks").select("id, name").order("sort_order");
+  return (data ?? []).map((r) => ({ id: r.id, name: r.name as string }));
+}
