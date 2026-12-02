@@ -4,16 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconHome, IconReport, IconGrid, IconUser } from "@/components/icons";
 
-// 下部のドック（マックのドック風）。ホーム・（日報）・機能・わたし。
-// 日報は、その会社で「日報」が使えるときだけ出す（出さない機能はドックからも外す）。
-export default function Dock({ showReport = false }: { showReport?: boolean }) {
+// 下部のドック（マックのドック風）。ホーム・（日報）・機能・（PRIVATE）。
+// 日報は、その会社で「日報」が使えるときだけ出す。
+// PRIVATE（本人ページ）は、本部(MAS)・運営には出さない（一般スタッフだけ）。
+export default function Dock({ showReport = false, showPrivate = true }: { showReport?: boolean; showPrivate?: boolean }) {
   const pathname = usePathname();
 
   const items = [
     { key: "home", label: "ホーム", href: "/", Icon: IconHome },
     ...(showReport ? [{ key: "report", label: "日報", href: "/report", Icon: IconReport }] : []),
     { key: "apps", label: "機能", href: "/apps", Icon: IconGrid },
-    { key: "me", label: "PRIVATE", href: "/me", Icon: IconUser },
+    ...(showPrivate ? [{ key: "me", label: "PRIVATE", href: "/me", Icon: IconUser }] : []),
   ];
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
