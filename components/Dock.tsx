@@ -13,7 +13,7 @@ export default function Dock({ showReport = false }: { showReport?: boolean }) {
     { key: "home", label: "ホーム", href: "/", Icon: IconHome },
     ...(showReport ? [{ key: "report", label: "日報", href: "/report", Icon: IconReport }] : []),
     { key: "apps", label: "機能", href: "/apps", Icon: IconGrid },
-    { key: "me", label: "わたし", href: "/me", Icon: IconUser },
+    { key: "me", label: "PRIVATE", href: "/me", Icon: IconUser },
   ];
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
