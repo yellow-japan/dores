@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { getMe } from "@/lib/data";
+import { getMe, getIsMas } from "@/lib/data";
 import {
   listVisiblePeople, activeInviteSet, storeSummaries, canUsePeopleTool, listRanks,
 } from "@/lib/people";
+import { featureStates, widgetAvailable } from "@/lib/widgets";
 import PeopleTop from "@/components/people/PeopleTop";
 
 /**
@@ -26,13 +27,19 @@ export default async function PeoplePage() {
     );
   }
 
-  const [people, inviteSet, ranks] = await Promise.all([
+  const [people, inviteSet, ranks, states, isMas, areaRes] = await Promise.all([
     listVisiblePeople(supabase),
     activeInviteSet(supabase),
     listRanks(supabase),
+    featureStates(supabase),
+    getIsMas(supabase),
+    supabase.from("role_grants").select("id").eq("person_id", me!.id).eq("role", "AREA").is("end_on", null).limit(1),
   ]);
 
   const stores = storeSummaries(people);
+  // 人材分析ボタン：people_analytics が使えて、本部(MAS)かエリア長のときだけ出す（中身は2回目）
+  const isArea = (areaRes.data?.length ?? 0) > 0;
+  const showAnalytics = widgetAvailable(states, "peopleAnalytics") && (isMas || isArea);
 
   return (
     <PeopleTop
@@ -40,6 +47,7 @@ export default async function PeoplePage() {
       ranks={ranks}
       invited={[...inviteSet]}
       stores={stores}
+      showAnalytics={showAnalytics}
     />
   );
 }
