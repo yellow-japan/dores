@@ -11,11 +11,11 @@ export default function PreviewOps() {
         <HomeView
           userName="小林"
           dateStr="11月26日(水)"
-          greetingStr="おつかれさまです"
           unreadCount={1}
           latest={[
             { id: "1", title: "テストB：全社お知らせ", is_important: true, published_at: "2026-11-26" },
           ]}
+          show={{ notices: true, calendar: false, myStore: false, shift: false, task: false, dailyReport: false, myPeoplePower: false }}
         />
       </AppShell>
     </>
