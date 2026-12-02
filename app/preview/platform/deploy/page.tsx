@@ -9,9 +9,15 @@ export default function Preview() {
     { layer: "FOUNDATION", label: "土台（共通）", description: "どの会社にも必ず入る共通部分", required: true },
   ];
   const features = [
-    { key: "notices", name: "お知らせ", description: "全社・店舗・個人へのお知らせと確認", stage: "done", layer: "THINKING", current_version: "v1.1", sort_order: 1 },
-    { key: "shifts", name: "シフト", description: "シフトの作成と共有（構想）", stage: "planning", layer: "DOING", current_version: "v0.1", sort_order: 2 },
-    { key: "reports", name: "レポート", description: "月次レポート（将来）", stage: "planning", layer: "FUTURE", current_version: "v0.1", sort_order: 3 },
+    { key: "notices", name: "お知らせ", description: "全社・店舗・個人へのお知らせと確認", stage: "done", layer: "THINKING", current_version: "v1.1", sort_order: 1, category: "daily" },
+    { key: "shifts", name: "シフト", description: "シフトの作成と共有（構想）", stage: "planning", layer: "DOING", current_version: "v0.1", sort_order: 2, category: "daily" },
+    { key: "reports", name: "レポート", description: "月次レポート（将来）", stage: "planning", layer: "FUTURE", current_version: "v0.1", sort_order: 3, category: "store" },
+  ];
+  const categories = [
+    { code: "daily", label: "毎日つかう", sort_order: 1 },
+    { code: "people", label: "人と育成", sort_order: 2 },
+    { code: "store", label: "お店と数字", sort_order: 3 },
+    { code: "learn", label: "考える・学ぶ", sort_order: 4 },
   ];
   const tenants = [
     { id: "t1", slug: "yellow", display_name: "yellow.inc", status: "active", stores: 4, people: 8 },
@@ -27,7 +33,7 @@ export default function Preview() {
   ];
   return (
     <PlatformShell userName="小林" dateStr="11月26日(水)" active="deploy">
-      <DeployView layers={layers} features={features} tenants={tenants} matrix={matrix} />
+      <DeployView layers={layers} features={features} tenants={tenants} matrix={matrix} categories={categories} />
     </PlatformShell>
   );
 }
