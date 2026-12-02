@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import FeatureCell from "@/components/platform/FeatureCell";
-import type { FeatureRow, TenantRow, TenantFeatureRow, LayerRow } from "@/lib/platform";
+import type { FeatureRow, TenantRow, TenantFeatureRow, LayerRow, CategoryRow } from "@/lib/platform";
 
 const STAGES = [
   { key: "planning", label: "計画中" },
@@ -50,11 +50,13 @@ export default function FeatureAdminList({
   features,
   tenants,
   matrix,
+  categories,
 }: {
   layers: LayerRow[];
   features: FeatureRow[];
   tenants: TenantRow[];
   matrix: TenantFeatureRow[];
+  categories: CategoryRow[];
 }) {
   const router = useRouter();
   const sb = () => createClient();
@@ -62,6 +64,7 @@ export default function FeatureAdminList({
   const roadmapLayers = layers.filter((l) => l.layer !== "FOUNDATION");
   const layerOptions = roadmapLayers.length ? roadmapLayers : layers;
   const maxSort = features.reduce((m, f) => Math.max(m, f.sort_order || 0), 0);
+  const catLabel: Record<string, string> = Object.fromEntries(categories.map((c) => [c.code, c.label]));
 
   const [filter, setFilter] = useState<string>("all");
   const [busy, setBusy] = useState(false);
@@ -73,6 +76,7 @@ export default function FeatureAdminList({
   const [aDesc, setADesc] = useState("");
   const [aLayer, setALayer] = useState(layerOptions[0]?.layer ?? "DOING");
   const [aStage, setAStage] = useState("planning");
+  const [aCat, setACat] = useState(categories[0]?.code ?? "");
   const [aKey, setAKey] = useState("");
   const [showKey, setShowKey] = useState(false);
 
@@ -97,6 +101,7 @@ export default function FeatureAdminList({
         description: aDesc.trim() || null,
         layer: aLayer,
         stage: aStage,
+        category: aCat || null,
         current_version: "v1.0",
         sort_order: maxSort + 1,
       });
@@ -121,6 +126,7 @@ export default function FeatureAdminList({
   const [eLayer, setELayer] = useState("");
   const [eStage, setEStage] = useState("");
   const [eVer, setEVer] = useState("");
+  const [eCat, setECat] = useState("");
   function openEdit(f: FeatureRow) {
     setEditKey(f.key);
     setEName(f.name);
@@ -128,6 +134,7 @@ export default function FeatureAdminList({
     setELayer(f.layer ?? "");
     setEStage(f.stage);
     setEVer(f.current_version);
+    setECat(f.category ?? "");
     setErr("");
   }
   async function submitEdit(e: React.FormEvent) {
@@ -145,6 +152,7 @@ export default function FeatureAdminList({
         description: eDesc.trim() || null,
         layer: eLayer || null,
         stage: eStage,
+        category: eCat || null,
         current_version: eVer.trim() || "v1.0",
       })
       .eq("key", editKey);
@@ -215,6 +223,17 @@ export default function FeatureAdminList({
                 ))}
               </select>
             </label>
+            <label className="block">
+              <span className="mb-1 block text-xs text-white/60">まとまり（機能一覧の並び）</span>
+              <select value={aCat} onChange={(e) => setACat(e.target.value)} className={inputCls + " min-w-[12rem]"}>
+                <option value="" className="bg-neutral-800">（未設定）</option>
+                {categories.map((c) => (
+                  <option key={c.code} value={c.code} className="bg-neutral-800">
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div>
               <span className="mb-1 block text-xs text-white/60">段階</span>
               <StageButtons value={aStage} onChange={setAStage} />
@@ -260,6 +279,9 @@ export default function FeatureAdminList({
                   <span className="font-bold text-white">{f.name}</span>
                   <span className="text-[11px] text-white/40">{f.current_version}</span>
                   <span className={`rounded-md border px-1.5 py-0.5 text-[10px] ${stageCls[f.stage]}`}>{stageLabel[f.stage]}</span>
+                  {f.category && catLabel[f.category] && (
+                    <span className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-white/50">{catLabel[f.category]}</span>
+                  )}
                   {f.description && <span className="ml-auto hidden truncate text-xs text-white/45 sm:inline">{f.description}</span>}
                   <span className="ml-auto text-xs text-white/30 sm:ml-2">{editKey === f.key ? "閉じる" : "編集"}</span>
                 </button>
@@ -282,6 +304,17 @@ export default function FeatureAdminList({
                           {layerOptions.map((l) => (
                             <option key={l.layer} value={l.layer} className="bg-neutral-800">
                               {l.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-white/60">まとまり（機能一覧の並び）</span>
+                        <select value={eCat} onChange={(e) => setECat(e.target.value)} className={inputCls + " min-w-[12rem]"}>
+                          <option value="" className="bg-neutral-800">（未設定）</option>
+                          {categories.map((c) => (
+                            <option key={c.code} value={c.code} className="bg-neutral-800">
+                              {c.label}
                             </option>
                           ))}
                         </select>
