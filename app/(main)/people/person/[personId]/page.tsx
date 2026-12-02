@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import { canUsePeopleTool, kindOfCode } from "@/lib/people";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
-import PersonView, { type HistoryRow, type PrivateInfo } from "@/components/people/PersonView";
+import PersonView, { type HistoryRow } from "@/components/people/PersonView";
 
 function tenure(joined: string | null): string | null {
   if (!joined) return null;
@@ -81,17 +81,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
   }
   history.sort((a, b) => (b.when ?? "").localeCompare(a.when ?? ""));
 
-  // 個人情報（本部MASだけ取得＝他の人には一切渡さない）
-  let priv: PrivateInfo = null;
-  if (isMas) {
-    const { data } = await supabase
-      .from("people_private")
-      .select("legal_name, legal_name_kana, email, phone, birth_date")
-      .eq("person_id", personId)
-      .maybeSingle();
-    priv = data ?? { legal_name: null, legal_name_kana: null, email: null, phone: null, birth_date: null };
-  }
-
+  // 個人情報は「開いたときにだけ」取りに行く（get_person_private）。ここでは読まない＝最初の通信に個人情報は入らない。
   const show = {
     skillRadar: isAreaOrMas && widgetAvailable(states, "skillRadar"),
     dailyReport: kind === "employee" && widgetAvailable(states, "dailyReport"),
@@ -119,7 +109,6 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       employmentLabel={empLabel[person.employment_status] ?? person.employment_status}
       show={show}
       history={history}
-      priv={priv}
     />
   );
 }
