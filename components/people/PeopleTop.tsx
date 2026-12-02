@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { kindLabel, roleLabel, type PersonLite } from "@/lib/people";
 import type { StoreSummary } from "@/lib/people";
-import { IconSearch, IconStore } from "@/components/icons";
+import { IconSearch, IconStore, IconChart } from "@/components/icons";
 
 const PAGE = 20;
 const RECENT_KEY = "dores_recent_people";
@@ -24,11 +24,13 @@ export default function PeopleTop({
   ranks,
   invited,
   stores,
+  showAnalytics = false,
 }: {
   people: PersonLite[];
   ranks: { id: string; name: string }[];
   invited: string[];
   stores: StoreSummary[];
+  showAnalytics?: boolean;
 }) {
   const invitedSet = useMemo(() => new Set(invited), [invited]);
 
@@ -90,6 +92,20 @@ export default function PeopleTop({
           入口は4つ：①名前でさがす ②本部が見ておきたい人 ③条件でしぼる ④店舗から
         </p>
       </div>
+
+      {/* 人材分析（本部・エリア長・people_analytics が使えるときだけ。中身は2回目） */}
+      {showAnalytics && (
+        <Link
+          href="/people/analytics"
+          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-md hover:bg-black/35"
+        >
+          <span className="flex items-center gap-2 font-bold text-white">
+            <IconChart className="h-5 w-5" />
+            人材分析
+          </span>
+          <span className="text-white/40">›</span>
+        </Link>
+      )}
 
       {/* ① 名前・番号でさがす */}
       <section>
