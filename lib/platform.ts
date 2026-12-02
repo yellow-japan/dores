@@ -51,12 +51,13 @@ export type FeatureRow = {
   stage: string;
   layer: string | null;
   current_version: string;
+  sort_order: number;
 };
 
 export async function listFeatures(supabase: SupabaseClient): Promise<FeatureRow[]> {
   const { data } = await supabase
     .from("features")
-    .select("key, name, description, stage, layer, current_version")
+    .select("key, name, description, stage, layer, current_version, sort_order")
     .order("sort_order");
   return data ?? [];
 }
