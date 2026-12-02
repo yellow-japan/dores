@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import OpsBanner from "@/components/platform/OpsBanner";
 import { getMe, getBranding, getStoreName } from "@/lib/data";
+import { featureStates, widgetAvailable } from "@/lib/widgets";
 
 const PLATFORM_URL =
   process.env.NEXT_PUBLIC_PLATFORM_URL ?? "https://dores-home.vercel.app";
@@ -9,8 +10,13 @@ const PLATFORM_URL =
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   // 未ログインは middleware が /login に送るので、ここでは本人情報と設定を並行取得する
   const supabase = await createClient();
-  const [me, branding] = await Promise.all([getMe(supabase), getBranding(supabase)]);
+  const [me, branding, states] = await Promise.all([
+    getMe(supabase),
+    getBranding(supabase),
+    featureStates(supabase),
+  ]);
   const storeName = me ? await getStoreName(supabase, me.id) : null;
+  const showReport = widgetAvailable(states, "dailyReport");
 
   // DO'reS運営として「所属以外の会社に入っている」間だけ、上に帯を出す（追加2）
   let ops: { companyName: string; sessionId: string } | null = null;
@@ -44,6 +50,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         companyName={branding.companyName}
         storeName={storeName}
         backgroundUrl={branding.backgroundUrl}
+        showReport={showReport}
       >
         {children}
       </AppShell>
