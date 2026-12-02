@@ -11,13 +11,13 @@ export default function PreviewPage() {
       <HomeView
         userName="テスト太郎"
         dateStr="11月23日(月)"
-        greetingStr="おつかれさまです"
         unreadCount={2}
         latest={[
           { id: "1", title: "【重要】テスト全社お知らせ", is_important: true, published_at: "2026-11-23" },
           { id: "2", title: "テスト：店舗A向け", is_important: false, published_at: "2026-11-23" },
           { id: "3", title: "テスト：関東エリア向け", is_important: false, published_at: "2026-11-23" },
         ]}
+        show={{ notices: true, calendar: false, myStore: false, shift: false, task: false, dailyReport: false, myPeoplePower: false }}
       />
     </AppShell>
   );
