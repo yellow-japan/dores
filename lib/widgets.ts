@@ -21,6 +21,7 @@ export const WIDGET = {
   skillRadar: "skill_radar",
   quests: "quests",
   interviewSheet: "interview_sheet",
+  peopleAnalytics: "people_analytics",
 } as const;
 
 export type WidgetKey = keyof typeof WIDGET;
@@ -75,6 +76,7 @@ export const FEATURE_AUDIENCE: Record<string, Audience> = {
   people: "manager",
   interview_sheet: "manager",
   recruiting: "manager",
+  people_analytics: "manager",
 };
 export function audienceOf(key: string): Audience {
   return FEATURE_AUDIENCE[key] ?? "all";
