@@ -6,11 +6,12 @@ type Props = {
   storeName?: string | null;
   backgroundUrl: string;
   showReport?: boolean;
+  showPrivate?: boolean;
   children: React.ReactNode;
 };
 
 // 全画面共通の枠：背景イラスト＋薄い暗い膜／上部「DO'reS｜会社名＋店舗名」／下部ドック
-export default function AppShell({ companyName, storeName, backgroundUrl, showReport, children }: Props) {
+export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showPrivate, children }: Props) {
   return (
     <div className="relative min-h-dvh">
       {/* 背景イラスト */}
@@ -41,7 +42,7 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
         {children}
       </main>
 
-      <Dock showReport={showReport} />
+      <Dock showReport={showReport} showPrivate={showPrivate} />
     </div>
   );
 }
