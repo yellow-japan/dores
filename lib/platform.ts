@@ -52,12 +52,26 @@ export type FeatureRow = {
   layer: string | null;
   current_version: string;
   sort_order: number;
+  category: string | null;
 };
 
 export async function listFeatures(supabase: SupabaseClient): Promise<FeatureRow[]> {
   const { data } = await supabase
     .from("features")
-    .select("key, name, description, stage, layer, current_version, sort_order")
+    .select("key, name, description, stage, layer, current_version, sort_order, category")
+    .order("sort_order");
+  return data ?? [];
+}
+
+// 機能のまとまり（機能一覧 /apps の並び。「開発と反映」で機能ごとに選ぶ）
+export type CategoryRow = { code: string; label: string; sort_order: number };
+
+export async function listFeatureCategories(
+  supabase: SupabaseClient,
+): Promise<CategoryRow[]> {
+  const { data } = await supabase
+    .from("feature_categories")
+    .select("code, label, sort_order")
     .order("sort_order");
   return data ?? [];
 }
