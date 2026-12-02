@@ -54,3 +54,33 @@ export const IconHistory = (p: P) => (
 export const IconDoor = (p: P) => (
   <svg {...base} className={p.className}><path d="M14 3H6v18h8" /><path d="M14 3l4 2v14l-4 2V3Z" /><path d="M11 12v0" /></svg>
 );
+export const IconGrid = (p: P) => (
+  <svg {...base} className={p.className}><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>
+);
+export const IconUser = (p: P) => (
+  <svg {...base} className={p.className}><circle cx="12" cy="8" r="3.4" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>
+);
+export const IconSearch = (p: P) => (
+  <svg {...base} className={p.className}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
+);
+export const IconStar = (p: P) => (
+  <svg {...base} className={p.className}><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9Z" /></svg>
+);
+export const IconChat = (p: P) => (
+  <svg {...base} className={p.className}><path d="M4 5h16v11H9l-4 3v-3H4Z" /><path d="M8 9.5h8M8 12.5h5" /></svg>
+);
+export const IconClock = (p: P) => (
+  <svg {...base} className={p.className}><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.2 2" /></svg>
+);
+export const IconTask = (p: P) => (
+  <svg {...base} className={p.className}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8.5 12.2l2.3 2.3 4.7-5" /></svg>
+);
+export const IconCalendar = (p: P) => (
+  <svg {...base} className={p.className}><rect x="3.5" y="5" width="17" height="16" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
+);
+export const IconTarget = (p: P) => (
+  <svg {...base} className={p.className}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></svg>
+);
+export const IconBook = (p: P) => (
+  <svg {...base} className={p.className}><path d="M5 4h9a2 2 0 0 1 2 2v14H7a2 2 0 0 0-2 2V4Z" /><path d="M16 6h3v14h-3" /></svg>
+);
