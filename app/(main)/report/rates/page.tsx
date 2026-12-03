@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import {
-  canReadReports, readableStores, getDailySettings, periodOptions, ratesScope, notSubmitted, jstToday, addDays,
+  canReadReports, reportStoreScope, getDailySettings, periodOptions, ratesScope, notSubmitted, jstToday, addDays,
 } from "@/lib/daily-report";
 import RatesControls from "@/components/daily/RatesControls";
 
@@ -42,8 +42,8 @@ export default async function RatesPage({ searchParams }: { searchParams: Promis
   const today = jstToday();
   const yday = addDays(today, -1);
 
-  const [stores, rows, missToday, missYday] = await Promise.all([
-    readableStores(supabase),
+  const [scope, rows, missToday, missYday] = await Promise.all([
+    reportStoreScope(supabase, me!.id),
     ratesScope(supabase, active.from, active.to, store || undefined),
     notSubmitted(supabase, today, store || undefined),
     notSubmitted(supabase, yday, store || undefined),
@@ -56,7 +56,7 @@ export default async function RatesPage({ searchParams }: { searchParams: Promis
         <p className="mt-1 text-sm text-white/70">純提出（締切までに出せたか）と結果の提出（最終的に出せたか）。</p>
       </div>
 
-      <RatesControls periods={periods} activePeriod={active.key} stores={stores} activeStore={store} />
+      <RatesControls periods={periods} activePeriod={active.key} stores={scope.stores} activeStore={store} allLabel={scope.allLabel} single={scope.single} />
 
       {/* まだ出ていない */}
       <section className="grid grid-cols-2 gap-3">
