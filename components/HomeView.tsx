@@ -24,7 +24,7 @@ type Props = {
     dailyReport: boolean;
     myPeoplePower: boolean;
   };
-  daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean } | null;
+  daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null } | null;
 };
 
 // 小窓：要点だけ。使える機能だけ出す。
@@ -120,7 +120,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
             <h2 className="text-base font-bold text-white">今日の日報</h2>
             <span className="ml-auto text-[11px] text-white/45">締切 25時</span>
           </div>
-          <DailyReportForm compact date={daily.date} items={daily.items} report={daily.report} canWrite={daily.canWrite} />
+          <DailyReportForm compact date={daily.date} items={daily.items} report={daily.report} canWrite={daily.canWrite} stores={daily.stores} defaultStoreId={daily.defaultStoreId} />
         </section>
       )}
 
