@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 
 // 日報の読む一覧の絞り込み（店・日付・2以下）。URLに入れてサーバーで絞る。
 export default function ReportFilterBar({
-  stores, storeId, date, onlyLow,
+  stores, storeId, date, onlyLow, allLabel, single,
 }: {
   stores: { id: string; name: string }[];
   storeId: string; date: string; onlyLow: boolean;
+  allLabel: string; single: { id: string; name: string } | null;
 }) {
   const router = useRouter();
   function go(next: { store?: string; date?: string; low?: boolean }) {
@@ -21,10 +22,14 @@ export default function ReportFilterBar({
   const inputCls = "min-h-[40px] rounded-lg border border-white/15 bg-white/[0.06] px-2 text-sm text-white outline-none focus:border-white/40";
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select value={storeId} onChange={(e) => go({ store: e.target.value })} className={inputCls}>
-        <option value="" className="bg-neutral-800">すべての店</option>
-        {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
-      </select>
+      {single ? (
+        <span className="min-h-[40px] rounded-lg border border-white/12 bg-white/5 px-3 py-2 text-sm text-white/80">{single.name}</span>
+      ) : (
+        <select value={storeId} onChange={(e) => go({ store: e.target.value })} className={inputCls}>
+          <option value="" className="bg-neutral-800">{allLabel}</option>
+          {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
+        </select>
+      )}
       <input type="date" value={date} onChange={(e) => go({ date: e.target.value })} className={inputCls} />
       <button
         onClick={() => go({ low: !onlyLow })}
