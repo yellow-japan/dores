@@ -1,0 +1,285 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// 日報 v1 のデータ層。主役はニックネーム・時刻は日本時間(JST)で考える。
+
+export type DailyItem = {
+  id: string;
+  item_key: string;
+  label: string;
+  input_type: "text" | "textarea";
+  required: boolean;
+  required_if_low: boolean;
+  sort_order: number;
+};
+
+export type DailySettings = {
+  started_on: string | null;
+  deadline_hour: number;
+  backfill_days: number;
+  yleague_start_date: string | null;
+  yleague_period_months: number;
+};
+
+export type DailyReport = {
+  id: string;
+  report_date: string;
+  status: "draft" | "submitted";
+  quality: number | null;
+  on_time: boolean | null;
+  first_submitted_at: string | null;
+  answers: Record<string, string>;
+} | null;
+
+// 営業クオリティ5段階の目安（正本どおり・画面に出す）
+export const QUALITY_GUIDE: Record<number, string> = {
+  5: "最高：お客様もスタッフも笑顔で、狙い以上の営業ができた",
+  4: "良い：大きな問題がなく、良い場面が多かった",
+  3: "普通：いつもどおり。良かった点も課題もあった",
+  2: "課題あり：お客様を待たせた・連携がうまくいかなかったなど、直すべき場面があった",
+  1: "大きな課題：クレーム・大きなミス・人手が足りないなどで、営業がくずれた",
+};
+
+// JSTの「今日」(YYYY-MM-DD)
+export function jstToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo" }).format(new Date());
+}
+export function addDays(date: string, n: number): string {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+export function addMonths(date: string, n: number): string {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// 提出率を見る期間の選択肢（今月・先月・Yリーグの今期/前期）。期は設定があるときだけ。
+export type PeriodOpt = { key: string; label: string; from: string; to: string };
+export function periodOptions(settings: DailySettings | null): PeriodOpt[] {
+  const today = jstToday();
+  const firstThis = today.slice(0, 7) + "-01";
+  const firstLast = addMonths(firstThis, -1);
+  const lastLast = addDays(firstThis, -1);
+  const opts: PeriodOpt[] = [
+    { key: "this_month", label: "今月", from: firstThis, to: today },
+    { key: "last_month", label: "先月", from: firstLast, to: lastLast },
+  ];
+  const start = settings?.yleague_start_date;
+  const months = settings?.yleague_period_months ?? 4;
+  if (start && start <= today) {
+    // 今日が入る期の番号を探す
+    let k = 0;
+    while (addMonths(start, (k + 1) * months) <= today) k++;
+    const termRange = (i: number) => ({ from: addMonths(start, i * months), to: addDays(addMonths(start, (i + 1) * months), -1) });
+    const cur = termRange(k);
+    opts.push({ key: "this_term", label: "今期", from: cur.from, to: cur.to < today ? cur.to : today });
+    if (k > 0) { const prev = termRange(k - 1); opts.push({ key: "last_term", label: "前期", from: prev.from, to: prev.to }); }
+  }
+  return opts;
+}
+
+export type RateRow = { person_id: string; display_name: string; store_name: string | null; should_days: number; pure_days: number; result_days: number };
+
+export async function ratesScope(supabase: SupabaseClient, from: string, to: string, storeId?: string): Promise<RateRow[]> {
+  const { data } = await supabase.rpc("daily_report_rates_scope", { p_from: from, p_to: to, p_store: storeId ?? null });
+  return (data ?? []) as RateRow[];
+}
+export async function notSubmitted(supabase: SupabaseClient, date: string, storeId?: string): Promise<{ person_id: string; display_name: string; store_name: string | null }[]> {
+  const { data } = await supabase.rpc("daily_report_not_submitted", { p_date: date, p_store: storeId ?? null });
+  return (data ?? []) as { person_id: string; display_name: string; store_name: string | null }[];
+}
+
+export async function getDailySettings(supabase: SupabaseClient): Promise<DailySettings | null> {
+  const { data } = await supabase
+    .from("daily_report_settings")
+    .select("started_on, deadline_hour, backfill_days, yleague_start_date, yleague_period_months")
+    .maybeSingle();
+  return (data as DailySettings) ?? null;
+}
+
+// 自分に出す項目（使う=active・自分のランク以上）。v1は全員共通のみ（min_rank_sort=null）。
+export async function getDailyItems(supabase: SupabaseClient): Promise<DailyItem[]> {
+  const { data } = await supabase
+    .from("daily_report_items")
+    .select("id, item_key, label, input_type, required, required_if_low, sort_order, min_rank_sort")
+    .eq("active", true)
+    .order("sort_order");
+  return ((data ?? []) as (DailyItem & { min_rank_sort: number | null })[])
+    .filter((i) => i.min_rank_sort == null);
+}
+
+export async function isDailyWriter(supabase: SupabaseClient, meId: string): Promise<boolean> {
+  const { data } = await supabase.rpc("is_report_writer", { p_person: meId });
+  return data === true;
+}
+
+export async function getReportForDate(
+  supabase: SupabaseClient,
+  personId: string,
+  date: string,
+): Promise<DailyReport> {
+  const { data } = await supabase
+    .from("daily_reports")
+    .select("id, report_date, status, quality, on_time, first_submitted_at")
+    .eq("person_id", personId)
+    .eq("report_date", date)
+    .maybeSingle();
+  if (!data) return null;
+  const { data: ans } = await supabase
+    .from("daily_report_answers")
+    .select("item_id, value_text")
+    .eq("report_id", data.id);
+  const answers: Record<string, string> = {};
+  for (const a of (ans ?? []) as { item_id: string; value_text: string | null }[]) {
+    answers[a.item_id] = a.value_text ?? "";
+  }
+  return { ...(data as Omit<NonNullable<DailyReport>, "answers">), answers };
+}
+
+// ===== 読む側（店長/エリア長/本部が、見てよい範囲の日報を読む） =====
+
+export type ReportRow = {
+  id: string;
+  report_date: string;
+  quality: number | null;
+  on_time: boolean | null;
+  person_id: string;
+  person_name: string;
+  store_name: string | null;
+  snippet: string;
+};
+
+// 日報が使える会社で、見てよい範囲の日報の「読む道具」を使える人か（本部・エリア長・店長）
+export async function canReadReports(supabase: SupabaseClient, meId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("role_grants")
+    .select("id")
+    .eq("person_id", meId)
+    .in("role", ["MAS", "AREA", "LEA"])
+    .is("end_on", null)
+    .lte("start_on", new Date().toISOString().slice(0, 10))
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+}
+
+// 読める店舗（絞り込み用）。RLSで見える店舗だけ返る。
+export async function readableStores(supabase: SupabaseClient): Promise<{ id: string; name: string }[]> {
+  const { data } = await supabase.from("stores").select("id, name").order("name");
+  return (data ?? []).map((s) => ({ id: s.id as string, name: s.name as string }));
+}
+
+// 一覧（要約）。RLSで範囲は自動で絞られる。ページ送り（limit+1でhasMore判定）。
+export async function listDailyReports(
+  supabase: SupabaseClient,
+  opts: { storeId?: string; date?: string; personId?: string; onlyLow?: boolean; limit: number; offset: number },
+): Promise<{ rows: ReportRow[]; hasMore: boolean }> {
+  let qb = supabase
+    .from("daily_reports")
+    .select("id, report_date, quality, on_time, person_id, people(display_name), stores(name)")
+    .eq("status", "submitted")
+    .order("report_date", { ascending: false })
+    .range(opts.offset, opts.offset + opts.limit); // limit+1件
+  if (opts.storeId) qb = qb.eq("store_id", opts.storeId);
+  if (opts.date) qb = qb.eq("report_date", opts.date);
+  if (opts.personId) qb = qb.eq("person_id", opts.personId);
+  if (opts.onlyLow) qb = qb.lte("quality", 2);
+  const { data } = await qb;
+  const raw = (data ?? []) as unknown as {
+    id: string; report_date: string; quality: number | null; on_time: boolean | null;
+    person_id: string; people: { display_name: string } | null; stores: { name: string } | null;
+  }[];
+  const page = raw.slice(0, opts.limit);
+  // 1行の要約（良かったこと優先・なければ最初の答え）
+  const ids = page.map((r) => r.id);
+  const snippets = new Map<string, string>();
+  if (ids.length) {
+    const { data: ans } = await supabase
+      .from("daily_report_answers")
+      .select("report_id, value_text, daily_report_items(item_key, sort_order)")
+      .in("report_id", ids);
+    const byReport = new Map<string, { key: string; sort: number; v: string }[]>();
+    for (const a of (ans ?? []) as unknown as { report_id: string; value_text: string | null; daily_report_items: { item_key: string; sort_order: number } | null }[]) {
+      const v = (a.value_text ?? "").trim();
+      if (!v) continue;
+      const arr = byReport.get(a.report_id) ?? [];
+      arr.push({ key: a.daily_report_items?.item_key ?? "", sort: a.daily_report_items?.sort_order ?? 99, v });
+      byReport.set(a.report_id, arr);
+    }
+    for (const [rid, arr] of byReport) {
+      arr.sort((x, y) => (x.key === "good" ? -1 : y.key === "good" ? 1 : x.sort - y.sort));
+      snippets.set(rid, arr[0].v.replace(/\s+/g, " ").slice(0, 60));
+    }
+  }
+  const rows: ReportRow[] = page.map((r) => ({
+    id: r.id, report_date: r.report_date, quality: r.quality, on_time: r.on_time,
+    person_id: r.person_id, person_name: r.people?.display_name ?? "—",
+    store_name: r.stores?.name ?? null, snippet: snippets.get(r.id) ?? "",
+  }));
+  return { rows, hasMore: raw.length > opts.limit };
+}
+
+export type ReportDetail = {
+  id: string; report_date: string; quality: number | null; on_time: boolean | null;
+  person_id: string; person_name: string; store_name: string | null; first_submitted_at: string | null;
+  answers: { label: string; value: string }[];
+} | null;
+
+export async function getDailyReportDetail(supabase: SupabaseClient, reportId: string): Promise<ReportDetail> {
+  const { data } = await supabase
+    .from("daily_reports")
+    .select("id, report_date, quality, on_time, person_id, first_submitted_at, people(display_name), stores(name)")
+    .eq("id", reportId)
+    .maybeSingle();
+  if (!data) return null;
+  const d = data as unknown as { id: string; report_date: string; quality: number | null; on_time: boolean | null; person_id: string; first_submitted_at: string | null; people: { display_name: string } | null; stores: { name: string } | null };
+  const { data: ans } = await supabase
+    .from("daily_report_answers")
+    .select("value_text, daily_report_items(label, sort_order, active)")
+    .eq("report_id", reportId);
+  const answers = ((ans ?? []) as unknown as { value_text: string | null; daily_report_items: { label: string; sort_order: number } | null }[])
+    .map((a) => ({ label: a.daily_report_items?.label ?? "", value: (a.value_text ?? "").trim(), sort: a.daily_report_items?.sort_order ?? 99 }))
+    .filter((a) => a.value)
+    .sort((x, y) => x.sort - y.sort)
+    .map(({ label, value }) => ({ label, value }));
+  return {
+    id: d.id, report_date: d.report_date, quality: d.quality, on_time: d.on_time, person_id: d.person_id,
+    person_name: d.people?.display_name ?? "—", store_name: d.stores?.name ?? null,
+    first_submitted_at: d.first_submitted_at, answers,
+  };
+}
+
+// 個人ページの日報カード用：今月の純/結果 と、直近7日の営業クオリティ
+export type PersonDailySummary = {
+  pureRate: number | null; resultRate: number | null; shouldDays: number;
+  last7: { date: string; quality: number | null }[];
+};
+export async function getPersonDailySummary(supabase: SupabaseClient, personId: string): Promise<PersonDailySummary> {
+  const today = jstToday();
+  const from = today.slice(0, 7) + "-01";
+  const { data: rate } = await supabase.rpc("daily_report_rates", { p_person: personId, p_from: from, p_to: today });
+  const rr = (Array.isArray(rate) ? rate[0] : rate) as { should_days: number; pure_days: number; result_days: number } | undefined;
+  const should = rr?.should_days ?? 0;
+  const pureRate = should > 0 ? Math.round(((rr?.pure_days ?? 0) / should) * 100) : null;
+  const resultRate = should > 0 ? Math.round(((rr?.result_days ?? 0) / should) * 100) : null;
+  const from7 = addDays(today, -6);
+  const { data: reps } = await supabase
+    .from("daily_reports").select("report_date, quality")
+    .eq("person_id", personId).eq("status", "submitted")
+    .gte("report_date", from7).lte("report_date", today);
+  const byDate = new Map((reps ?? []).map((r) => [r.report_date as string, r.quality as number | null]));
+  const last7: { date: string; quality: number | null }[] = [];
+  for (let i = 6; i >= 0; i--) { const d = addDays(today, -i); last7.push({ date: d, quality: byDate.get(d) ?? null }); }
+  return { pureRate, resultRate, shouldDays: should, last7 };
+}
+
+// その日が休みに登録されているか
+export async function isDayOff(supabase: SupabaseClient, personId: string, date: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("daily_report_days_off")
+    .select("id")
+    .eq("person_id", personId)
+    .eq("off_date", date)
+    .maybeSingle();
+  return !!data;
+}
