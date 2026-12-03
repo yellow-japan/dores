@@ -317,6 +317,58 @@ returns table (should_days int, pure_days int, result_days int) language sql sta
 $$;
 grant execute on function daily_report_rates(uuid,date,date) to authenticated;
 
+-- 範囲ぶんの提出率を1クエリで（本部=全社/エリア長=担当/店長=自店・見てよい社員だけ）
+create or replace function daily_report_rates_scope(p_from date, p_to date, p_store uuid default null)
+returns table (person_id uuid, display_name text, store_name text, should_days int, pure_days int, result_days int)
+language sql stable security definer set search_path = public, pg_temp as $$
+  with days as (
+    select d::date as d from generate_series(
+      greatest(p_from, coalesce((select started_on from daily_report_settings where tenant_id=current_tenant_id()), p_from)),
+      least(p_to, dr_jst_today()), interval '1 day') g(d)
+  ),
+  ppl as (
+    select distinct on (p.id) p.id, p.display_name, s.name as store_name
+    from people p
+    join employment_history e on e.person_id=p.id and e.kind='employee' and e.end_on is null
+    join assignments a on a.person_id=p.id and a.store_id is not null and a.end_on is null
+    join stores s on s.id=a.store_id
+    where p.tenant_id=current_tenant_id() and p.employment_status<>'resigned'
+      and can_see_person(p.id) and (p_store is null or a.store_id=p_store)
+    order by p.id, case when a.assignment_type='primary' then 0 else 1 end
+  ),
+  should as (
+    select pp.id pid, dd.d
+    from ppl pp cross join days dd
+    where exists (select 1 from assignments a where a.person_id=pp.id and a.store_id is not null and a.start_on<=dd.d and (a.end_on is null or a.end_on>=dd.d))
+      and not exists (select 1 from daily_report_days_off o where o.person_id=pp.id and o.off_date=dd.d and o.tenant_id=current_tenant_id())
+  )
+  select pp.id, pp.display_name, pp.store_name,
+    (select count(*) from should sh where sh.pid=pp.id)::int,
+    (select count(*) from should sh join daily_reports r on r.person_id=pp.id and r.report_date=sh.d and r.tenant_id=current_tenant_id() and r.on_time is true where sh.pid=pp.id)::int,
+    (select count(*) from should sh join daily_reports r on r.person_id=pp.id and r.report_date=sh.d and r.tenant_id=current_tenant_id() and r.status='submitted' where sh.pid=pp.id)::int
+  from ppl pp
+  order by pp.store_name nulls last, pp.display_name;
+$$;
+grant execute on function daily_report_rates_scope(date,date,uuid) to authenticated;
+
+-- ある日に「まだ出ていない」社員（書くべきなのに提出なし・見てよい範囲だけ）
+create or replace function daily_report_not_submitted(p_date date, p_store uuid default null)
+returns table (person_id uuid, display_name text, store_name text)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select distinct on (p.id) p.id, p.display_name, s.name
+  from people p
+  join employment_history e on e.person_id=p.id and e.kind='employee' and e.end_on is null
+  join assignments a on a.person_id=p.id and a.store_id is not null and a.end_on is null and a.start_on<=p_date
+  join stores s on s.id=a.store_id
+  where p.tenant_id=current_tenant_id() and p.employment_status<>'resigned'
+    and can_see_person(p.id) and (p_store is null or a.store_id=p_store)
+    and p_date >= coalesce((select started_on from daily_report_settings where tenant_id=current_tenant_id()), p_date)
+    and not exists (select 1 from daily_report_days_off o where o.person_id=p.id and o.off_date=p_date and o.tenant_id=current_tenant_id())
+    and not exists (select 1 from daily_reports r where r.person_id=p.id and r.report_date=p_date and r.tenant_id=current_tenant_id() and r.status='submitted')
+  order by p.id, s.name;
+$$;
+grant execute on function daily_report_not_submitted(date,uuid) to authenticated;
+
 -- -------------------------------------------------------------
 -- 7. RLS
 -- -------------------------------------------------------------
