@@ -3,6 +3,7 @@ import HomeView, { type NoticeLite } from "@/components/HomeView";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
+import { canUseTasks, getMyTasks } from "@/lib/tasks";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -64,6 +65,15 @@ export default async function HomePage() {
     daily = { date, items, report, canWrite: !off, stores, defaultStoreId: myStore };
   }
 
+  // 「タスク」小窓：使える＆社員のときだけ、抱えている数と期限切れを出す
+  let tasks: { open: number; overdue: number } | null = null;
+  if (show.task && me && (await canUseTasks(supabase))) {
+    const today = jstToday();
+    const mine = await getMyTasks(supabase, me.id);
+    const open = mine.filter((t) => t.status !== "done");
+    tasks = { open: open.length, overdue: open.filter((t) => t.due_on && t.due_on < today).length };
+  }
+
   return (
     <HomeView
       userName={userName}
@@ -72,6 +82,7 @@ export default async function HomePage() {
       latest={latest}
       show={show}
       daily={daily}
+      tasks={tasks}
     />
   );
 }
