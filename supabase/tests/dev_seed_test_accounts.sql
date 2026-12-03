@@ -53,6 +53,12 @@ begin
     (t,p_mem ,'テスト 社員' ,'t-mem@yellow.test')
   on conflict (person_id) do update set legal_name=excluded.legal_name, email=excluded.email;
 
+  -- 雇用区分（全員「社員」として。日報を書けるように＝is_report_writer=true）
+  if not exists(select 1 from employment_history where person_id=p_mas  and end_on is null) then insert into employment_history(tenant_id,person_id,kind,start_on) values(t,p_mas ,'employee',current_date-400); end if;
+  if not exists(select 1 from employment_history where person_id=p_area and end_on is null) then insert into employment_history(tenant_id,person_id,kind,start_on) values(t,p_area,'employee',current_date-400); end if;
+  if not exists(select 1 from employment_history where person_id=p_lea  and end_on is null) then insert into employment_history(tenant_id,person_id,kind,start_on) values(t,p_lea ,'employee',current_date-300); end if;
+  if not exists(select 1 from employment_history where person_id=p_mem  and end_on is null) then insert into employment_history(tenant_id,person_id,kind,start_on) values(t,p_mem ,'employee',current_date-100); end if;
+
   -- 役割（無ければ付ける）
   if not exists(select 1 from role_grants where person_id=p_mas  and role='MAS'  and end_on is null) then insert into role_grants(tenant_id,person_id,role,scope,start_on)          values(t,p_mas ,'MAS' ,'all'  ,current_date); end if;
   if not exists(select 1 from role_grants where person_id=p_area and role='AREA' and end_on is null) then insert into role_grants(tenant_id,person_id,role,scope,scope_id,start_on) values(t,p_area,'AREA','area' ,v_a1,current_date); end if;
