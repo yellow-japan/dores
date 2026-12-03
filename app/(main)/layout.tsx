@@ -4,6 +4,7 @@ import OpsBanner from "@/components/platform/OpsBanner";
 import { getMe, getBranding, getStoreName, getIsMas } from "@/lib/data";
 import { getIsPlatformAdmin } from "@/lib/platform";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { canUseTasks } from "@/lib/tasks";
 
 const PLATFORM_URL =
   process.env.NEXT_PUBLIC_PLATFORM_URL ?? "https://dores-home.vercel.app";
@@ -20,6 +21,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   ]);
   const storeName = me ? await getStoreName(supabase, me.id) : null;
   const showReport = widgetAvailable(states, "dailyReport");
+  // タスクのドックは、会社で使える＆本人が社員のときだけ
+  const showTasks = widgetAvailable(states, "task") && (me ? await canUseTasks(supabase) : false);
   // 本人ページ(PRIVATE)は、本部(MAS)・運営には出さない。一般スタッフにだけ出す（代表決定 2026-12-02）
   const showPrivate = !(isMas || isPlatform);
 
@@ -56,6 +59,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         storeName={storeName}
         backgroundUrl={branding.backgroundUrl}
         showReport={showReport}
+        showTasks={showTasks}
         showPrivate={showPrivate}
       >
         {children}
