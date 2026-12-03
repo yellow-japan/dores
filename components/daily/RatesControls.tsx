@@ -5,10 +5,11 @@ import type { PeriodOpt } from "@/lib/daily-report";
 
 // 提出率の期間（今月/先月/期）と店の切り替え。
 export default function RatesControls({
-  periods, activePeriod, stores, activeStore,
+  periods, activePeriod, stores, activeStore, allLabel, single,
 }: {
   periods: PeriodOpt[]; activePeriod: string;
   stores: { id: string; name: string }[]; activeStore: string;
+  allLabel: string; single: { id: string; name: string } | null;
 }) {
   const router = useRouter();
   const go = (period: string, store: string) => {
@@ -27,11 +28,15 @@ export default function RatesControls({
           </button>
         ))}
       </div>
-      <select value={activeStore} onChange={(e) => go(activePeriod, e.target.value)}
-        className="min-h-[40px] rounded-lg border border-white/15 bg-white/[0.06] px-2 text-sm text-white outline-none focus:border-white/40">
-        <option value="" className="bg-neutral-800">すべての店</option>
-        {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
-      </select>
+      {single ? (
+        <span className="inline-block min-h-[40px] rounded-lg border border-white/12 bg-white/5 px-3 py-2 text-sm text-white/80">{single.name}</span>
+      ) : (
+        <select value={activeStore} onChange={(e) => go(activePeriod, e.target.value)}
+          className="min-h-[40px] rounded-lg border border-white/15 bg-white/[0.06] px-2 text-sm text-white outline-none focus:border-white/40">
+          <option value="" className="bg-neutral-800">{allLabel}</option>
+          {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
+        </select>
+      )}
     </div>
   );
 }
