@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import HomeView, { type NoticeLite } from "@/components/HomeView";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
-import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday } from "@/lib/daily-report";
+import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -54,12 +54,14 @@ export default async function HomePage() {
   let daily: Parameters<typeof HomeView>[0]["daily"] = null;
   if (show.dailyReport && me && (await isDailyWriter(supabase, me.id))) {
     const date = jstToday();
-    const [report, off, items] = await Promise.all([
+    const [report, off, items, stores, myStore] = await Promise.all([
       getReportForDate(supabase, me.id, date),
       isDayOff(supabase, me.id, date),
       getDailyItems(supabase),
+      pickableStores(supabase),
+      getMyStoreId(supabase, me.id),
     ]);
-    daily = { date, items, report, canWrite: !off };
+    daily = { date, items, report, canWrite: !off, stores, defaultStoreId: myStore };
   }
 
   return (
