@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
-import { canReadReports, readableStores, listDailyReports } from "@/lib/daily-report";
+import { canReadReports, reportStoreScope, listDailyReports } from "@/lib/daily-report";
 import ReportFilterBar from "@/components/daily/ReportFilterBar";
 
 const PAGE = 30;
@@ -22,12 +22,12 @@ export default async function ReportReadPage({ searchParams }: { searchParams: P
   }
   const canRead = me ? await canReadReports(supabase, me.id) : false;
   if (!canRead) {
-    return <div className="space-y-4"><h1 className="text-xl font-black text-white">みんなの日報</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">日報を読めるのは店長・エリア長・本部です。自分の日報は「日報」から書けます。</p></div>;
+    return <div className="space-y-4"><h1 className="text-xl font-black text-white">Other Member</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">日報を読めるのは店長・エリア長・本部です。自分の日報は「日報」から書けます。</p></div>;
   }
 
   const page = Math.max(0, parseInt(sp.p ?? "0", 10) || 0);
-  const [stores, { rows, hasMore }] = await Promise.all([
-    readableStores(supabase),
+  const [scope, { rows, hasMore }] = await Promise.all([
+    reportStoreScope(supabase, me!.id),
     listDailyReports(supabase, { storeId: sp.store, date: sp.date, personId: sp.person, onlyLow: sp.low === "1", limit: PAGE, offset: page * PAGE }),
   ]);
   const qs = (p: number) => {
@@ -40,13 +40,12 @@ export default async function ReportReadPage({ searchParams }: { searchParams: P
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="text-xl font-black text-white">みんなの日報</h1>
-          <p className="mt-1 text-sm text-white/70">店長は自店、エリア長は担当エリア、本部は全員。要約→押すと全文。</p>
+          <h1 className="text-xl font-black text-white">Other Member</h1>
         </div>
         <Link href="/report/rates" className="shrink-0 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">提出率</Link>
       </div>
 
-      <ReportFilterBar stores={stores} storeId={sp.store ?? ""} date={sp.date ?? ""} onlyLow={sp.low === "1"} />
+      <ReportFilterBar stores={scope.stores} storeId={sp.store ?? ""} date={sp.date ?? ""} onlyLow={sp.low === "1"} allLabel={scope.allLabel} single={scope.single} />
 
       {rows.length === 0 ? (
         <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">当てはまる日報がありません。</p>
