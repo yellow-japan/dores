@@ -10,6 +10,7 @@ const CARDS_KEY = "dores_person_cards";
 const RECENT_KEY = "dores_recent_people";
 
 export type HistoryRow = { kind: "join" | "assign" | "rank" | "code"; when: string | null; text: string };
+export type DailyCard = { pureRate: number | null; resultRate: number | null; last7: { date: string; quality: number | null }[] } | null;
 export type PrivateInfo = { legal_name: string | null; legal_name_kana: string | null; email: string | null; phone: string | null; birth_date: string | null } | null;
 
 type Props = {
@@ -29,6 +30,7 @@ type Props = {
     quests: boolean; shifts: boolean; interviewSheet: boolean; privateInfo: boolean; procedures: boolean;
   };
   history: HistoryRow[];
+  dailyCard?: DailyCard;
 };
 
 function useCardState() {
@@ -148,7 +150,36 @@ export default function PersonView(props: Props) {
 
       {/* 日報（社員・daily_report available） */}
       {p.show.dailyReport && (
-        <Card id="report" title="日報" Icon={IconReport} defaultOpen isOpen={isOpen} toggle={toggle}><Soon feature="日報" /></Card>
+        <Card id="report" title="日報" Icon={IconReport} defaultOpen
+          badge={p.dailyCard && p.dailyCard.pureRate != null ? `純 ${p.dailyCard.pureRate}%` : undefined}
+          isOpen={isOpen} toggle={toggle}>
+          {p.dailyCard ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
+                  <p className="text-[11px] text-white/55">純提出率</p>
+                  <p className="text-xl font-black text-amber-300">{p.dailyCard.pureRate == null ? "—" : p.dailyCard.pureRate + "%"}</p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
+                  <p className="text-[11px] text-white/55">結果の提出率</p>
+                  <p className="text-xl font-black text-emerald-300">{p.dailyCard.resultRate == null ? "—" : p.dailyCard.resultRate + "%"}</p>
+                </div>
+              </div>
+              <div>
+                <p className="mb-1 text-[11px] text-white/50">この7日の営業クオリティ</p>
+                <div className="flex items-end gap-1" style={{ height: 44 }}>
+                  {p.dailyCard.last7.map((d) => (
+                    <div key={d.date} className="flex flex-1 flex-col items-center justify-end" title={d.date}>
+                      <div className={`w-full rounded-sm ${d.quality == null ? "bg-white/10" : d.quality <= 2 ? "bg-rose-500/80" : d.quality === 3 ? "bg-white/30" : d.quality === 4 ? "bg-emerald-400/70" : "bg-amber-400"}`}
+                        style={{ height: d.quality == null ? 4 : d.quality * 8 }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <Link href={`/report/read?person=${p.personId}`} className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">日報を読む ›</Link>
+            </div>
+          ) : <Soon feature="日報" />}
+        </Card>
       )}
 
       {/* 担当店舗（社員・store_page available） */}
