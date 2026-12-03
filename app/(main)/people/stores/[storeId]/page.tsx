@@ -25,7 +25,9 @@ export default async function StorePeoplePage({
     );
   }
 
-  // 店舗名（RLSで見える店舗だけ）。見えない店舗は 404。
+  // 見てよい店舗だけ（店長=自店/エリア長=担当/本部=全店）。それ以外は 404（店名も出さない）。
+  const { data: canSee } = await supabase.rpc("can_see_store", { p_store_id: storeId });
+  if (canSee !== true) notFound();
   const { data: store } = await supabase.from("stores").select("name").eq("id", storeId).maybeSingle();
   if (!store) notFound();
 
