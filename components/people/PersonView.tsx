@@ -31,6 +31,7 @@ type Props = {
   };
   history: HistoryRow[];
   dailyCard?: DailyCard;
+  taskCard?: { open: number; overdue: number; rate: number | null } | null;
 };
 
 function useCardState() {
@@ -194,7 +195,26 @@ export default function PersonView(props: Props) {
 
       {/* タスク（社員・tasks available） */}
       {p.show.tasks && (
-        <Card id="task" title="タスク" Icon={IconTask} defaultOpen isOpen={isOpen} toggle={toggle}><Soon feature="タスク" /></Card>
+        <Card id="task" title="タスク" Icon={IconTask} defaultOpen
+          badge={p.taskCard ? (p.taskCard.overdue > 0 ? `期限切れ ${p.taskCard.overdue}` : `${p.taskCard.open}件`) : undefined}
+          isOpen={isOpen} toggle={toggle}>
+          {p.taskCard ? (
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
+                <p className="text-[11px] text-white/55">抱えている</p>
+                <p className="text-xl font-black text-white">{p.taskCard.open}</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
+                <p className="text-[11px] text-white/55">期限切れ</p>
+                <p className={`text-xl font-black ${p.taskCard.overdue > 0 ? "text-rose-300" : "text-white/80"}`}>{p.taskCard.overdue}</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
+                <p className="text-[11px] text-white/55">今月の完了率</p>
+                <p className="text-xl font-black text-emerald-300">{p.taskCard.rate == null ? "—" : p.taskCard.rate + "%"}</p>
+              </div>
+            </div>
+          ) : <Soon feature="タスク" />}
+        </Card>
       )}
 
       {/* クエスト（アルバイト・quests available） */}
