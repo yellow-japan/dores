@@ -25,6 +25,7 @@ type Props = {
     myPeoplePower: boolean;
   };
   daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null } | null;
+  tasks?: { open: number; overdue: number } | null;
 };
 
 // 小窓：要点だけ。使える機能だけ出す。
@@ -47,7 +48,7 @@ function Tile({
   return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show, daily }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, daily, tasks }: Props) {
   const anyTile = show.notices || show.calendar || show.myStore || show.shift || show.task;
 
   return (
@@ -70,7 +71,15 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
           {show.calendar && <Tile Icon={IconCalendar} title="カレンダー" big="—" sub="準備中" />}
           {show.myStore && <Tile Icon={IconStore} title="担当店舗" big="—" sub="準備中" />}
           {show.shift && <Tile Icon={IconClock} title="シフト" big="—" sub="準備中" />}
-          {show.task && <Tile Icon={IconTask} title="タスク" big="—" sub="準備中" />}
+          {show.task && (
+            tasks ? (
+              <Link href="/tasks" className="block rounded-2xl border border-white/12 bg-black/30 p-3.5 backdrop-blur-md transition hover:bg-black/40">
+                <div className="flex items-center gap-1.5 text-white/80"><IconTask className="h-4 w-4" /><span className="text-sm font-medium">タスク</span></div>
+                <p className="mt-1 text-xl font-black text-white">{tasks.open}件</p>
+                <p className={`text-xs ${tasks.overdue > 0 ? "font-bold text-rose-300" : "text-white/55"}`}>{tasks.overdue > 0 ? `期限切れ ${tasks.overdue}` : "期限切れなし"}</p>
+              </Link>
+            ) : <Tile href="/tasks" Icon={IconTask} title="タスク" big="—" sub="" />
+          )}
         </section>
       )}
 
