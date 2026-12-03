@@ -4,6 +4,7 @@ import { getMe, getIsMas } from "@/lib/data";
 import { canUsePeopleTool, kindOfCode } from "@/lib/people";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import { getPersonDailySummary } from "@/lib/daily-report";
+import { getPersonTaskSummary } from "@/lib/tasks";
 import PersonView, { type HistoryRow } from "@/components/people/PersonView";
 
 function tenure(joined: string | null): string | null {
@@ -111,6 +112,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       show={show}
       history={history}
       dailyCard={show.dailyReport ? await getPersonDailySummary(supabase, personId) : null}
+      taskCard={show.tasks ? await getPersonTaskSummary(supabase, personId) : null}
     />
   );
 }
