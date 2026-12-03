@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import {
-  getDailySettings, getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, addDays, canReadReports,
+  getDailySettings, getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, addDays, canReadReports, pickableStores, getMyStoreId,
 } from "@/lib/daily-report";
 import DailyReportForm from "@/components/daily/DailyReportForm";
 import DayOffButton from "@/components/daily/DayOffButton";
@@ -40,13 +40,13 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
       </div>
     );
   }
-  // 社員でない管理者（店長/エリア長/本部）は「みんなの日報」へ
+  // 社員でない管理者（店長/エリア長/本部）は「Other Member」へ
   if (!writer && canRead) {
     return (
       <div className="space-y-4">
         <h1 className="text-xl font-black text-white">日報</h1>
         <Link href="/report/read" className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-md hover:bg-black/35">
-          <span className="font-bold text-white">みんなの日報を読む</span><span className="text-white/40">›</span>
+          <span className="font-bold text-white">Other Member を読む</span><span className="text-white/40">›</span>
         </Link>
       </div>
     );
@@ -63,10 +63,12 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   if (date > today) date = today;
   if (date < floor) date = floor;
 
-  const [report, off, items] = await Promise.all([
+  const [report, off, items, stores, myStore] = await Promise.all([
     getReportForDate(supabase, me.id, date),
     isDayOff(supabase, me.id, date),
     getDailyItems(supabase),
+    pickableStores(supabase),
+    getMyStoreId(supabase, me.id),
   ]);
 
   const canPrev = date > floor;
@@ -83,7 +85,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
       {canRead && (
         <Link href="/report/read" className="flex items-center justify-between rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-sm hover:bg-white/10">
-          <span className="font-bold text-white">みんなの日報を読む</span><span className="text-white/40">›</span>
+          <span className="font-bold text-white">Other Member を読む</span><span className="text-white/40">›</span>
         </Link>
       )}
 
@@ -112,7 +114,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
       {/* 書くフォーム */}
       <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
-        <DailyReportForm date={date} items={items} report={report} canWrite={canWrite} editableReason={reason} />
+        <DailyReportForm date={date} items={items} report={report} canWrite={canWrite} editableReason={reason} stores={stores} defaultStoreId={myStore} />
       </section>
     </div>
   );
