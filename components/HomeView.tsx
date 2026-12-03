@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { IconBell, IconCalendar, IconStore, IconClock, IconTask, IconReport, IconTarget } from "@/components/icons";
+import DailyReportForm from "@/components/daily/DailyReportForm";
+import type { DailyItem, DailyReport } from "@/lib/daily-report";
 
 export type NoticeLite = {
   id: string;
@@ -22,6 +24,7 @@ type Props = {
     dailyReport: boolean;
     myPeoplePower: boolean;
   };
+  daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean } | null;
 };
 
 // 小窓：要点だけ。使える機能だけ出す。
@@ -44,7 +47,7 @@ function Tile({
   return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, daily }: Props) {
   const anyTile = show.notices || show.calendar || show.myStore || show.shift || show.task;
 
   return (
@@ -109,14 +112,15 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show 
         </section>
       )}
 
-      {/* 今日の日報（使えるときだけ。中身は日報v1） */}
-      {show.dailyReport && (
+      {/* 今日の日報（使える＆社員のときだけ。その場で書いて出せる） */}
+      {show.dailyReport && daily && (
         <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
-          <div className="flex items-center gap-2">
+          <div className="mb-2 flex items-center gap-2">
             <IconReport className="h-5 w-5 text-white/80" />
             <h2 className="text-base font-bold text-white">今日の日報</h2>
+            <span className="ml-auto text-[11px] text-white/45">締切 25時</span>
           </div>
-          <p className="mt-2 text-sm text-white/60">日報の入力はまもなく使えます（日報 v1）。</p>
+          <DailyReportForm compact date={daily.date} items={daily.items} report={daily.report} canWrite={daily.canWrite} />
         </section>
       )}
 
