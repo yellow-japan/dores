@@ -294,6 +294,7 @@ grant execute on function register_day_off(date,boolean) to authenticated;
 -- -------------------------------------------------------------
 create or replace function daily_report_rates(p_person uuid, p_from date, p_to date)
 returns table (should_days int, pure_days int, result_days int) language sql stable security definer set search_path = public, pg_temp as $$
+  -- 見てよい人の分だけ返す（本人 or 店長=自店/エリア長=担当/本部=全員）。それ以外は0行。
   with s as (select started_on from daily_report_settings where tenant_id=current_tenant_id()),
   days as (
     select d::date as d
@@ -311,7 +312,8 @@ returns table (should_days int, pure_days int, result_days int) language sql sta
   select
     (select count(*) from should)::int,
     (select count(*) from should sh join daily_reports r on r.person_id=p_person and r.report_date=sh.d and r.tenant_id=current_tenant_id() and r.on_time is true)::int,
-    (select count(*) from should sh join daily_reports r on r.person_id=p_person and r.report_date=sh.d and r.tenant_id=current_tenant_id() and r.status='submitted')::int;
+    (select count(*) from should sh join daily_reports r on r.person_id=p_person and r.report_date=sh.d and r.tenant_id=current_tenant_id() and r.status='submitted')::int
+  where (p_person = current_person_id() or can_see_person(p_person));
 $$;
 grant execute on function daily_report_rates(uuid,date,date) to authenticated;
 
@@ -326,6 +328,22 @@ alter table daily_report_answers     enable row level security;
 alter table daily_report_revisions   enable row level security;
 alter table daily_report_comments    enable row level security;
 alter table daily_report_reads       enable row level security;
+
+-- 冪等のため既存ポリシーを落としてから作る
+drop policy if exists drs_sel on daily_report_settings;
+drop policy if exists drs_upd on daily_report_settings;
+drop policy if exists dri_sel on daily_report_items;
+drop policy if exists dri_ins on daily_report_items;
+drop policy if exists dri_upd on daily_report_items;
+drop policy if exists dro_sel on daily_report_days_off;
+drop policy if exists dr_sel  on daily_reports;
+drop policy if exists dra_sel on daily_report_answers;
+drop policy if exists drv_sel on daily_report_revisions;
+drop policy if exists drc_sel on daily_report_comments;
+drop policy if exists drc_ins on daily_report_comments;
+drop policy if exists drc_del on daily_report_comments;
+drop policy if exists drr_sel on daily_report_reads;
+drop policy if exists drr_ins on daily_report_reads;
 
 -- 設定：会社の人は読める・変更は本部(MAS)のみ
 create policy drs_sel on daily_report_settings for select to authenticated using (tenant_id = current_tenant_id());
