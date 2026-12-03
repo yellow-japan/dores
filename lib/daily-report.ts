@@ -27,6 +27,7 @@ export type DailyReport = {
   quality: number | null;
   on_time: boolean | null;
   first_submitted_at: string | null;
+  store_id: string | null;
   answers: Record<string, string>;
 } | null;
 
@@ -114,6 +115,20 @@ export async function isDailyWriter(supabase: SupabaseClient, meId: string): Pro
   return data === true;
 }
 
+// 「働いた店舗」の選択肢（自社の店・所属以外も選べる）
+export async function pickableStores(supabase: SupabaseClient): Promise<{ id: string; name: string }[]> {
+  const { data } = await supabase.rpc("daily_report_stores");
+  return (data ?? []) as { id: string; name: string }[];
+}
+// 自分の所属店（働いた店舗の初期値）
+export async function getMyStoreId(supabase: SupabaseClient, personId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from("assignments").select("store_id")
+    .eq("person_id", personId).is("end_on", null).not("store_id", "is", null)
+    .order("assignment_type", { ascending: true }).limit(1).maybeSingle();
+  return (data?.store_id as string) ?? null;
+}
+
 export async function getReportForDate(
   supabase: SupabaseClient,
   personId: string,
@@ -121,7 +136,7 @@ export async function getReportForDate(
 ): Promise<DailyReport> {
   const { data } = await supabase
     .from("daily_reports")
-    .select("id, report_date, status, quality, on_time, first_submitted_at")
+    .select("id, report_date, status, quality, on_time, first_submitted_at, store_id")
     .eq("person_id", personId)
     .eq("report_date", date)
     .maybeSingle();
@@ -163,10 +178,34 @@ export async function canReadReports(supabase: SupabaseClient, meId: string): Pr
   return (data?.length ?? 0) > 0;
 }
 
-// 読める店舗（絞り込み用）。RLSで見える店舗だけ返る。
-export async function readableStores(supabase: SupabaseClient): Promise<{ id: string; name: string }[]> {
-  const { data } = await supabase.from("stores").select("id, name").order("name");
-  return (data ?? []).map((s) => ({ id: s.id as string, name: s.name as string }));
+// 日報を読める店の選択肢。役割で明示的に限定する（店長=自店／エリア長=担当エリアの店／本部=全店）。
+//   stores=選択肢、allLabel=「すべて」の表示、single=1店だけなら その店（絞り込みを出さない）。
+export type StoreScope = { stores: { id: string; name: string }[]; allLabel: string; single: { id: string; name: string } | null };
+export async function reportStoreScope(supabase: SupabaseClient, meId: string): Promise<StoreScope> {
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: grants } = await supabase
+    .from("role_grants").select("role, scope, scope_id")
+    .eq("person_id", meId).is("end_on", null).lte("start_on", today);
+  const g = (grants ?? []) as { role: string; scope: string; scope_id: string | null }[];
+  const isMas = g.some((x) => x.role === "MAS" && x.scope === "all");
+
+  let stores: { id: string; name: string }[] = [];
+  let allLabel = "すべての店";
+  if (isMas) {
+    const { data } = await supabase.from("stores").select("id, name").order("name");
+    stores = (data ?? []) as { id: string; name: string }[];
+  } else {
+    const areaIds = g.filter((x) => x.role === "AREA" && x.scope === "area" && x.scope_id).map((x) => x.scope_id!);
+    const storeIds = g.filter((x) => x.role === "LEA" && x.scope === "store" && x.scope_id).map((x) => x.scope_id!);
+    const companyIds = g.filter((x) => x.role === "FC" && x.scope_id).map((x) => x.scope_id!);
+    const seen = new Map<string, { id: string; name: string }>();
+    if (storeIds.length) { const { data } = await supabase.from("stores").select("id, name").in("id", storeIds); (data ?? []).forEach((s) => seen.set(s.id, s)); }
+    if (areaIds.length) { const { data } = await supabase.from("stores").select("id, name").in("area_id", areaIds); (data ?? []).forEach((s) => seen.set(s.id, s)); }
+    if (companyIds.length) { const { data } = await supabase.from("stores").select("id, name").in("company_id", companyIds).eq("operation_type", "fc"); (data ?? []).forEach((s) => seen.set(s.id, s)); }
+    stores = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+    allLabel = (areaIds.length || companyIds.length) ? "担当の店すべて" : "すべての店";
+  }
+  return { stores, allLabel, single: stores.length === 1 ? stores[0] : null };
 }
 
 // 一覧（要約）。RLSで範囲は自動で絞られる。ページ送り（limit+1でhasMore判定）。
