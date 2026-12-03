@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import { canUsePeopleTool, kindOfCode } from "@/lib/people";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { getPersonDailySummary } from "@/lib/daily-report";
 import PersonView, { type HistoryRow } from "@/components/people/PersonView";
 
 function tenure(joined: string | null): string | null {
@@ -109,6 +110,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       employmentLabel={empLabel[person.employment_status] ?? person.employment_status}
       show={show}
       history={history}
+      dailyCard={show.dailyReport ? await getPersonDailySummary(supabase, personId) : null}
     />
   );
 }
