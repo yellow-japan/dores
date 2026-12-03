@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import HomeView, { type NoticeLite } from "@/components/HomeView";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday } from "@/lib/daily-report";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -49,6 +50,18 @@ export default async function HomePage() {
     myPeoplePower: widgetAvailable(states, "myPeoplePower"),
   };
 
+  // 「今日の日報」小窓：日報が使える＆本人が社員のときだけ用意
+  let daily: Parameters<typeof HomeView>[0]["daily"] = null;
+  if (show.dailyReport && me && (await isDailyWriter(supabase, me.id))) {
+    const date = jstToday();
+    const [report, off, items] = await Promise.all([
+      getReportForDate(supabase, me.id, date),
+      isDayOff(supabase, me.id, date),
+      getDailyItems(supabase),
+    ]);
+    daily = { date, items, report, canWrite: !off };
+  }
+
   return (
     <HomeView
       userName={userName}
@@ -56,6 +69,7 @@ export default async function HomePage() {
       unreadCount={unreadCount}
       latest={latest}
       show={show}
+      daily={daily}
     />
   );
 }
