@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas, canManageNotices } from "@/lib/data";
+import { featureStates, widgetAvailable } from "@/lib/widgets";
 import AckButton from "@/components/notices/AckButton";
+import NoticeToTaskButton from "@/components/notices/NoticeToTaskButton";
 
 const statusLabel: Record<string, string> = {
   draft: "下書き",
@@ -32,7 +34,7 @@ export default async function NoticeDetailPage({
   if (!notice) notFound();
 
   // 管理権限の判定と自分の確認記録を並行取得
-  const [canManage, myAckRes] = await Promise.all([
+  const [canManage, myAckRes, states] = await Promise.all([
     isMas ? Promise.resolve(true) : me ? canManageNotices(supabase, me.id) : Promise.resolve(false),
     me
       ? supabase
@@ -42,8 +44,10 @@ export default async function NoticeDetailPage({
           .eq("person_id", me.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    featureStates(supabase),
   ]);
   const myAck = myAckRes.data;
+  const canMakeTask = isMas && widgetAvailable(states, "task");
 
   return (
     <div className="space-y-4 pt-2">
@@ -94,6 +98,9 @@ export default async function NoticeDetailPage({
           )}
         </div>
       )}
+
+      {/* お知らせから一斉タスクを作る（本部・タスクが使える会社） */}
+      {canMakeTask && <NoticeToTaskButton noticeId={id} title={notice.title} />}
     </div>
   );
 }
