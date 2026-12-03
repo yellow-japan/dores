@@ -24,7 +24,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
   return (
     <div className="space-y-5">
       <nav className="text-xs text-white/55">
-        <Link href="/report/read" className="hover:underline">みんなの日報</Link>
+        <Link href="/report/read" className="hover:underline">Other Member</Link>
         <span className="mx-1">›</span>
         <span className="text-white/80">{detail.person_name}</span>
       </nav>
