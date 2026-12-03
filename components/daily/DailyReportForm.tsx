@@ -12,16 +12,19 @@ type Props = {
   canWrite: boolean;      // 社員 かつ 窓の中（書ける日）
   editableReason?: string; // 書けない理由（窓の外・休み など）
   compact?: boolean;      // ホームの「今日の日報」用（簡易）
+  stores: { id: string; name: string }[]; // 働いた店舗の選択肢
+  defaultStoreId?: string | null;          // 初期値（所属店）
 };
 
 const DRAFT_PREFIX = "dores_dr_draft_";
 
-export default function DailyReportForm({ date, items, report, canWrite, editableReason, compact }: Props) {
+export default function DailyReportForm({ date, items, report, canWrite, editableReason, compact, stores, defaultStoreId }: Props) {
   const sb = useMemo(() => createClient(), []);
   const improveItem = items.find((i) => i.item_key === "improve");
-  const shownItems = compact ? items.filter((i) => i.item_key === "good") : items;
+  const shownItems = compact ? items.filter((i) => i.item_key === "work" || i.item_key === "good") : items;
 
   const [quality, setQuality] = useState<number | null>(report?.quality ?? null);
+  const [storeId, setStoreId] = useState<string>((report?.store_id ?? defaultStoreId ?? stores[0]?.id ?? "") as string);
   const [answers, setAnswers] = useState<Record<string, string>>(report?.answers ?? {});
   const [submitted, setSubmitted] = useState(report?.status === "submitted");
   const [onTime, setOnTime] = useState<boolean | null>(report?.on_time ?? null);
@@ -53,11 +56,11 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
     try { localStorage.setItem(key, JSON.stringify({ quality: q, answers: ans })); } catch { /* ok */ }
   }
 
-  async function doSave(submit: boolean, q: number | null, ans: Record<string, string>) {
+  async function doSave(submit: boolean, q: number | null, ans: Record<string, string>, store: string) {
     setErr("");
     setSave("saving");
     const { error } = await sb.rpc("save_daily_report", {
-      p_report_date: date, p_quality: q, p_answers: ans, p_submit: submit,
+      p_report_date: date, p_quality: q, p_answers: ans, p_submit: submit, p_store_id: store || null,
     });
     if (error) {
       setSave("error");
@@ -70,20 +73,23 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
   }
 
   // 下書きの自動保存（変更の1.2秒後）
-  function scheduleAutosave(q: number | null, ans: Record<string, string>) {
+  function scheduleAutosave(q: number | null, ans: Record<string, string>, store: string) {
     persistLocal(q, ans);
     if (submitted) return; // 提出後は「直す」を押すまで自動保存しない
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { void doSave(false, q, ans); }, 1200);
+    timer.current = setTimeout(() => { void doSave(false, q, ans, store); }, 1200);
   }
 
   function onQuality(v: number) {
     if (!editing) return;
-    setQuality(v); scheduleAutosave(v, answers);
+    setQuality(v); scheduleAutosave(v, answers, storeId);
+  }
+  function onStore(v: string) {
+    setStoreId(v); scheduleAutosave(quality, answers, v);
   }
   function onAnswer(id: string, v: string) {
     const next = { ...answers, [id]: v };
-    setAnswers(next); scheduleAutosave(quality, next);
+    setAnswers(next); scheduleAutosave(quality, next, storeId);
   }
 
   const lowNeedsImprove = quality != null && quality <= 2;
@@ -92,7 +98,7 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
 
   async function onSubmit() {
     if (timer.current) clearTimeout(timer.current);
-    const okr = await doSave(true, quality, answers);
+    const okr = await doSave(true, quality, answers, storeId);
     if (okr) {
       setSubmitted(true); setEditing(false);
       try { localStorage.removeItem(key); } catch { /* ok */ }
@@ -156,6 +162,17 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
         </div>
         {quality != null && <p className="mt-1 text-xs text-white/55">{quality}：{QUALITY_GUIDE[quality]}</p>}
       </div>
+
+      {/* 働いた店舗 */}
+      {stores.length > 0 && (
+        <label className="block">
+          <span className="mb-1 block text-sm text-white/80">働いた店舗</span>
+          <select value={storeId} onChange={(e) => onStore(e.target.value)}
+            className="min-h-[44px] w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 text-sm text-white outline-none focus:border-white/40">
+            {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
+          </select>
+        </label>
+      )}
 
       {/* 項目 */}
       {shownItems.map((it) => {
