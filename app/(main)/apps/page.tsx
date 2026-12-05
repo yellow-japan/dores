@@ -10,6 +10,7 @@ import AppsLaunchpad, { type AppItem } from "@/components/AppsLaunchpad";
 const HREF: Record<string, string> = {
   notices: "/notices",
   people: "/people",
+  calendar: "/calendar",
 };
 
 export default async function AppsPage() {
