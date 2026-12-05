@@ -4,6 +4,7 @@ import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
 import { canUseTasks, getMyTasks } from "@/lib/tasks";
+import { getHomeAgenda } from "@/lib/calendar";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -74,6 +75,16 @@ export default async function HomePage() {
     tasks = { open: open.length, overdue: open.filter((t) => t.due_on && t.due_on < today).length };
   }
 
+  // 「カレンダー」小窓：使えるときだけ、今日の予定と次の予定を出す
+  let agenda: Parameters<typeof HomeView>[0]["agenda"] = null;
+  if (show.calendar) {
+    const a = await getHomeAgenda(supabase);
+    agenda = {
+      today: a.today.map((o) => ({ title: o.title, time: o.all_day ? "終日" : o.start, color: o.type_color, status: o.status })),
+      next: a.next ? { title: a.next.title, date: a.next.occurrence_date, time: a.next.all_day ? "終日" : a.next.start, color: a.next.type_color, status: a.next.status } : null,
+    };
+  }
+
   return (
     <HomeView
       userName={userName}
@@ -83,6 +94,7 @@ export default async function HomePage() {
       show={show}
       daily={daily}
       tasks={tasks}
+      agenda={agenda}
     />
   );
 }
