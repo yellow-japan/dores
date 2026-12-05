@@ -2,6 +2,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { kindLabel, kindOfCode } from "@/lib/people";
 import { IconUser } from "@/components/icons";
+import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { getIcalActive } from "@/lib/calendar";
+import IcalPanel from "@/components/calendar/IcalPanel";
 
 // 「わたし」：本人のかんたんなページ。くわしい成長ページ（わたしの成長）は次回。
 export default async function MePage() {
@@ -23,6 +26,10 @@ export default async function MePage() {
     storeName = a?.stores?.name ?? null;
   }
   const kind = code ? kindLabel[kindOfCode(code)] : "";
+
+  const states = await featureStates(supabase);
+  const calendarOn = widgetAvailable(states, "calendar");
+  const icalActive = calendarOn && me ? await getIcalActive(supabase, me.id) : false;
 
   return (
     <div className="space-y-5">
@@ -46,6 +53,13 @@ export default async function MePage() {
           ランクやクエストの達成、能力のバランスがここに出ます。くわしいページは準備中です。
         </p>
       </section>
+
+      {calendarOn && me && (
+        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+          <h2 className="mb-2 text-base font-bold text-white">スマホのカレンダー</h2>
+          <IcalPanel active={icalActive} />
+        </section>
+      )}
 
       <p className="text-xs text-white/40">ログアウトは画面右上から。設定は準備中です。</p>
     </div>
