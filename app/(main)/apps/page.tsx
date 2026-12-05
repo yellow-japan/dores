@@ -11,18 +11,21 @@ const HREF: Record<string, string> = {
   notices: "/notices",
   people: "/people",
   calendar: "/calendar",
+  recruiting: "/recruiting",
 };
 
 export default async function AppsPage() {
   const supabase = await createClient();
   const me = await getMe(supabase);
 
-  const [features, categories, states, isManager] = await Promise.all([
+  const [features, categories, states, isManager, isRecruiterData] = await Promise.all([
     listFeatures(supabase),
     listFeatureCategories(supabase),
     featureStates(supabase),
     me ? canUsePeopleTool(supabase, me.id) : Promise.resolve(false),
+    supabase.rpc("is_recruiter"),
   ]);
+  const isRecruiter = isRecruiterData?.data === true;
 
   // 自分の区分（番号から）。社員=staff。
   const myCode = me
@@ -34,6 +37,8 @@ export default async function AppsPage() {
     .filter((f) => {
       const st = states.get(f.key) ?? "hidden";
       if (st !== "available" && st !== "preparing") return false;
+      // 採用は採用部（管理職でなくても）にも出す
+      if (f.key === "recruiting") return isManager || isRecruiter;
       return canSeeFeature(audienceOf(f.key), isManager, isStaff);
     })
     .map((f) => ({
