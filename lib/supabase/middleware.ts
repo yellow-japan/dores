@@ -37,6 +37,8 @@ export async function updateSession(request: NextRequest) {
     path === "/forgot-password" ||
     path === "/reset-password" ||
     path === "/register" ||
+    path.startsWith("/apply") ||
+    path.startsWith("/api/ical") ||
     path.startsWith("/preview") ||
     path.startsWith("/auth");
 
