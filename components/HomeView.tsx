@@ -26,7 +26,18 @@ type Props = {
   };
   daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null } | null;
   tasks?: { open: number; overdue: number } | null;
+  agenda?: {
+    today: { title: string; time: string; color: string; status: string }[];
+    next: { title: string; date: string; time: string; color: string; status: string } | null;
+  } | null;
 };
+
+// 'YYYY-MM-DDTHH:mm:ss...' or '終日' → 'HH:mm'（JST）
+function hm(time: string): string {
+  if (time === "終日") return "終日";
+  try { return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(time)); }
+  catch { return ""; }
+}
 
 // 小窓：要点だけ。使える機能だけ出す。
 function Tile({
@@ -48,7 +59,7 @@ function Tile({
   return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show, daily, tasks }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, daily, tasks, agenda }: Props) {
   const anyTile = show.notices || show.calendar || show.myStore || show.shift || show.task;
 
   return (
@@ -68,7 +79,29 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
             <Tile href="/notices" Icon={IconBell} title="お知らせ"
               big={`${latest.length}件`} sub={unreadCount > 0 ? `未読あり ${unreadCount}` : "未読なし"} />
           )}
-          {show.calendar && <Tile Icon={IconCalendar} title="カレンダー" big="—" sub="準備中" />}
+          {show.calendar && (
+            agenda ? (
+              <Link href="/calendar" className="block rounded-2xl border border-white/12 bg-black/30 p-3.5 backdrop-blur-md transition hover:bg-black/40">
+                <div className="flex items-center gap-1.5 text-white/80"><IconCalendar className="h-4 w-4" /><span className="text-sm font-medium">カレンダー</span></div>
+                {agenda.today.length > 0 ? (
+                  <>
+                    <p className="mt-1 text-xl font-black text-white">今日 {agenda.today.length}件</p>
+                    <p className="truncate text-xs text-white/55">
+                      <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: agenda.today[0].color }} />
+                      {hm(agenda.today[0].time)} {agenda.today[0].title}{agenda.today[0].status === "cancelled" ? "（中止）" : agenda.today[0].status === "changed" ? "（変更）" : ""}
+                    </p>
+                  </>
+                ) : agenda.next ? (
+                  <>
+                    <p className="mt-1 text-sm font-black text-white">今日はなし</p>
+                    <p className="truncate text-xs text-white/55">次：{Number(agenda.next.date.slice(5, 7))}/{Number(agenda.next.date.slice(8, 10))} {agenda.next.title}</p>
+                  </>
+                ) : (
+                  <><p className="mt-1 text-sm font-black text-white">予定なし</p><p className="text-xs text-white/55">&nbsp;</p></>
+                )}
+              </Link>
+            ) : <Tile href="/calendar" Icon={IconCalendar} title="カレンダー" big="—" sub="" />
+          )}
           {show.myStore && <Tile Icon={IconStore} title="担当店舗" big="—" sub="準備中" />}
           {show.shift && <Tile Icon={IconClock} title="シフト" big="—" sub="準備中" />}
           {show.task && (
