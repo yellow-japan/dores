@@ -23,6 +23,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const showReport = widgetAvailable(states, "dailyReport");
   // タスクのドックは、会社で使える＆本人が社員のときだけ
   const showTasks = widgetAvailable(states, "task") && (me ? await canUseTasks(supabase) : false);
+  // カレンダーのドックは、会社で使えるとき
+  const showCalendar = widgetAvailable(states, "calendar");
   // 本人ページ(PRIVATE)は、本部(MAS)・運営には出さない。一般スタッフにだけ出す（代表決定 2026-12-02）
   const showPrivate = !(isMas || isPlatform);
 
@@ -60,6 +62,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         backgroundUrl={branding.backgroundUrl}
         showReport={showReport}
         showTasks={showTasks}
+        showCalendar={showCalendar}
         showPrivate={showPrivate}
       >
         {children}
