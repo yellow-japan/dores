@@ -31,10 +31,14 @@ export default async function StorePeoplePage({
   const { data: store } = await supabase.from("stores").select("name").eq("id", storeId).maybeSingle();
   if (!store) notFound();
 
-  const [people, inviteSet] = await Promise.all([
+  const [people, inviteSet, { data: breakdown }] = await Promise.all([
     listStorePeople(supabase, storeId),
     activeInviteSet(supabase),
+    supabase.rpc("store_school_breakdown", { p_store: storeId }),
   ]);
+  const school = ((breakdown ?? []) as { school_year: string; cnt: number }[])
+    .filter((b) => b.school_year !== "未登録")
+    .sort((a, b) => a.school_year.localeCompare(b.school_year, "ja"));
 
   return (
     <div className="space-y-5">
@@ -45,6 +49,19 @@ export default async function StorePeoplePage({
       </nav>
 
       <h1 className="text-xl font-black text-white">{store.name}</h1>
+
+      {school.length > 0 && (
+        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+          <h2 className="mb-2 text-sm font-bold text-white">学年の内訳</h2>
+          <div className="flex flex-wrap gap-2">
+            {school.map((b) => (
+              <span key={b.school_year} className="rounded-lg border border-white/12 bg-white/10 px-3 py-1.5 text-sm text-white">
+                {b.school_year} <span className="font-black">{b.cnt}</span>人
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
 
       <StorePeopleList people={people} invited={[...inviteSet]} />
     </div>
