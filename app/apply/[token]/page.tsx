@@ -10,9 +10,9 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
         <div className="mb-5 text-center">
           <p className="text-lg font-black tracking-wide text-white">DO&rsquo;reS</p>
           <h1 className="mt-1 text-xl font-bold text-white">応募アンケート</h1>
-          <p className="mt-1 text-sm text-white/60">面接の前に、かんたんな質問にお答えください。</p>
+          <p className="mt-1 text-sm text-white/70">面接の前に、かんたんな質問にお答えください。</p>
         </div>
-        <div className="rounded-3xl border border-white/15 bg-black/35 p-5 backdrop-blur-xl">
+        <div className="rounded-3xl border border-amber-300/50 bg-amber-400/70 p-5 shadow-lg backdrop-blur-md">
           <ApplyForm token={token} />
         </div>
       </main>
