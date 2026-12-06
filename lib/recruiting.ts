@@ -36,11 +36,17 @@ export async function getApplications(supabase: SupabaseClient): Promise<Applica
   }));
 }
 
+export type AppPrivate = {
+  purged: boolean;
+  contact: string | null; age: number | null; answers: Record<string, unknown>;
+  school: string | null; school_year: string | null; origin: string | null; residence: string | null;
+  minutes_to_store: number | null; past_jobs: string | null; impression: string | null; stars: number | null;
+};
 export type ApplicationDetail = {
   row: ApplicationRow;
   hiredPersonId: string | null;
   // 開いたら記録される個人情報
-  priv: { purged: boolean; contact: string | null; age: number | null; answers: Record<string, unknown> } | null;
+  priv: AppPrivate | null;
 } | null;
 
 export async function getApplicationDetail(supabase: SupabaseClient, id: string): Promise<ApplicationDetail> {
@@ -50,7 +56,7 @@ export async function getApplicationDetail(supabase: SupabaseClient, id: string)
   const a = data as unknown as RawApp & { hired_person_id: string | null };
   // 個人情報を開く（記録が残る）
   const { data: p } = await supabase.rpc("get_application", { p_app: id });
-  const pj = (p ?? null) as { purged: boolean; contact: string | null; age: number | null; answers: Record<string, unknown> } | null;
+  const pj = (p ?? null) as AppPrivate | null;
   return {
     row: {
       id: a.id, applicant_name: a.applicant_name, store_name: a.stores?.name ?? null, source_name: a.recruit_sources?.name ?? null,
