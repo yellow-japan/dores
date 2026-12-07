@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
-import { resolveHost } from "@/lib/host";
+import { resolvePwa } from "@/lib/pwa";
 
 const notoSansJp = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
@@ -11,15 +11,34 @@ const notoSansJp = Noto_Sans_JP({
   weight: ["400", "500", "700", "900"],
 });
 
-// タブに出る名前：会社のURLは会社名、dores-home は DO'reS（対応データから）。
+// タブ名・ホーム画面アプリ（PWA）の設定：会社のURLは会社ごとの名前・アイコン・色（host_pwa から）。
 export async function generateMetadata(): Promise<Metadata> {
   const h = await headers();
   const supabase = await createClient();
-  const info = await resolveHost(supabase, h.get("host"));
-  if (info.kind === "tenant") {
-    return { title: info.displayName, description: `${info.displayName}｜DO'reS` };
-  }
-  return { title: "DO'reS", description: "DO'reS 運営" };
+  const pwa = await resolvePwa(supabase, h.get("host"));
+  const title = pwa.name;
+  const base: Metadata = {
+    title,
+    description: pwa.kind === "tenant" ? `${pwa.name}｜DO'reS` : "DO'reS 運営",
+    appleWebApp: { capable: true, statusBarStyle: "black-translucent", title },
+    icons: {
+      icon: pwa.icons.map((i) => ({ url: i.src, sizes: i.sizes, type: i.type })),
+      apple: [{ url: pwa.appleTouch }],
+    },
+  };
+  // 登録ホストのときだけ manifest を出す（未登録URLでは出さない）
+  if (pwa.kind !== "unknown") base.manifest = "/manifest.webmanifest";
+  return base;
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  const h = await headers();
+  const supabase = await createClient();
+  const pwa = await resolvePwa(supabase, h.get("host"));
+  return {
+    themeColor: pwa.themeColor,
+    viewportFit: "cover", // ステータスバーと背景がなじむように（black-translucent）
+  };
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
