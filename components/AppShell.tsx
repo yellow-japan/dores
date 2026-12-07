@@ -1,5 +1,6 @@
 import LogoutButton from "@/components/LogoutButton";
 import Dock from "@/components/Dock";
+import PwaBoot from "@/components/PwaBoot";
 
 type Props = {
   companyName: string;
@@ -45,6 +46,7 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
       </main>
 
       <Dock showReport={showReport} showTasks={showTasks} showCalendar={showCalendar} showPrivate={showPrivate} />
+      <PwaBoot />
     </div>
   );
 }
