@@ -89,9 +89,9 @@ export async function getRecruitOptions(supabase: SupabaseClient): Promise<Recru
   };
 }
 
-export type SessionRow = { id: string; label: string; expires_at: string; max_uses: number | null; used_count: number; revoked_at: string | null };
+export type SessionRow = { id: string; label: string; expires_at: string; used_count: number; revoked_at: string | null; is_open: boolean };
 export async function getSessions(supabase: SupabaseClient): Promise<SessionRow[]> {
-  const { data } = await supabase.from("interview_sessions").select("id, label, expires_at, max_uses, used_count, revoked_at").order("created_at", { ascending: false });
+  const { data } = await supabase.from("interview_sessions").select("id, label, expires_at, used_count, revoked_at, is_open").order("created_at", { ascending: false });
   return (data ?? []) as SessionRow[];
 }
 
