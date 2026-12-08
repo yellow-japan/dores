@@ -38,6 +38,7 @@ export async function updateSession(request: NextRequest) {
     path === "/reset-password" ||
     path === "/register" ||
     path.startsWith("/apply") ||
+    path.startsWith("/api/apply") ||
     path.startsWith("/api/ical") ||
     path === "/manifest.webmanifest" ||
     path === "/sw.js" ||
