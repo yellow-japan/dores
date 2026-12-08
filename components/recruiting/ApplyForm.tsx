@@ -10,6 +10,18 @@ const WEEK = ["週1", "週2、3", "週3以上"];
 const YESNO = ["はい", "いいえ"];
 const SUNDAY = ["ない", "ときどきある", "毎週ある"];
 
+// 端末ごとのランダムID（連打対策用。個人情報ではない。保存できない端末でも送信は可）。
+function deviceId(): string | null {
+  try {
+    const k = "dores_apply_device";
+    let v = localStorage.getItem(k);
+    if (!v) { v = crypto.randomUUID(); localStorage.setItem(k, v); }
+    return v;
+  } catch {
+    return null;
+  }
+}
+
 export default function ApplyForm({ token }: { token: string }) {
   const sb = createClient();
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -39,17 +51,28 @@ export default function ApplyForm({ token }: { token: string }) {
     setErr("");
     if (!name.trim()) { setErr("お名前を入れてください。"); return; }
     setBusy(true);
-    const { error } = await sb.rpc("submit_application", {
-      p_token: token,
-      p_payload: {
-        name: name.trim(), store_id: storeId || null, source_id: sourceId || null,
-        contact: contact || null, age: age || null,
-        answers: { week, morning, night, sunday, effort },
-      },
-    });
-    setBusy(false);
-    if (error) { setErr(error.message.replace(/^.*:\s*/, "") || "送信できませんでした。"); return; }
-    setDone(true);
+    try {
+      const res = await fetch("/api/apply", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          token,
+          device: deviceId(),
+          payload: {
+            name: name.trim(), store_id: storeId || null, source_id: sourceId || null,
+            contact: contact || null, age: age || null,
+            answers: { week, morning, night, sunday, effort },
+          },
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(json?.error || "送信できませんでした。"); return; }
+      setDone(true);
+    } catch {
+      setErr("送信できませんでした。通信をご確認ください。");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const field = "w-full rounded-lg border border-black/25 bg-white/85 px-3 py-2 text-sm text-black placeholder-black/40 outline-none focus:border-black/60";
@@ -59,7 +82,7 @@ export default function ApplyForm({ token }: { token: string }) {
   if (!meta.valid) return (
     <div className="rounded-2xl border border-black/15 bg-amber-100/55 p-5 text-center">
       <p className="text-black">この応募URLは使えません。</p>
-      <p className="mt-1 text-sm text-black/60">期限切れ・停止・上限に達した可能性があります。面接官にお問い合わせください。</p>
+      <p className="mt-1 text-sm text-black/60">受付終了・期限切れ・停止の可能性があります。面接官にお問い合わせください。</p>
     </div>
   );
   if (done) return (
