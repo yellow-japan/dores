@@ -16,7 +16,6 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
   const [label, setLabel] = useState("");
   const [interviewer, setInterviewer] = useState("");
   const [days, setDays] = useState("7");
-  const [maxUses, setMaxUses] = useState("");
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -26,7 +25,7 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
     setBusy(true);
     const expires = new Date(Date.now() + Number(days || "7") * 86400000).toISOString();
     const { data, error } = await sb.rpc("create_interview_session", {
-      p_label: label.trim(), p_interviewer: interviewer || null, p_expires_at: expires, p_max_uses: maxUses ? Number(maxUses) : null,
+      p_label: label.trim(), p_interviewer: interviewer || null, p_expires_at: expires, p_max_uses: null,
     });
     setBusy(false);
     if (error || !data) { setErr(error?.message.replace(/^.*:\s*/, "") || "作れませんでした。"); return; }
@@ -34,6 +33,7 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
     router.refresh();
   }
   async function revoke(id: string) { setBusy(true); await sb.rpc("revoke_interview_session", { p_session: id }); setBusy(false); router.refresh(); }
+  async function toggleOpen(id: string, open: boolean) { setBusy(true); await sb.rpc("set_interview_session_open", { p_session: id, p_open: open }); setBusy(false); router.refresh(); }
   async function copy() { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 手動 */ } }
 
   return (
@@ -52,8 +52,8 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
               {interviewers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <label className="flex items-center gap-1 text-xs text-black/70">期限<select value={days} onChange={(e) => setDays(e.target.value)} className={rc.field + " w-auto"}><option value="1">1日</option><option value="3">3日</option><option value="7">7日</option><option value="14">14日</option></select></label>
-            <label className="flex items-center gap-1 text-xs text-black/70">上限<input value={maxUses} onChange={(e) => setMaxUses(e.target.value)} inputMode="numeric" className={rc.field + " w-20"} placeholder="無制限" /></label>
           </div>
+          <p className="text-xs text-black/55">面接の時間だけ「受付中」にしておくと、いたずらをほぼ防げます（作った後に下のボタンで切替）。</p>
           {err && <p className={rc.err}>{err}</p>}
           <button onClick={create} disabled={busy} className={rc.btn}>{busy ? "作成中…" : "作る"}</button>
         </div>
@@ -73,14 +73,25 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
         <div className="space-y-1.5">
           <p className={`text-xs ${rc.sub}`}>作ったURL</p>
           {sessions.map((s) => {
-            const expired = new Date(s.expires_at) < new Date() || !!s.revoked_at;
+            const expired = new Date(s.expires_at) < new Date();
+            const dead = !!s.revoked_at || expired;
+            const state = s.revoked_at ? "停止" : expired ? "期限切れ" : s.is_open ? "受付中" : "受付終了";
             return (
-              <div key={s.id} className={`flex items-center justify-between ${rc.item} text-sm`}>
+              <div key={s.id} className={`flex items-center justify-between gap-2 ${rc.item} text-sm`}>
                 <div className="min-w-0">
                   <p className={`truncate ${rc.title}`}>{s.label}</p>
-                  <p className="text-xs text-black/60">{s.used_count}件{s.max_uses ? `/${s.max_uses}` : ""}・{s.revoked_at ? "停止" : expired ? "期限切れ" : `期限 ${s.expires_at.slice(0, 10)}`}</p>
+                  <p className="text-xs text-black/60">
+                    <span className={!dead && s.is_open ? "font-bold text-emerald-700" : !dead ? "font-bold text-black/70" : ""}>{state}</span>
+                    ・{s.used_count}人応募{!dead && `・期限 ${s.expires_at.slice(0, 10)}`}
+                  </p>
                 </div>
-                {!s.revoked_at && !expired && <button onClick={() => revoke(s.id)} disabled={busy} className={rc.btnSub}>止める</button>}
+                {!dead && (
+                  <div className="flex shrink-0 gap-1.5">
+                    <button onClick={() => toggleOpen(s.id, !s.is_open)} disabled={busy}
+                      className={s.is_open ? rc.btnSub : rc.btn}>{s.is_open ? "受付を終了" : "受付を開始"}</button>
+                    <button onClick={() => revoke(s.id)} disabled={busy} className={rc.btnSub}>止める</button>
+                  </div>
+                )}
               </div>
             );
           })}
