@@ -17,6 +17,24 @@ function b64url(input: Buffer | string): string {
   return Buffer.from(input).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+// 秘密鍵を正しいPEMに整える。環境変数に入れる際の改行崩れに強くする：
+//  ・そのままのPEM（実改行）もOK
+//  ・\n を含む1行形式もOK（実改行に戻す）
+//  ・BEGIN が見当たらなければ base64 とみなしてデコード（貼り付けで崩れない一番安全な形）
+function normalizePrivateKey(raw: string): string {
+  const s = raw.trim();
+  if (!s) return s;
+  if (s.includes("BEGIN")) return s.replace(/\\n/g, "\n");
+  // base64（PEM全体をbase64化したもの）
+  try {
+    const decoded = Buffer.from(s.replace(/\s+/g, ""), "base64").toString("utf8");
+    if (decoded.includes("BEGIN")) return decoded.replace(/\\n/g, "\n");
+  } catch {
+    // fallthrough
+  }
+  return s.replace(/\\n/g, "\n");
+}
+
 let cached: { token: string; exp: number } | null = null;
 
 export async function getAccessToken(): Promise<string> {
@@ -24,7 +42,7 @@ export async function getAccessToken(): Promise<string> {
   if (cached && cached.exp - 60 > now) return cached.token;
 
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL!;
-  const key = (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "").replace(/\\n/g, "\n");
+  const key = normalizePrivateKey(process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "");
   const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claim = b64url(JSON.stringify({ iss: email, scope: SCOPE, aud: TOKEN_URL, iat: now, exp: now + 3600 }));
   const signed = `${header}.${claim}`;
