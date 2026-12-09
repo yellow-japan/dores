@@ -18,14 +18,16 @@ export default async function AppsPage() {
   const supabase = await createClient();
   const me = await getMe(supabase);
 
-  const [features, categories, states, isManager, isRecruiterData] = await Promise.all([
+  const [features, categories, states, isManager, isRecruiterData, isMasData] = await Promise.all([
     listFeatures(supabase),
     listFeatureCategories(supabase),
     featureStates(supabase),
     me ? canUsePeopleTool(supabase, me.id) : Promise.resolve(false),
     supabase.rpc("is_recruiter"),
+    supabase.rpc("is_mas"),
   ]);
   const isRecruiter = isRecruiterData?.data === true;
+  const isMas = isMasData?.data === true;
 
   // 自分の区分（番号から）。社員=staff。
   const myCode = me
@@ -61,6 +63,18 @@ export default async function AppsPage() {
       category: pf?.category ?? "people",
       state: "available",
       href: "/people",
+    });
+  }
+
+  // 売上の取り込み（本部の道具）。店舗ページの土台。本部だけに出す。
+  if (isMas) {
+    items.push({
+      key: "sales_import",
+      name: "売上の取り込み",
+      description: "ダイニーCSVの取り込み・店名の対応表・記録",
+      category: "__other",
+      state: "available",
+      href: "/sales/import",
     });
   }
 
