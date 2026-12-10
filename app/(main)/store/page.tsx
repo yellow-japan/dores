@@ -64,6 +64,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     meeting: avail("meeting_notes"),
     tasksFeature: stateOf(states, "tasks") === "available",
     calendarFeature: stateOf(states, "calendar") === "available",
+    budgetAdmin: stateOf(states, "budget_admin") === "available",
   };
 
   // アルバイト（売上を見られない人）向けの画面：決まったことだけ
