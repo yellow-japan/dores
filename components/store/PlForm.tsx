@@ -76,9 +76,9 @@ export default function PlForm(props: {
         <div className="mt-3 space-y-3">
           <p className="text-xs text-white/55">「PL作成ファイル」のPLシート（A1〜D50）をコピーして貼り付け → 読み取り → 保存。売上・客数はダイニー優先。</p>
           <textarea value={raw} onChange={(e) => setRaw(e.target.value)} rows={6} placeholder="ここに貼り付け（タブ区切り）"
-            className="w-full rounded-xl border border-white/15 bg-black/30 p-3 text-sm text-white" />
+            className="w-full rounded-xl border border-white/15 bg-white/10 p-3 text-sm text-white" />
           {preview && (
-            <div className="rounded-2xl border border-white/12 bg-black/30 p-3 text-sm">
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-3 text-sm">
               <div className="mb-2 text-white/70">プレビュー（{Object.keys(preview.parsed.matched).length}科目を認識）</div>
               <div className="grid grid-cols-3 gap-y-1 text-xs">
                 <div className="text-white/50">科目</div><div className="text-right text-white/50">読み取り</div><div className="text-right text-white/50">計算値</div>
@@ -106,7 +106,7 @@ export default function PlForm(props: {
       ) : (
         <div className="mt-3 space-y-3">
           <p className="text-xs text-white/55">固定費などを直接入力（計算科目は自動）。売上・客数はダイニー優先。</p>
-          <div className="space-y-2 rounded-2xl border border-white/12 bg-black/30 p-3">
+          <div className="space-y-2 rounded-2xl border border-white/15 bg-black/30 p-3">
             {PL_ACCOUNTS.filter((a) => (a.input_type === "manual" || a.input_type === "fixed") && a.in_pl).map((a) => (
               <label key={a.key} className="flex items-center justify-between gap-2">
                 <span className="text-sm text-white/75">{a.name}</span>
@@ -126,5 +126,5 @@ export default function PlForm(props: {
   );
 }
 function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/80"}`}>{children}</button>;
+  return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"}`}>{children}</button>;
 }
