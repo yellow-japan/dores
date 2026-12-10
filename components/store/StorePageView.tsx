@@ -65,7 +65,7 @@ export default function StorePageView(props: {
   const TABS = [
     { k: "today", label: "今日" }, { k: "week", label: "今週" }, { k: "month", label: "今月" },
     { k: "people", label: "人材", on: show.staffList || show.peoplePower },
-    { k: "meeting", label: "会議", on: show.meeting },
+    { k: "meeting", label: "ミーティング", on: show.meeting },
   ].filter((t) => t.on !== false);
 
   const selClass = "rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-white";
@@ -432,7 +432,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return <button onClick={onClick} className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/75"}`}>{children}</button>;
 }
 
-// ================= 会議 =================
+// ================= ミーティング =================
 function MeetingTab({ data, storeId }: { data: Data; storeId: string; canWrite: boolean }) {
   const mt = data.meetings;
   return (
