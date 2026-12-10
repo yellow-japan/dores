@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PL_ACCOUNTS, parsePlPaste, pasteValuesToSave, computePl } from "@/lib/pl";
 import { savePlPaste, savePlManual, setPlStatus } from "@/app/(main)/store/actions";
+import StoreBg from "@/components/store/StoreBg";
 
 const yen = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("ja-JP"));
 
@@ -58,6 +59,7 @@ export default function PlForm(props: {
 
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+      <StoreBg />
       <Link href={`/store?s=${props.storeId}&tab=month`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
       <h1 className="mt-2 text-xl font-bold text-white">PL — {props.storeName}</h1>
       <p className="text-sm text-white/55">{props.month.slice(0, 7)}　{props.status === "confirmed" ? "確定済み" : props.status === "draft" ? "下書き" : "未入力"}</p>
