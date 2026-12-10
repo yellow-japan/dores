@@ -1,0 +1,446 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import type {
+  Forecast, TodayData, WeekData, MonthSummary, PlQuick, StaffMember, PeopleSummary, MeetingRow,
+} from "@/lib/store-page";
+import type { YLeagueResult } from "@/lib/y-league";
+
+type StaffListT = { active: StaffMember[]; left: StaffMember[] };
+type Show = Record<string, boolean>;
+type Data = {
+  forecast?: Forecast | null;
+  today?: TodayData | null;
+  week?: WeekData | null;
+  monthSummary?: MonthSummary | null;
+  monthPl?: PlQuick | null;
+  yleague?: YLeagueResult | null;
+  staff?: StaffListT | null;
+  people?: PeopleSummary | null;
+  meetings?: { rows: MeetingRow[]; prevTasks: { title: string; status: string; due: string | null }[] } | null;
+  albyteDecisions?: { note_id: string; type_name: string; held_at: string; decisions: string | null }[];
+};
+
+// ---- 表示ヘルパー ----
+const yen = (n: number | null | undefined) => (n == null ? "—" : "¥" + Math.round(n).toLocaleString("ja-JP"));
+const pct = (r: number | null | undefined, d = 0) => (r == null ? "—" : (r * 100).toFixed(d) + "%");
+const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
+const DOW = ["日", "月", "火", "水", "木", "金", "土"];
+
+function Card({ title, icon, children, note }: { title: string; icon?: string; children: React.ReactNode; note?: string }) {
+  return (
+    <section className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
+      <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-white">
+        {icon && <span aria-hidden>{icon}</span>}{title}
+      </h2>
+      {children}
+      {note && <p className="mt-2 text-xs text-white/45">{note}</p>}
+    </section>
+  );
+}
+function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "good" | "warn" | "plain" }) {
+  const c = tone === "good" ? "text-emerald-300" : tone === "warn" ? "text-amber-300" : "text-white";
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+      <div className="text-xs text-white/55">{label}</div>
+      <div className={`text-xl font-bold ${c}`}>{value}</div>
+      {sub != null && <div className="mt-0.5 text-xs text-white/50">{sub}</div>}
+    </div>
+  );
+}
+const Empty = ({ what }: { what?: string }) => <p className="text-sm text-white/45">{what ?? "まだデータがありません"}</p>;
+
+export default function StorePageView(props: {
+  storeName: string; stores: { id: string; name: string }[]; selectedId: string;
+  isStaffView: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; today?: string; data: Data;
+}) {
+  const { storeName, stores, selectedId, isStaffView, show, canBudget, canTarget, data } = props;
+  const router = useRouter();
+  const [tab, setTab] = useState(props.tab);
+
+  const TABS = [
+    { k: "today", label: "今日" }, { k: "week", label: "今週" }, { k: "month", label: "今月" },
+    { k: "people", label: "人材", on: show.staffList || show.peoplePower },
+    { k: "meeting", label: "会議", on: show.meeting },
+  ].filter((t) => t.on !== false);
+
+  const header = (
+    <div className="mb-4">
+      <div className="text-sm text-white/55">
+        店舗 › {stores.length > 1 ? (
+          <select
+            value={selectedId}
+            onChange={(e) => router.push(`/store?s=${e.target.value}`)}
+            className="rounded-lg border border-white/15 bg-black/30 px-2 py-0.5 text-white"
+          >
+            {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        ) : storeName}
+      </div>
+      <h1 className="mt-1 text-2xl font-bold text-white">{storeName}</h1>
+    </div>
+  );
+
+  const footerNote = (
+    <p className="mt-4 px-1 text-xs leading-relaxed text-white/45">
+      見られる範囲：アルバイト＝自店のシフトだけ／トップドリーマー・社員＝自店の KPI・人件費率・原価率・PL（社員以上はほかの店も）／店長・スーパーバイザー・本部。
+    </p>
+  );
+
+  // ---- アルバイト画面 ----
+  if (!isStaffView) {
+    return (
+      <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+        {header}
+        <Card title="お店の決まったこと" icon="📋" note="売上・KPI・PLは出ません（自店のシフトはシフト機能ができてから）。">
+          {(data.albyteDecisions ?? []).length === 0 ? <Empty what="共有された決まったことはまだありません" /> : (
+            <ul className="space-y-2">
+              {data.albyteDecisions!.map((d) => (
+                <li key={d.note_id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                  <div className="text-xs text-white/50">{md(d.held_at.slice(0, 10))}・{d.type_name}</div>
+                  <div className="text-sm text-white/90">{d.decisions || "—"}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        {footerNote}
+      </div>
+    );
+  }
+
+  const fc = data.forecast;
+  return (
+    <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+      {header}
+
+      {/* タブ */}
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        {TABS.map((t) => (
+          <button
+            key={t.k} onClick={() => setTab(t.k)}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
+              tab === t.k ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/80"
+            }`}
+          >{t.label}</button>
+        ))}
+      </div>
+
+      {/* 最上部：着地見込み（今日/今週/今月で出す） */}
+      {show.forecast && fc && ["today", "week", "month"].includes(tab) && (
+        <div className="mb-4 rounded-2xl bg-amber-400 p-4 text-black">
+          <div className="text-sm font-semibold">今月の着地見込み（予算比）</div>
+          <div className="flex items-end gap-3">
+            <div className="text-4xl font-extrabold">{pct(fc.budgetRate)}</div>
+            <div className="pb-1 text-sm">
+              {yen(fc.forecast)} ／ 予算 {yen(fc.budget)}
+              {fc.target != null && <>　目標比 <b>{pct(fc.targetRate)}</b></>}
+            </div>
+          </div>
+          <div className="my-2 h-2 overflow-hidden rounded-full bg-black/15">
+            <div className="h-full rounded-full bg-black/60" style={{ width: `${Math.min(100, (fc.budgetRate ?? 0) * 100)}%` }} />
+          </div>
+          <div className="text-xs">
+            {md(fc.throughDate)}まで　実績 {yen(fc.actualToDate)}（日割り予算比 {pct(fc.dailyBudgetRate)}）
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {tab === "today" && <TodayTab show={show} data={data} />}
+        {tab === "week" && <WeekTab show={show} data={data} />}
+        {tab === "month" && <MonthTab show={show} data={data} />}
+        {tab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} />}
+        {tab === "meeting" && <MeetingTab data={data} storeId={selectedId} canWrite={true} />}
+      </div>
+
+      {/* 入力への入口 */}
+      {tab === "month" && (canBudget || canTarget) && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {canBudget && <Link href={`/store/budget?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">予算を入力（本部）</Link>}
+          {canTarget && <Link href={`/store/target?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">目標売上を入力（店長）</Link>}
+          {show.pl && <Link href={`/store/pl?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">PLを入力/貼り付け</Link>}
+        </div>
+      )}
+
+      {footerNote}
+    </div>
+  );
+}
+
+// ================= 今日 =================
+function TodayTab({ show, data }: { show: Show; data: Data }) {
+  const t = data.today;
+  return (
+    <>
+      {show.salesDaily && (
+        <Card title="昨日の売上" icon="📊" note="ダイニーは翌日に反映されます。">
+          {!t?.yData ? <Empty /> : (
+            <div className="grid grid-cols-2 gap-2">
+              <Stat label="売上（税抜）" value={yen(t.yData.net_sales)} sub={`${t.yesterday.slice(5).replace("-", "/")}`} />
+              <Stat label="予算比" value={pct(t.yBudgetRate)} tone={(t.yBudgetRate ?? 0) >= 1 ? "good" : "warn"} />
+              <Stat label="目標比" value={pct(t.yTargetRate)} tone="plain" />
+              <Stat label="今日の予算" value={yen(t.todayBudget)} />
+            </div>
+          )}
+        </Card>
+      )}
+      {show.dailyReport && (
+        <Card title="昨日の日報" icon="📝">
+          {!t?.report ? <Empty what="昨日の日報はまだありません" /> : (
+            <div className="space-y-1 text-sm text-white/85">
+              <div className="flex justify-between"><span>営業クオリティ</span><b>{t.report.quality ?? "—"}</b></div>
+              <div className="flex justify-between"><span>提出</span><b>{t.report.submitted} 件</b></div>
+            </div>
+          )}
+        </Card>
+      )}
+      {show.todayTasks && (
+        <Card title="今日のタスク・予定" icon="✓">
+          {!t?.tasks ? <Empty /> : (
+            <div className="space-y-1 text-sm text-white/85">
+              <div className="flex justify-between"><span>期限切れ</span><b className={t.tasks.overdue > 0 ? "text-amber-300" : ""}>{t.tasks.overdue} 件</b></div>
+              <div className="flex justify-between"><span>今日まで</span><b>{t.tasks.dueToday} 件</b></div>
+            </div>
+          )}
+        </Card>
+      )}
+    </>
+  );
+}
+
+// ================= 今週 =================
+function WeekTab({ show, data }: { show: Show; data: Data }) {
+  const w = data.week;
+  const maxSales = w ? Math.max(1, ...w.days.map((d) => d.sales ?? 0)) : 1;
+  const todayYmd = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  return (
+    <>
+      {show.salesWeek && (
+        <Card title="曜日ごとの売上（今週）" icon="📊">
+          {!w ? <Empty /> : (
+            <>
+              <div className="flex items-end gap-1.5" style={{ height: 120 }}>
+                {w.days.map((d) => (
+                  <div key={d.date} className="flex flex-1 flex-col items-center justify-end gap-1">
+                    <div
+                      className={`w-full rounded-md ${d.date === todayYmd ? "bg-amber-400" : "bg-white/25"}`}
+                      style={{ height: `${Math.max(4, ((d.sales ?? 0) / maxSales) * 100)}%` }}
+                    />
+                    <span className="text-xs text-white/60">{DOW[d.dow]}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 text-sm">
+                予算比 <b className="text-emerald-300">{pct(w.budgetRate)}</b>　前年比 <b className="text-emerald-300">{pct(w.lastYearRate)}</b>
+              </div>
+            </>
+          )}
+        </Card>
+      )}
+      {show.weekKpi && (
+        <Card title="今週の数字" icon="◎">
+          {!w ? <Empty /> : (
+            <div className="grid grid-cols-2 gap-2">
+              <Stat label="客数" value={w.guests == null ? "—" : `${w.guests.toLocaleString()}名`} />
+              <Stat label="客単価" value={yen(w.avgSpend)} />
+              <Stat label="ランチ / ディナー" value={<span className="text-base">{yen(w.lunchSales)} / {yen(w.dinnerSales)}</span>} />
+              <Stat label="タスク完了率" value={pct(w.taskDoneRate)} sub={w.overdue != null ? `期限切れ ${w.overdue}件` : undefined} />
+            </div>
+          )}
+        </Card>
+      )}
+    </>
+  );
+}
+
+// ================= 今月 =================
+function MonthTab({ show, data }: { show: Show; data: Data }) {
+  const m = data.monthSummary, pl = data.monthPl, yl = data.yleague, pp = data.people;
+  return (
+    <>
+      {show.budget && (
+        <Card title="予算と日割り" icon="📊">
+          {!m ? <Empty /> : (
+            <div className="space-y-2 text-sm text-white/85">
+              <div className="flex justify-between"><span>今月の予算達成（{data.forecast ? md(data.forecast.throughDate) : ""}まで）</span><b>{pct(m.achievement)}</b></div>
+              <div className="flex justify-between"><span>着地見込み</span><b>{pct(m.forecastRate)}</b></div>
+              <div className="flex justify-between"><span>前年比</span><b>{pct(m.lastYearRate)}</b></div>
+            </div>
+          )}
+        </Card>
+      )}
+      {show.yleague && yl && <YLeagueCard yl={yl} />}
+      {show.pl && (
+        <Card title={`PL${pl?.status === "draft" ? "（速報）" : ""}`} icon="¥">
+          {!pl?.hasData ? <Empty what="今月のPLはまだありません" /> : (
+            <div className="grid grid-cols-2 gap-2">
+              <Stat label="原価率" value={pct(pl.costRate, 1)} sub={pl.budgetCostRate != null ? `目標 ${pct(pl.budgetCostRate)}` : undefined} tone={pl.budgetCostRate != null && (pl.costRate ?? 0) <= pl.budgetCostRate ? "good" : "warn"} />
+              <Stat label="人件費率" value={pct(pl.laborRate, 1)} tone="warn" />
+              <Stat label="FL比率" value={pct(pl.flRate, 1)} />
+              <Stat label="営業利益" value={yen(pl.operatingProfit)} sub={pl.status === "draft" ? "速報" : "確定"} tone={(pl.operatingProfit ?? 0) >= 0 ? "plain" : "warn"} />
+            </div>
+          )}
+        </Card>
+      )}
+      {show.peoplePower && pp && (
+        <Card title="人材" icon="👥">
+          <div className="flex items-center justify-between text-sm text-white/85">
+            <span>アルバイト</span><b className="text-xl">{pp.partCount}人</b>
+          </div>
+          <RankBar comp={pp.rankComposition} />
+          <div className="mt-2 space-y-1 text-sm text-white/85">
+            <div className="flex justify-between"><span>今月の採用</span><b>{pp.hiredThisMonth}人</b></div>
+            <div className="flex justify-between"><span>人材力（平均）</span><span className="text-white/50">準備中</span></div>
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}
+
+function RankBar({ comp }: { comp: { rank: string; count: number }[] }) {
+  const total = comp.reduce((s, c) => s + c.count, 0) || 1;
+  const colors = ["bg-white/30", "bg-amber-400", "bg-amber-200", "bg-emerald-300", "bg-sky-300"];
+  return (
+    <>
+      <div className="mt-2 flex h-2 overflow-hidden rounded-full">
+        {comp.map((c, i) => <div key={c.rank} className={colors[i % colors.length]} style={{ width: `${(c.count / total) * 100}%` }} />)}
+      </div>
+      <div className="mt-1 text-xs text-white/55">{comp.map((c) => `${c.rank}${c.count}`).join("・") || "—"}</div>
+    </>
+  );
+}
+
+function YLeagueCard({ yl }: { yl: YLeagueResult }) {
+  return (
+    <Card title="Yリーグ（200点）" icon="◎" note="完成形は200点。項目は段階的に解放（🔒＝まだ）。">
+      <div className="flex items-end justify-between">
+        <span className="text-sm text-white/70">解放ずみの項目で</span>
+        <span className="text-2xl font-extrabold text-white">{yl.total_earned} <span className="text-sm text-white/55">/ {yl.unlocked_max}点</span></span>
+      </div>
+      <div className="my-2 h-2 overflow-hidden rounded-full bg-white/10">
+        <div className="h-full rounded-full bg-amber-400" style={{ width: `${yl.unlocked_max ? (yl.total_earned / yl.unlocked_max) * 100 : 0}%` }} />
+      </div>
+      <ul className="divide-y divide-white/10">
+        {yl.categories.map((c) => {
+          const locked = c.unlocked_max === 0;
+          const scoredItems = c.items.filter((i) => i.scored);
+          return (
+            <li key={c.code} className="py-2">
+              <div className="flex items-center justify-between">
+                <span className={`font-medium ${locked ? "text-white/45" : "text-white"}`}>{locked && "🔒 "}{c.name}</span>
+                <b className={locked ? "text-white/45" : "text-white"}>{locked ? `${c.max_points}点` : `${c.earned} / ${c.unlocked_max}`}</b>
+              </div>
+              {locked ? (
+                <div className="text-xs text-white/40">まだ解放されていない</div>
+              ) : (
+                <div className="text-xs text-white/55">{scoredItems.map((i) => `${i.name.replace(/^.*?\s/, "")}${i.points}/${i.max_points}`).join("・")}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+// ================= 人材 =================
+function PeopleTab({ show, data }: { show: Show; data: Data; storeId: string }) {
+  const staff = data.staff, pp = data.people;
+  const [filter, setFilter] = useState<string>("all");
+  const ranks = staff ? [...new Set(staff.active.map((m) => m.rank).filter(Boolean) as string[])] : [];
+  const list = staff ? staff.active.filter((m) => filter === "all" || m.rank === filter) : [];
+  return (
+    <>
+      {show.staffList && (
+        <Card title="アルバイト所属一覧" icon="👥" note="採用で「採用」を押すと自動で追加されます。個人情報は出しません。">
+          {!staff ? <Empty /> : (
+            <>
+              <div className="mb-3 flex flex-wrap gap-1.5">
+                <Chip on={filter === "all"} onClick={() => setFilter("all")}>全員 {staff.active.length}</Chip>
+                {ranks.map((r) => <Chip key={r} on={filter === r} onClick={() => setFilter(r)}>{r}</Chip>)}
+              </div>
+              <ul className="divide-y divide-white/10">
+                {list.map((m) => (
+                  <li key={m.person_id} className="flex items-center justify-between py-2.5">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-white">{m.name}</span>
+                        {m.isNew && <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-black">NEW 採用</span>}
+                      </div>
+                      <div className="text-xs text-white/55">{m.position ? m.position + "・" : ""}入店 {m.joined_on ?? "—"}</div>
+                    </div>
+                    {m.rank && <span className="rounded-full border border-white/15 bg-black/25 px-2.5 py-1 text-xs text-white/80">{m.rank}</span>}
+                  </li>
+                ))}
+                {list.length === 0 && <Empty what="該当する人がいません" />}
+              </ul>
+              {staff.left.length > 0 && <div className="mt-2 text-xs text-white/45">退職者・異動：{staff.left.length}人</div>}
+            </>
+          )}
+        </Card>
+      )}
+      {show.peoplePower && (
+        <Card title="店舗の人材力" icon="◎" note="能力の点数は準備中（人材の2回目で入ります）。点数の配分は本人には見せません。">
+          {!pp ? <Empty /> : (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <Stat label="人材力（平均）" value={<span className="text-white/50">準備中</span>} />
+                <Stat label="社員" value={`${pp.employeeCount}人`} />
+                <Stat label="アルバイト" value={`${pp.partCount}人`} />
+                <Stat label="ランクアップ" value={pp.rankUpThisSeason == null ? "準備中" : `${pp.rankUpThisSeason}人`} sub="この期" tone="good" />
+              </div>
+              <div className="mt-3 text-sm text-white/70">ランク構成</div>
+              <RankBar comp={pp.rankComposition} />
+            </>
+          )}
+        </Card>
+      )}
+    </>
+  );
+}
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return <button onClick={onClick} className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/75"}`}>{children}</button>;
+}
+
+// ================= 会議 =================
+function MeetingTab({ data, storeId }: { data: Data; storeId: string; canWrite: boolean }) {
+  const mt = data.meetings;
+  return (
+    <>
+      <Card title="店舗ミーティングシート" icon="🗒">
+        <Link href={`/store/meeting/new?s=${storeId}`} className="mb-3 block rounded-xl bg-amber-400 py-3 text-center font-semibold text-black">＋ ミーティングを記入する</Link>
+        {!mt || mt.rows.length === 0 ? <Empty what="ミーティングの記録はまだありません" /> : (
+          <ul className="divide-y divide-white/10">
+            {mt.rows.map((r) => (
+              <li key={r.id} className="py-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-white">{md(r.held_at.slice(0, 10))}・{r.typeName}</span>
+                  <span className="text-sm text-white/55">{r.participants}人</span>
+                </div>
+                {r.decisions && <div className="text-sm text-white/80">決まったこと：{r.decisions}</div>}
+                {r.taskTotal > 0 && <div className="text-xs text-amber-300">タスク {r.taskTotal}件（完了{r.taskDone}）</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      {mt && mt.prevTasks.length > 0 && (
+        <Card title="前回のタスクの進み具合" icon="✓">
+          <ul className="space-y-1 text-sm text-white/85">
+            {mt.prevTasks.map((t, i) => (
+              <li key={i} className="flex justify-between">
+                <span>{t.title}</span>
+                <b className={t.status === "done" ? "text-emerald-300" : t.due && t.due < new Date().toISOString().slice(0, 10) ? "text-amber-300" : "text-white/70"}>
+                  {t.status === "done" ? "完了" : t.due ? `〜${md(t.due)}` : "未完了"}
+                </b>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </>
+  );
+}
