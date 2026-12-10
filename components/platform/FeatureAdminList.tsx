@@ -51,12 +51,14 @@ export default function FeatureAdminList({
   tenants,
   matrix,
   categories,
+  manageOnly = false,
 }: {
   layers: LayerRow[];
   features: FeatureRow[];
   tenants: TenantRow[];
   matrix: TenantFeatureRow[];
   categories: CategoryRow[];
+  manageOnly?: boolean;
 }) {
   const router = useRouter();
   const sb = () => createClient();
@@ -174,7 +176,7 @@ export default function FeatureAdminList({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-white">開発と反映</h1>
+        {!manageOnly && <h1 className="text-xl font-bold text-white">開発と反映</h1>}
         <button
           onClick={() => {
             setAdding((v) => !v);
@@ -341,22 +343,24 @@ export default function FeatureAdminList({
                   </form>
                 )}
 
-                {/* 会社ごとの状態 */}
-                <div className="divide-y divide-white/5">
-                  {tenants.map((t) => {
-                    const c = cell(t.id, f.key);
-                    return (
-                      <div key={t.id} className="flex items-center gap-3 px-3 py-2">
-                        <span className="w-28 shrink-0 truncate text-xs text-white/60">{t.display_name}</span>
-                        {c ? (
-                          <FeatureCell tenantId={t.id} featureKey={f.key} state={c.state} version={c.enabled_version} latest={f.current_version} />
-                        ) : (
-                          <span className="text-[11px] text-white/30">未設定</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                {/* 会社ごとの状態（管理モードでは出さない。反映は会社えらびから） */}
+                {!manageOnly && (
+                  <div className="divide-y divide-white/5">
+                    {tenants.map((t) => {
+                      const c = cell(t.id, f.key);
+                      return (
+                        <div key={t.id} className="flex items-center gap-3 px-3 py-2">
+                          <span className="w-28 shrink-0 truncate text-xs text-white/60">{t.display_name}</span>
+                          {c ? (
+                            <FeatureCell tenantId={t.id} featureKey={f.key} state={c.state} version={c.enabled_version} latest={f.current_version} />
+                          ) : (
+                            <span className="text-[11px] text-white/30">未設定</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             ))}
           </div>
