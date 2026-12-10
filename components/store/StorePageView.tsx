@@ -52,12 +52,15 @@ function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNo
 const Empty = ({ what }: { what?: string }) => <p className="text-sm text-white/45">{what ?? "まだデータがありません"}</p>;
 
 export default function StorePageView(props: {
-  storeName: string; stores: { id: string; name: string }[]; selectedId: string;
+  storeName: string; stores: { id: string; name: string; area_id?: string | null }[];
+  areas: { id: string; name: string }[]; isMas: boolean; primaryStoreId: string | null; selectedId: string;
   isStaffView: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; today?: string; data: Data;
 }) {
-  const { storeName, stores, selectedId, isStaffView, show, canBudget, canTarget, data } = props;
+  const { storeName, stores, areas, isMas, primaryStoreId, selectedId, isStaffView, show, canBudget, canTarget, data } = props;
   const router = useRouter();
   const [tab, setTab] = useState(props.tab);
+  const selectedStore = stores.find((s) => s.id === selectedId);
+  const [areaFilter, setAreaFilter] = useState<string>(selectedStore?.area_id ?? "all");
 
   const TABS = [
     { k: "today", label: "今日" }, { k: "week", label: "今週" }, { k: "month", label: "今月" },
@@ -65,20 +68,44 @@ export default function StorePageView(props: {
     { k: "meeting", label: "会議", on: show.meeting },
   ].filter((t) => t.on !== false);
 
+  const selClass = "rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-white";
+  const isPrimary = selectedId === primaryStoreId;
+  // 本部：エリア（店がある分だけ）＋店舗のプルダウン。個人：担当店舗の表記。
+  const areaIdsWithStores = new Set(stores.map((s) => s.area_id).filter(Boolean) as string[]);
+  const areaOptions = areas.filter((a) => areaIdsWithStores.has(a.id));
+  const storesInArea = areaFilter === "all" ? stores : stores.filter((s) => s.area_id === areaFilter);
+
   const header = (
     <div className="mb-4">
-      <div className="text-sm text-white/55">
-        店舗 › {stores.length > 1 ? (
-          <select
-            value={selectedId}
-            onChange={(e) => router.push(`/store?s=${e.target.value}`)}
-            className="rounded-lg border border-white/15 bg-black/30 px-2 py-0.5 text-white"
-          >
-            {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        ) : storeName}
-      </div>
-      <h1 className="mt-1 text-2xl font-bold text-white">{storeName}</h1>
+      {isMas ? (
+        <>
+          <div className="text-sm text-white/55">店舗一覧</div>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className={selClass}>
+              <option value="all">全エリア</option>
+              {areaOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+            <select value={storesInArea.some((s) => s.id === selectedId) ? selectedId : ""}
+              onChange={(e) => e.target.value && router.push(`/store?s=${e.target.value}`)} className={selClass}>
+              {!storesInArea.some((s) => s.id === selectedId) && <option value="">店舗を選ぶ</option>}
+              {storesInArea.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+          <h1 className="mt-2 text-2xl font-bold text-white">{storeName}</h1>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-2 text-sm text-white/55">
+            <span>{isPrimary ? "担当店舗" : "店舗"}</span>
+            {stores.length > 1 && (
+              <select value={selectedId} onChange={(e) => router.push(`/store?s=${e.target.value}`)} className={selClass}>
+                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.id === primaryStoreId ? "（担当）" : ""}</option>)}
+              </select>
+            )}
+          </div>
+          <h1 className="mt-1 text-2xl font-bold text-white">{storeName}</h1>
+        </>
+      )}
     </div>
   );
 
