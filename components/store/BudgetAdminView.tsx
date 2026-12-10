@@ -1,0 +1,239 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import type { BudgetRow, BudgetChange, CompanyPva, PvA } from "@/lib/budget-admin";
+import { saveBudgetAdminBatch, type BudgetInput } from "@/app/(main)/budget/actions";
+
+const yen = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("ja-JP"));
+const pct = (r: number | null | undefined, d = 0) => (r == null ? "—" : (r * 100).toFixed(d) + "%");
+function shiftMonth(ms: string, n: number): string {
+  const [y, m] = ms.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
+}
+const num = (s: string): number | null => (s.trim() === "" ? null : Number(s.replace(/,/g, "")));
+
+type Vals = Record<string, { sales: string; cost: string; labor: string; profit: string; guests: string }>;
+
+export default function BudgetAdminView(props: {
+  month: string; rows: BudgetRow[]; areas: { id: string; name: string }[]; log: BudgetChange[]; pva: CompanyPva; storeBudgetAvailable: boolean;
+}) {
+  const router = useRouter();
+  const [view, setView] = useState<"input" | "pva">("input");
+  const [areaFilter, setAreaFilter] = useState<string>("all");
+  const [pctInput, setPctInput] = useState("105");
+  const [fullRebuild, setFullRebuild] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [showLog, setShowLog] = useState(false);
+  const init: Vals = {};
+  for (const r of props.rows) init[r.store_id] = {
+    sales: r.sales?.toString() ?? "", cost: r.cost?.toString() ?? "", labor: r.labor?.toString() ?? "",
+    profit: r.profit?.toString() ?? "", guests: r.guests?.toString() ?? "",
+  };
+  const [vals, setVals] = useState<Vals>(init);
+
+  const areasWithStores = new Set(props.rows.map((r) => r.area_id).filter(Boolean) as string[]);
+  const areaOptions = props.areas.filter((a) => areasWithStores.has(a.id));
+  const shown = props.rows.filter((r) => areaFilter === "all" || r.area_id === areaFilter);
+  const setV = (id: string, k: keyof Vals[string], v: string) => setVals((p) => ({ ...p, [id]: { ...p[id], [k]: v } }));
+
+  function copyPrev() {
+    setVals((p) => {
+      const next = { ...p };
+      for (const r of shown) if (r.canEdit) next[r.store_id] = {
+        sales: r.prevSales?.toString() ?? "", cost: r.prevCost?.toString() ?? "", labor: r.prevLabor?.toString() ?? "",
+        profit: r.prevProfit?.toString() ?? "", guests: r.prevGuests?.toString() ?? "",
+      };
+      return next;
+    });
+    setMsg("前月の予算を下書きに入れました（保存するまで決まりません）");
+  }
+  function draftLastYear() {
+    const f = Number(pctInput) / 100;
+    setVals((p) => {
+      const next = { ...p };
+      for (const r of shown) if (r.canEdit && r.lastYearSales != null) next[r.store_id] = { ...next[r.store_id], sales: String(Math.round(r.lastYearSales * f)) };
+      return next;
+    });
+    setMsg(`前年同月の実績 ×${pctInput}% を売上予算の下書きに入れました`);
+  }
+
+  async function saveAll() {
+    setBusy(true); setMsg(null);
+    const changed: BudgetInput[] = [];
+    for (const r of props.rows) {
+      if (!r.canEdit) continue;
+      const v = vals[r.store_id];
+      const cur = { sales: num(v.sales), cost: num(v.cost), labor: num(v.labor), profit: num(v.profit), guests: v.guests.trim() === "" ? null : Math.round(Number(v.guests)) };
+      if (cur.sales !== r.sales || cur.cost !== r.cost || cur.labor !== r.labor || cur.profit !== r.profit || cur.guests !== r.guests) {
+        changed.push({ store_id: r.store_id, ...cur });
+      }
+    }
+    if (changed.length === 0) { setBusy(false); setMsg("変更がありません"); return; }
+    const res = await saveBudgetAdminBatch(props.month, changed, fullRebuild);
+    setBusy(false);
+    setMsg(res.ok ? `${res.saved}店を保存しました（変更${res.changed}件・日割りも更新）` : `一部失敗：${res.errors.map((e) => e.error).join("、")}`);
+    if (res.saved > 0) router.refresh();
+  }
+
+  const statusCls: Record<string, string> = { "未設定": "text-white/40", "設定済み": "text-emerald-300", "手直しあり": "text-amber-300" };
+  const liveRate = (sales: string, cost: string) => { const s = num(sales), c = num(cost); return s && s !== 0 && c != null ? (c / s) * 100 : null; };
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 pb-28 pt-4">
+      <h1 className="text-xl font-bold text-white">予算管理（本部）</h1>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button onClick={() => router.push(`/budget?m=${shiftMonth(props.month, -1)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">◀</button>
+        <span className="font-bold text-white">{props.month.slice(0, 7)}</span>
+        <button onClick={() => router.push(`/budget?m=${shiftMonth(props.month, 1)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</button>
+        <div className="ml-2 flex gap-1">
+          <Tab on={view === "input"} onClick={() => setView("input")}>予算入力</Tab>
+          <Tab on={view === "pva"} onClick={() => setView("pva")}>全社予実</Tab>
+        </div>
+      </div>
+
+      {view === "input" ? (
+        <>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
+              <option value="all">全エリア</option>
+              {areaOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+            <button onClick={copyPrev} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">前月コピー</button>
+            <div className="flex items-center gap-1">
+              <button onClick={draftLastYear} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">前年実績 ×</button>
+              <input value={pctInput} onChange={(e) => setPctInput(e.target.value)} className="w-14 rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-right text-white" />
+              <span className="text-sm text-white/60">%</span>
+            </div>
+            <label className="flex items-center gap-1 text-xs text-white/60">
+              <input type="checkbox" checked={fullRebuild} onChange={(e) => setFullRebuild(e.target.checked)} />日割りを全部作り直す
+            </label>
+            <button onClick={saveAll} disabled={busy} className="ml-auto rounded-xl bg-amber-400 px-4 py-2 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "まとめて保存"}</button>
+          </div>
+          <p className="mt-2 text-xs text-amber-300/80">※ 予算原価率は「原価予算÷売上予算」で自動。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
+          {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
+
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-white/10">
+            <table className="w-full min-w-[820px] text-sm">
+              <thead>
+                <tr className="bg-white/[0.05] text-xs text-white/55">
+                  <th className="px-3 py-2 text-left">店</th>
+                  <th className="px-2 py-2 text-right">売上予算</th>
+                  <th className="px-2 py-2 text-right">原価予算</th>
+                  <th className="px-2 py-2 text-right">人件費予算</th>
+                  <th className="px-2 py-2 text-right">営業利益予算</th>
+                  <th className="px-2 py-2 text-right">客数</th>
+                  <th className="px-2 py-2 text-right">原価率</th>
+                  <th className="px-2 py-2 text-center">日割り</th>
+                  <th className="px-2 py-2 text-right">前年売上</th>
+                  <th className="px-2 py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => {
+                  const v = vals[r.store_id];
+                  const inp = "w-24 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40";
+                  return (
+                    <tr key={r.store_id} className="border-t border-white/8">
+                      <td className="px-3 py-2 font-medium text-white">{r.name}</td>
+                      {(["sales", "cost", "labor", "profit"] as const).map((k) => (
+                        <td key={k} className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v[k]} onChange={(e) => setV(r.store_id, k, e.target.value)} className={inp} /></td>
+                      ))}
+                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.guests} onChange={(e) => setV(r.store_id, "guests", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40" /></td>
+                      <td className="px-2 py-2 text-right text-white/70">{pct(liveRate(v.sales, v.cost) == null ? null : liveRate(v.sales, v.cost)! / 100, 1)}</td>
+                      <td className={`px-2 py-2 text-center text-xs ${statusCls[r.dailyStatus]}`}>{r.dailyStatus}</td>
+                      <td className="px-2 py-2 text-right text-white/50">{yen(r.lastYearSales)}</td>
+                      <td className="px-2 py-2 text-right">{props.storeBudgetAvailable && <Link href={`/store/budget?s=${r.store_id}&m=${props.month}`} className="text-xs text-white/50 underline">日割り</Link>}</td>
+                    </tr>
+                  );
+                })}
+                {shown.length === 0 && <tr><td colSpan={10} className="px-3 py-4 text-center text-white/45">店がありません</td></tr>}
+              </tbody>
+            </table>
+          </div>
+
+          <button onClick={() => setShowLog((v) => !v)} className="mt-4 text-sm text-white/60 underline">{showLog ? "変更の記録を閉じる" : "変更の記録を見る"}</button>
+          {showLog && (
+            <div className="mt-2 space-y-1 rounded-2xl border border-white/10 bg-black/25 p-3 text-xs text-white/75">
+              {props.log.length === 0 ? <p className="text-white/45">記録はまだありません</p> : props.log.map((l, i) => (
+                <div key={i} className="flex flex-wrap gap-x-2">
+                  <span className="text-white/45">{l.changed_at.slice(0, 10)}</span><span className="text-white">{l.storeName}</span>
+                  <span className="text-white/60">{l.month.slice(0, 7)}</span><span>{l.field}</span>
+                  <span className="text-white/50">{yen(l.old_value)}→{yen(l.new_value)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <CompanyPvaView pva={props.pva} month={props.month} />
+      )}
+    </div>
+  );
+}
+
+function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
+  const diff = (p: PvA) => (p.budget == null || p.actual == null ? null : p.actual - p.budget);
+  const rate = (p: PvA) => (p.budget == null || p.budget === 0 || p.actual == null ? null : p.actual / p.budget);
+  const yen = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("ja-JP"));
+  const pct = (r: number | null) => (r == null ? "—" : (r * 100).toFixed(0) + "%");
+  const items: { label: string; p: PvA; lowerBetter?: boolean }[] = [
+    { label: "売上", p: pva.total.sales },
+    { label: "原価", p: pva.total.cost, lowerBetter: true },
+    { label: "人件費", p: pva.total.labor, lowerBetter: true },
+    { label: "営業利益", p: pva.total.profit },
+  ];
+  return (
+    <div className="mt-3 space-y-4">
+      <p className="text-xs text-white/50">{month.slice(0, 7)} の会社全体（直営の合計）。実績：売上＝ダイニー、原価・人件費・利益＝PL（未入力の店は実績に入りません）。</p>
+      <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <table className="w-full min-w-[520px] text-sm">
+          <thead><tr className="bg-white/[0.05] text-xs text-white/55"><th className="px-3 py-2 text-left">項目</th><th className="px-2 py-2 text-right">予算</th><th className="px-2 py-2 text-right">実績</th><th className="px-2 py-2 text-right">差</th><th className="px-2 py-2 text-right">達成率</th></tr></thead>
+          <tbody>
+            {items.map((it) => {
+              const d = diff(it.p), rr = rate(it.p);
+              const good = rr == null ? "" : it.lowerBetter ? (rr <= 1 ? "text-emerald-300" : "text-amber-300") : (rr >= 1 ? "text-emerald-300" : "text-amber-300");
+              return (
+                <tr key={it.label} className="border-t border-white/8">
+                  <td className="px-3 py-2 font-medium text-white">{it.label}</td>
+                  <td className="px-2 py-2 text-right text-white/80">{yen(it.p.budget)}</td>
+                  <td className="px-2 py-2 text-right text-white">{yen(it.p.actual)}</td>
+                  <td className={`px-2 py-2 text-right ${d == null ? "text-white/40" : d >= 0 ? "text-emerald-300" : "text-amber-300"}`}>{d == null ? "—" : (d >= 0 ? "+" : "") + yen(d)}</td>
+                  <td className={`px-2 py-2 text-right font-bold ${good}`}>{pct(rr)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <h2 className="mb-2 text-sm font-bold text-white/85">店別（売上・営業利益の予実）</h2>
+        <div className="overflow-x-auto rounded-2xl border border-white/10">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead><tr className="bg-white/[0.05] text-xs text-white/55"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
+            <tbody>
+              {pva.stores.map((s) => (
+                <tr key={s.store_id} className="border-t border-white/8">
+                  <td className="px-3 py-2 font-medium text-white">{s.name}{!s.hasPl && <span className="ml-1 text-[10px] text-white/35">PL無</span>}</td>
+                  <td className="px-2 py-2 text-right text-white/70">{yen(s.sales.budget)}</td>
+                  <td className="px-2 py-2 text-right text-white">{yen(s.sales.actual)}</td>
+                  <td className={`px-2 py-2 text-right ${rate(s.sales) == null ? "text-white/40" : rate(s.sales)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.sales))}</td>
+                  <td className="px-2 py-2 text-right text-white/70">{yen(s.profit.budget)}</td>
+                  <td className="px-2 py-2 text-right text-white">{yen(s.profit.actual)}</td>
+                  <td className={`px-2 py-2 text-right ${rate(s.profit) == null ? "text-white/40" : rate(s.profit)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.profit))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return <button onClick={onClick} className={`rounded-full px-4 py-1.5 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/80"}`}>{children}</button>;
+}
