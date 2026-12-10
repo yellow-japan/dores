@@ -44,7 +44,7 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
       <Link href={`/store?s=${props.storeId}&tab=meeting`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
       <h1 className="mt-2 text-xl font-bold text-white">ミーティングを記入 — {props.storeName}</h1>
 
-      <div className="mt-4 space-y-3 rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
+      <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
         <label className="block">
           <span className="text-sm text-white/70">種類</span>
           <select value={typeId} onChange={(e) => { setTypeId(e.target.value); setAnswers({}); }}
@@ -80,7 +80,7 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
               return (
                 <button key={m.id} type="button"
                   onClick={() => setParticipants(on ? participants.filter((x) => x !== m.id) : [...participants, m.id])}
-                  className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/75"}`}>
+                  className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/75"}`}>
                   {m.name}
                 </button>
               );
@@ -96,7 +96,7 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
       </div>
 
       {savedId && (
-        <div className="mt-4 rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
+        <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
           <h2 className="mb-2 text-[15px] font-semibold text-white">次回までにやること → タスクにする</h2>
           <input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="やること"
             className="mb-2 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
