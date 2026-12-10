@@ -9,6 +9,29 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const BATCH = 40; // 1回で処理するファイル数の上限
 
+// 一時診断（本部だけ）。取り込みはせず、本番がどのSAで・どのフォルダを・何ファイル
+//  見えているかを返すだけ。確認後にこのGETは削除する。
+export async function GET() {
+  const supabase = await createClient();
+  const { data: mas } = await supabase.rpc("is_mas");
+  if (mas !== true) return NextResponse.json({ error: "本部だけ" }, { status: 403 });
+  const { data: cfg } = await supabase.from("sales_import_config").select("drive_folder_id").maybeSingle();
+  const folder = cfg?.drive_folder_id ?? null;
+  const diag: Record<string, unknown> = { saEmail: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? null, folder, configured: driveConfigured() };
+  try {
+    const token = await getAccessToken();
+    diag.tokenOk = true;
+    if (folder) {
+      const files = await listCsvFiles(folder, token);
+      diag.fileCount = files.length;
+      diag.sampleNames = files.slice(0, 10).map((f) => f.name);
+    }
+  } catch (e) {
+    diag.error = e instanceof Error ? e.message : String(e);
+  }
+  return NextResponse.json(diag);
+}
+
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   // 本部だけ
