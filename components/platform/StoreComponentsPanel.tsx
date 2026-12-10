@@ -20,9 +20,9 @@ const STORE_COMPONENTS: { key: string; tab: string }[] = [
   { key: "store_yleague", tab: "今月" },
   { key: "store_staff_list", tab: "人材" },
   { key: "store_people_power", tab: "人材" },
-  { key: "meeting_notes", tab: "会議" },
+  { key: "meeting_notes", tab: "ミーティング" },
 ];
-const TABS = ["共通", "今日", "今週", "今月", "人材", "会議"];
+const TABS = ["共通", "今日", "今週", "今月", "人材", "ミーティング"];
 export const STORE_COMPONENT_KEYS = new Set<string>([...STORE_COMPONENTS.map((c) => c.key), "store_page"]);
 
 // 1社ぶん：親「店舗ページ」の下に、タブごとに部品を並べる（切り替え＋並び替え）。
