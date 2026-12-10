@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { saveTarget } from "@/app/(main)/store/actions";
+import StoreBg from "@/components/store/StoreBg";
 
 export default function TargetForm(props: { storeId: string; storeName: string; month: string; initial: number | null; budget: number | null }) {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function TargetForm(props: { storeId: string; storeName: string; 
 
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+      <StoreBg />
       <Link href={`/store?s=${props.storeId}&tab=month`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
       <h1 className="mt-2 text-xl font-bold text-white">目標売上（店長）— {props.storeName}</h1>
       <p className="text-sm text-white/55">{props.month.slice(0, 7)} の目標売上。予算とは別の、お店の目標です。</p>
