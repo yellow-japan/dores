@@ -114,6 +114,26 @@ export async function loadCompanyPva(supabase: SupabaseClient, month: string): P
   };
 }
 
+// 年間ビュー：縦＝店舗、横＝月（1〜12月）。各セルに予算の各項目。
+export type YearCell = { sales: number | null; cost: number | null; labor: number | null; profit: number | null };
+export type BudgetYear = { year: number; stores: { id: string; name: string }[]; data: Record<string, Record<number, YearCell>> };
+
+export async function loadBudgetYear(supabase: SupabaseClient, year: number): Promise<BudgetYear> {
+  const start = `${year}-01-01`;
+  const end = `${year + 1}-01-01`;
+  const [{ data: storesData }, { data: bud }] = await Promise.all([
+    supabase.from("stores").select("id, name, operation_type, status").eq("operation_type", "direct").order("store_code"),
+    supabase.from("store_budget").select(SEL + ", month").gte("month", start).lt("month", end),
+  ]);
+  const stores = ((storesData ?? []) as { id: string; name: string; status: string }[]).filter((s) => s.status !== "closed").map((s) => ({ id: s.id, name: s.name }));
+  const data: Record<string, Record<number, YearCell>> = {};
+  for (const b of (bud ?? []) as unknown as (BudgetDb & { month: string })[]) {
+    const m = Number(b.month.slice(5, 7));
+    (data[b.store_id] ??= {})[m] = { sales: b.sales_budget ?? null, cost: b.cost_budget ?? null, labor: b.labor_budget ?? null, profit: b.operating_profit_budget ?? null };
+  }
+  return { year, stores, data };
+}
+
 export type BudgetChange = { store_id: string; storeName: string; month: string; field: string; old_value: number | null; new_value: number | null; changed_at: string };
 export async function loadBudgetChangeLog(supabase: SupabaseClient, limit = 50): Promise<BudgetChange[]> {
   const { data } = await supabase.from("budget_change_log").select("store_id, month, field, old_value, new_value, changed_at").order("changed_at", { ascending: false }).limit(limit);
