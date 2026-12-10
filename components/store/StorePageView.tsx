@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import StoreBg from "@/components/store/StoreBg";
 import type {
   Forecast, TodayData, WeekData, MonthSummary, PlQuick, StaffMember, PeopleSummary, MeetingRow,
 } from "@/lib/store-page";
@@ -119,6 +120,7 @@ export default function StorePageView(props: {
   if (!isStaffView) {
     return (
       <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+        <StoreBg />
         {header}
         <Card title="お店の決まったこと" icon="📋" note="売上・KPI・PLは出ません（自店のシフトはシフト機能ができてから）。">
           {(data.albyteDecisions ?? []).length === 0 ? <Empty what="共有された決まったことはまだありません" /> : (
@@ -140,6 +142,7 @@ export default function StorePageView(props: {
   const fc = data.forecast;
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+      <StoreBg />
       {header}
 
       {/* タブ */}
