@@ -185,7 +185,7 @@ export default function StorePageView(props: {
       {/* 入力への入口 */}
       {tab === "month" && (canBudget || canTarget) && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {canBudget && <Link href={`/store/budget?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">予算を入力（本部）</Link>}
+          {canBudget && show.budgetAdmin && <Link href={`/store/budget?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">予算を入力（本部）</Link>}
           {canTarget && <Link href={`/store/target?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">目標売上を入力（店長）</Link>}
           {show.pl && <Link href={`/store/pl?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">PLを入力/貼り付け</Link>}
         </div>
