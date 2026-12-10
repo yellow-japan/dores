@@ -23,14 +23,14 @@ insert into features (key, name, description, stage, layer, current_version, sor
   ('store_pl','PL（損益）','今月タブ：PLの速報・3列・貼り付け','planning','FUTURE','v1.0',210,'store','store_page',null),
   ('store_yleague','Yリーグ','今月タブ：Yリーグ（200点）','planning','FUTURE','v1.0',211,'store','store_page',null)
 on conflict (key) do update set
-  name=excluded.name, description=excluded.description, category=excluded.category,
+  name=excluded.name, description=excluded.description, category=excluded.category, layer=excluded.layer,
   parent_key=excluded.parent_key, requires_key=excluded.requires_key, sort_order=excluded.sort_order;
 
--- 独立した機能（店舗ページの人材・会議タブにも出す）
+-- 独立した機能（店舗ページの人材・会議タブにも出す）。層は親（store_page=FUTURE）と同じ表示に。
 insert into features (key, name, description, stage, layer, current_version, sort_order, category, parent_key, requires_key) values
-  ('store_staff_list','アルバイト所属一覧','その店の在籍アルバイト一覧（名簿・所属から）','planning','DOING','v1.0',212,'store',null,null),
-  ('store_people_power','店舗の人材力','店の人材力の平均・ランク構成（点数は準備中）','planning','THINKING','v1.0',213,'store',null,null),
-  ('meeting_notes','店舗ミーティングシート','種類ごとに記入・振り返り。次回までにやることをタスク化','planning','DOING','v1.0',214,'store',null,'tasks')
+  ('store_staff_list','アルバイト所属一覧','その店の在籍アルバイト一覧（名簿・所属から）','planning','FUTURE','v1.0',212,'store',null,null),
+  ('store_people_power','店舗の人材力','店の人材力の平均・ランク構成（点数は準備中）','planning','FUTURE','v1.0',213,'store',null,null),
+  ('meeting_notes','店舗ミーティングシート','種類ごとに記入・振り返り。次回までにやることをタスク化','planning','FUTURE','v1.0',214,'store',null,'tasks')
 on conflict (key) do update set
-  name=excluded.name, description=excluded.description, category=excluded.category,
+  name=excluded.name, description=excluded.description, category=excluded.category, layer=excluded.layer,
   parent_key=excluded.parent_key, requires_key=excluded.requires_key, sort_order=excluded.sort_order;
