@@ -62,8 +62,8 @@ export async function getAccessToken(): Promise<string> {
 
 export type DriveFile = { id: string; name: string; modifiedTime: string };
 
-// フォルダ直下の CSV 一覧（ゴミ箱は除く）
-export async function listCsvFiles(folderId: string, token: string): Promise<DriveFile[]> {
+// 1フォルダ直下の CSV 一覧（ゴミ箱は除く）
+async function listCsvInFolder(folderId: string, token: string): Promise<DriveFile[]> {
   const files: DriveFile[] = [];
   let pageToken: string | undefined;
   do {
@@ -85,6 +85,45 @@ export async function listCsvFiles(folderId: string, token: string): Promise<Dri
     pageToken = json.nextPageToken;
   } while (pageToken);
   return files;
+}
+
+// 1フォルダ直下のサブフォルダID（ゴミ箱は除く）
+async function listSubfolderIds(folderId: string, token: string): Promise<string[]> {
+  const ids: string[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({
+      q: `'${folderId}' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'`,
+      fields: "nextPageToken, files(id)",
+      pageSize: "1000",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(`ドライブのフォルダ一覧取得に失敗しました（${res.status}）。フォルダの共有をご確認ください。`);
+    const json = (await res.json()) as { files?: { id: string }[]; nextPageToken?: string };
+    ids.push(...(json.files ?? []).map((f) => f.id));
+    pageToken = json.nextPageToken;
+  } while (pageToken);
+  return ids;
+}
+
+// 登録フォルダの直下 ＋ その直下のサブフォルダ（1階層下まで。例：「処理済み」）の CSV 一覧。
+//  親フォルダを登録すると、親直下の新しいCSVと「処理済み」内のCSVの両方を読む。
+//  同じDriveファイルIDは1回だけ返す（二重取り込み防止は source_file_id 側でも効く）。
+//  ※サブフォルダのさらに下（2階層以上）は見ない。
+export async function listCsvFiles(folderId: string, token: string): Promise<DriveFile[]> {
+  const subIds = await listSubfolderIds(folderId, token);
+  const all: DriveFile[] = [];
+  for (const fid of [folderId, ...subIds]) {
+    all.push(...(await listCsvInFolder(fid, token)));
+  }
+  // 同じファイルIDは1回だけ（親とサブに同一IDが見えた場合などの保険）
+  const seen = new Set<string>();
+  return all.filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true)));
 }
 
 // ファイルの中身（テキスト）
