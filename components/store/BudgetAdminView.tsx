@@ -120,10 +120,10 @@ export default function BudgetAdminView(props: {
           <p className="mt-2 text-xs text-amber-300/80">※ 予算原価率は「原価予算÷売上予算」で自動。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
           {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
 
-          <div className="mt-3 overflow-x-auto rounded-2xl border border-white/10">
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
-                <tr className="bg-white/[0.05] text-xs text-white/55">
+                <tr className="bg-white/15 text-xs text-white/55">
                   <th className="px-3 py-2 text-left">店</th>
                   <th className="px-2 py-2 text-right">売上予算</th>
                   <th className="px-2 py-2 text-right">原価予算</th>
@@ -161,7 +161,7 @@ export default function BudgetAdminView(props: {
 
           <button onClick={() => setShowLog((v) => !v)} className="mt-4 text-sm text-white/60 underline">{showLog ? "変更の記録を閉じる" : "変更の記録を見る"}</button>
           {showLog && (
-            <div className="mt-2 space-y-1 rounded-2xl border border-white/10 bg-black/25 p-3 text-xs text-white/75">
+            <div className="mt-2 space-y-1 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md text-xs text-white/75">
               {props.log.length === 0 ? <p className="text-white/45">記録はまだありません</p> : props.log.map((l, i) => (
                 <div key={i} className="flex flex-wrap gap-x-2">
                   <span className="text-white/45">{l.changed_at.slice(0, 10)}</span><span className="text-white">{l.storeName}</span>
@@ -202,7 +202,7 @@ function YearView({ yearData, month }: { yearData: BudgetYear; month: string }) 
         </select>
         <span className="text-xs text-white/50">縦＝店舗・横＝月。セルを押すとその月の入力へ。</span>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-white/10">
+      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
         <table className="min-w-[900px] text-sm">
           <thead>
             <tr className="bg-white/[0.06] text-xs text-white/60">
@@ -248,9 +248,9 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
   return (
     <div className="mt-3 space-y-4">
       <p className="text-xs text-white/50">{month.slice(0, 7)} の会社全体（直営の合計）。実績：売上＝ダイニー、原価・人件費・利益＝PL（未入力の店は実績に入りません）。</p>
-      <div className="overflow-x-auto rounded-2xl border border-white/10">
+      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
         <table className="w-full min-w-[520px] text-sm">
-          <thead><tr className="bg-white/[0.05] text-xs text-white/55"><th className="px-3 py-2 text-left">項目</th><th className="px-2 py-2 text-right">予算</th><th className="px-2 py-2 text-right">実績</th><th className="px-2 py-2 text-right">差</th><th className="px-2 py-2 text-right">達成率</th></tr></thead>
+          <thead><tr className="bg-white/15 text-xs text-white/55"><th className="px-3 py-2 text-left">項目</th><th className="px-2 py-2 text-right">予算</th><th className="px-2 py-2 text-right">実績</th><th className="px-2 py-2 text-right">差</th><th className="px-2 py-2 text-right">達成率</th></tr></thead>
           <tbody>
             {items.map((it) => {
               const d = diff(it.p), rr = rate(it.p);
@@ -271,9 +271,9 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
 
       <div>
         <h2 className="mb-2 text-sm font-bold text-white/85">店別（売上・営業利益の予実）</h2>
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <div className="overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
           <table className="w-full min-w-[640px] text-sm">
-            <thead><tr className="bg-white/[0.05] text-xs text-white/55"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
+            <thead><tr className="bg-white/15 text-xs text-white/55"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
             <tbody>
               {pva.stores.map((s) => (
                 <tr key={s.store_id} className="border-t border-white/8">
@@ -295,5 +295,5 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
 }
 
 function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-4 py-1.5 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/80"}`}>{children}</button>;
+  return <button onClick={onClick} className={`rounded-full px-4 py-1.5 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"}`}>{children}</button>;
 }
