@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { listFeatures, listFeatureCategories } from "@/lib/platform";
-import { featureStates, audienceOf, canSeeFeature } from "@/lib/widgets";
+import { featureStates, featureCatalog, audienceOf, canSeeFeature } from "@/lib/widgets";
 import { canUsePeopleTool, kindOfCode } from "@/lib/people";
 import AppsLaunchpad, { type AppItem } from "@/components/AppsLaunchpad";
 
@@ -12,6 +12,10 @@ const HREF: Record<string, string> = {
   people: "/people",
   calendar: "/calendar",
   recruiting: "/recruiting",
+  store_page: "/store",
+  store_staff_list: "/store?tab=people",
+  store_people_power: "/store?tab=people",
+  meeting_notes: "/store?tab=meeting",
 };
 
 export default async function AppsPage() {
@@ -35,10 +39,13 @@ export default async function AppsPage() {
     : "";
   const isStaff = myCode ? kindOfCode(myCode) === "employee" : false;
 
+  // 店舗ページの子部品（parent_keyあり）は一覧に出さない（「開発と反映」で親の下にまとめる）
+  const catalog = await featureCatalog(supabase);
   const items: AppItem[] = features
     .filter((f) => {
       const st = states.get(f.key) ?? "hidden";
       if (st !== "available" && st !== "preparing") return false;
+      if (catalog.get(f.key)?.parent_key) return false;
       // 採用は採用部（管理職でなくても）にも出す
       if (f.key === "recruiting") return isManager || isRecruiter;
       return canSeeFeature(audienceOf(f.key), isManager, isStaff);
