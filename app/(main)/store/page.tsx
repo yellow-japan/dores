@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { getMe } from "@/lib/data";
+import { getMe, getIsMas } from "@/lib/data";
 import { featureStates, featureCatalog, stateOf, componentAvailable } from "@/lib/widgets";
 import {
-  getViewableStores, loadForecast, loadToday, loadWeek, loadMonthSummary, loadPlQuick,
+  getViewableStores, getAreas, getPrimaryStoreId, loadForecast, loadToday, loadWeek, loadMonthSummary, loadPlQuick,
   loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate,
 } from "@/lib/store-page";
 import StorePageView from "@/components/store/StorePageView";
@@ -22,12 +22,19 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const catalog = await featureCatalog(supabase);
   const avail = (key: string) => componentAvailable(states, catalog, key);
 
+  const isMas = await getIsMas(supabase);
   const stores = await getViewableStores(supabase);
   if (stores.length === 0) {
     return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
   }
-  const selected = stores.find((s) => s.id === sp.s) ?? stores[0];
+  // 既定の店：指定があればそれ、無ければ 個人＝担当店舗 / 本部＝一覧の先頭
+  const primaryStoreId = me ? await getPrimaryStoreId(supabase, me.id) : null;
+  const selected = stores.find((s) => s.id === sp.s)
+    ?? stores.find((s) => s.id === primaryStoreId)
+    ?? stores[0];
   const storeId = selected.id;
+  // 本部はエリアで店を選ぶ（店舗一覧）。個人は担当店舗。
+  const areas = isMas ? await getAreas(supabase) : [];
 
   // この人がこの店の売上・KPIを見てよいか（アルバイトは不可）
   const { data: canSee } = await supabase.rpc("can_see_sales", { p_store_id: storeId });
@@ -68,7 +75,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     }
     return (
       <StorePageView
-        storeName={selected.name} stores={[]} selectedId={storeId}
+        storeName={selected.name} stores={[]} areas={[]} isMas={false} primaryStoreId={null} selectedId={storeId}
         isStaffView={false} tab="today" show={show} canBudget={false} canTarget={false}
         data={{ albyteDecisions: decisions }}
       />
@@ -95,6 +102,9 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     <StorePageView
       storeName={selected.name}
       stores={stores}
+      areas={areas}
+      isMas={isMas}
+      primaryStoreId={primaryStoreId}
       selectedId={storeId}
       isStaffView={true}
       tab={tab}
