@@ -53,12 +53,14 @@ export type FeatureRow = {
   current_version: string;
   sort_order: number;
   category: string | null;
+  parent_key: string | null;
+  requires_key: string | null;
 };
 
 export async function listFeatures(supabase: SupabaseClient): Promise<FeatureRow[]> {
   const { data } = await supabase
     .from("features")
-    .select("key, name, description, stage, layer, current_version, sort_order, category")
+    .select("key, name, description, stage, layer, current_version, sort_order, category, parent_key, requires_key")
     .order("sort_order");
   return data ?? [];
 }
@@ -81,6 +83,7 @@ export type TenantFeatureRow = {
   feature_key: string;
   state: string;
   enabled_version: string | null;
+  sort_order: number | null;
 };
 
 export async function listTenantFeatures(
@@ -88,7 +91,7 @@ export async function listTenantFeatures(
 ): Promise<TenantFeatureRow[]> {
   const { data } = await supabase
     .from("tenant_features")
-    .select("tenant_id, feature_key, state, enabled_version");
+    .select("tenant_id, feature_key, state, enabled_version, sort_order");
   return data ?? [];
 }
 
