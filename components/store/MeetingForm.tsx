@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { saveMeeting, addMeetingTask } from "@/app/(main)/store/actions";
+import StoreBg from "@/components/store/StoreBg";
 
 type MType = { id: string; name: string; template: { key: string; label: string }[] };
 
@@ -39,6 +40,7 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
 
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+      <StoreBg />
       <Link href={`/store?s=${props.storeId}&tab=meeting`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
       <h1 className="mt-2 text-xl font-bold text-white">ミーティングを記入 — {props.storeName}</h1>
 
