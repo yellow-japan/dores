@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { saveBudget, saveWeekday } from "@/app/(main)/store/actions";
+import StoreBg from "@/components/store/StoreBg";
 
 const DOW = ["日", "月", "火", "水", "木", "金", "土", "祝"];
 
@@ -41,6 +42,7 @@ export default function BudgetForm(props: {
 
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+      <StoreBg />
       <Link href={`/store?s=${props.storeId}&tab=month`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
       <h1 className="mt-2 text-xl font-bold text-white">予算（本部）— {props.storeName}</h1>
       <p className="text-sm text-white/55">{props.month.slice(0, 7)} の予算</p>
