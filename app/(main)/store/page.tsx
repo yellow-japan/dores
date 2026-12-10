@@ -1,0 +1,108 @@
+import { createClient } from "@/lib/supabase/server";
+import { getMe } from "@/lib/data";
+import { featureStates, featureCatalog, stateOf, componentAvailable } from "@/lib/widgets";
+import {
+  getViewableStores, loadForecast, loadToday, loadWeek, loadMonthSummary, loadPlQuick,
+  loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate,
+} from "@/lib/store-page";
+import StorePageView from "@/components/store/StorePageView";
+
+export const dynamic = "force-dynamic";
+
+export default async function StorePage({ searchParams }: { searchParams: Promise<{ s?: string; tab?: string }> }) {
+  const sp = await searchParams;
+  const supabase = await createClient();
+  const me = await getMe(supabase);
+  const states = await featureStates(supabase);
+
+  // 親（店舗ページ）が使えないと何も出さない
+  if (stateOf(states, "store_page") !== "available") {
+    return <div className="mx-auto max-w-md p-6 text-white/80">店舗ページはまだ準備中です。</div>;
+  }
+  const catalog = await featureCatalog(supabase);
+  const avail = (key: string) => componentAvailable(states, catalog, key);
+
+  const stores = await getViewableStores(supabase);
+  if (stores.length === 0) {
+    return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+  }
+  const selected = stores.find((s) => s.id === sp.s) ?? stores[0];
+  const storeId = selected.id;
+
+  // この人がこの店の売上・KPIを見てよいか（アルバイトは不可）
+  const { data: canSee } = await supabase.rpc("can_see_sales", { p_store_id: storeId });
+  const isStaffView = canSee === true;
+
+  // 入力できるか
+  const [{ data: canBudget }, { data: canTarget }] = await Promise.all([
+    supabase.rpc("can_edit_budget", { p_store_id: storeId }),
+    supabase.rpc("can_edit_target", { p_store_id: storeId }),
+  ]);
+
+  // 部品の出し分け
+  const show = {
+    forecast: avail("store_forecast"),
+    salesDaily: avail("store_sales_daily"),
+    todayTasks: avail("store_today_tasks"),
+    dailyReport: avail("store_daily_report"),
+    salesWeek: avail("store_sales_week"),
+    weekKpi: avail("store_week_kpi"),
+    budget: avail("store_budget"),
+    target: avail("store_target"),
+    salesCalendar: avail("store_sales_calendar"),
+    pl: avail("store_pl"),
+    yleague: avail("store_yleague"),
+    staffList: avail("store_staff_list"),
+    peoplePower: avail("store_people_power"),
+    meeting: avail("meeting_notes"),
+    tasksFeature: stateOf(states, "tasks") === "available",
+    calendarFeature: stateOf(states, "calendar") === "available",
+  };
+
+  // アルバイト（売上を見られない人）向けの画面：決まったことだけ
+  if (!isStaffView) {
+    let decisions: { note_id: string; type_name: string; held_at: string; decisions: string | null }[] = [];
+    if (show.meeting) {
+      const { data } = await supabase.rpc("meeting_decisions", { p_store: storeId });
+      decisions = (data ?? []) as typeof decisions;
+    }
+    return (
+      <StorePageView
+        storeName={selected.name} stores={[]} selectedId={storeId}
+        isStaffView={false} tab="today" show={show} canBudget={false} canTarget={false}
+        data={{ albyteDecisions: decisions }}
+      />
+    );
+  }
+
+  // 社員以上：各タブのデータ（使える部品だけ読む）
+  const forecast = show.forecast || show.budget ? await loadForecast(supabase, storeId) : null;
+  const [today, week, monthPl, yleague, staff, people, meetings] = await Promise.all([
+    (show.salesDaily || show.todayTasks || show.dailyReport)
+      ? loadToday(supabase, storeId, { tasks: show.todayTasks, report: show.dailyReport }) : Promise.resolve(null),
+    (show.salesWeek || show.weekKpi) ? loadWeek(supabase, storeId, { tasks: show.weekKpi }) : Promise.resolve(null),
+    show.pl ? loadPlQuick(supabase, storeId) : Promise.resolve(null),
+    show.yleague ? loadYLeagueCard(supabase, storeId) : Promise.resolve(null),
+    show.staffList ? loadStaffList(supabase, storeId) : Promise.resolve(null),
+    show.peoplePower ? loadPeopleSummary(supabase, storeId) : Promise.resolve(null),
+    show.meeting ? loadMeetings(supabase, storeId) : Promise.resolve(null),
+  ]);
+  const monthSummary = forecast ? await loadMonthSummary(supabase, storeId, forecast) : null;
+
+  const tab = ["today", "week", "month", "people", "meeting"].includes(sp.tab ?? "") ? (sp.tab as string) : "today";
+
+  return (
+    <StorePageView
+      storeName={selected.name}
+      stores={stores}
+      selectedId={storeId}
+      isStaffView={true}
+      tab={tab}
+      show={show}
+      canBudget={canBudget === true}
+      canTarget={canTarget === true}
+      today={jstDate()}
+      data={{ forecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings }}
+    />
+  );
+}
