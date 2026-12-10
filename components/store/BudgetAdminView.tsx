@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { BudgetRow, BudgetChange, CompanyPva, PvA } from "@/lib/budget-admin";
 import { saveBudgetAdminBatch, type BudgetInput } from "@/app/(main)/budget/actions";
+import StoreBg from "@/components/store/StoreBg";
 
 const yen = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("ja-JP"));
 const pct = (r: number | null | undefined, d = 0) => (r == null ? "—" : (r * 100).toFixed(d) + "%");
@@ -82,6 +83,7 @@ export default function BudgetAdminView(props: {
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-28 pt-4">
+      <StoreBg />
       <h1 className="text-xl font-bold text-white">予算管理（本部）</h1>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
