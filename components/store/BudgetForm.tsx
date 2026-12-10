@@ -47,7 +47,7 @@ export default function BudgetForm(props: {
       <h1 className="mt-2 text-xl font-bold text-white">予算（本部）— {props.storeName}</h1>
       <p className="text-sm text-white/55">{props.month.slice(0, 7)} の予算</p>
 
-      <div className="mt-4 space-y-3 rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
+      <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
         <Field label="売上予算（税抜・円）" value={sales} onChange={setSales} />
         <Field label="営業利益予算（円）" value={profit} onChange={setProfit} />
         <Field label="予算原価率（%）" value={costRate} onChange={setCostRate} />
@@ -57,7 +57,7 @@ export default function BudgetForm(props: {
         </button>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
+      <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
         <h2 className="mb-2 text-[15px] font-semibold text-white">曜日の重み（日割り）</h2>
         <p className="mb-3 text-xs text-white/50">初期はすべて1。祝日は「祝」で設定（初期は土日と同じ考え方）。変えると予算・目標の日割りが配分し直されます。</p>
         <div className="space-y-2">
