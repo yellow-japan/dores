@@ -16,6 +16,7 @@ const HREF: Record<string, string> = {
   store_staff_list: "/store?tab=people",
   store_people_power: "/store?tab=people",
   meeting_notes: "/store?tab=meeting",
+  budget_admin: "/budget",
 };
 
 export default async function AppsPage() {
