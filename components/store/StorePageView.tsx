@@ -31,7 +31,7 @@ const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 
 function Card({ title, icon, children, note }: { title: string; icon?: string; children: React.ReactNode; note?: string }) {
   return (
-    <section className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
+    <section className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
       <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-white">
         {icon && <span aria-hidden>{icon}</span>}{title}
       </h2>
@@ -43,7 +43,7 @@ function Card({ title, icon, children, note }: { title: string; icon?: string; c
 function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "good" | "warn" | "plain" }) {
   const c = tone === "good" ? "text-emerald-300" : tone === "warn" ? "text-amber-300" : "text-white";
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+    <div className="rounded-2xl border border-white/10 bg-white/10 p-3">
       <div className="text-xs text-white/55">{label}</div>
       <div className={`text-xl font-bold ${c}`}>{value}</div>
       {sub != null && <div className="mt-0.5 text-xs text-white/50">{sub}</div>}
@@ -126,7 +126,7 @@ export default function StorePageView(props: {
           {(data.albyteDecisions ?? []).length === 0 ? <Empty what="共有された決まったことはまだありません" /> : (
             <ul className="space-y-2">
               {data.albyteDecisions!.map((d) => (
-                <li key={d.note_id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <li key={d.note_id} className="rounded-xl border border-white/10 bg-white/10 p-3">
                   <div className="text-xs text-white/50">{md(d.held_at.slice(0, 10))}・{d.type_name}</div>
                   <div className="text-sm text-white/90">{d.decisions || "—"}</div>
                 </li>
@@ -151,7 +151,7 @@ export default function StorePageView(props: {
           <button
             key={t.k} onClick={() => setTab(t.k)}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
-              tab === t.k ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/80"
+              tab === t.k ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"
             }`}
           >{t.label}</button>
         ))}
@@ -432,7 +432,7 @@ function PeopleTab({ show, data }: { show: Show; data: Data; storeId: string }) 
   );
 }
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/12 bg-black/25 text-white/75"}`}>{children}</button>;
+  return <button onClick={onClick} className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/75"}`}>{children}</button>;
 }
 
 // ================= ミーティング =================
