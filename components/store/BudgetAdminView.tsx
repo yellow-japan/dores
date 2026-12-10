@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import type { BudgetRow, BudgetChange, CompanyPva, PvA } from "@/lib/budget-admin";
+import type { BudgetRow, BudgetChange, CompanyPva, PvA, BudgetYear } from "@/lib/budget-admin";
 import { saveBudgetAdminBatch, type BudgetInput } from "@/app/(main)/budget/actions";
 import StoreBg from "@/components/store/StoreBg";
 
@@ -17,10 +17,10 @@ const num = (s: string): number | null => (s.trim() === "" ? null : Number(s.rep
 type Vals = Record<string, { sales: string; cost: string; labor: string; profit: string; guests: string }>;
 
 export default function BudgetAdminView(props: {
-  month: string; rows: BudgetRow[]; areas: { id: string; name: string }[]; log: BudgetChange[]; pva: CompanyPva; storeBudgetAvailable: boolean;
+  month: string; rows: BudgetRow[]; areas: { id: string; name: string }[]; log: BudgetChange[]; pva: CompanyPva; yearData: BudgetYear; storeBudgetAvailable: boolean;
 }) {
   const router = useRouter();
-  const [view, setView] = useState<"input" | "pva">("input");
+  const [view, setView] = useState<"input" | "pva" | "year">("input");
   const [areaFilter, setAreaFilter] = useState<string>("all");
   const [pctInput, setPctInput] = useState("105");
   const [fullRebuild, setFullRebuild] = useState(false);
@@ -92,11 +92,14 @@ export default function BudgetAdminView(props: {
         <button onClick={() => router.push(`/budget?m=${shiftMonth(props.month, 1)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</button>
         <div className="ml-2 flex gap-1">
           <Tab on={view === "input"} onClick={() => setView("input")}>予算入力</Tab>
+          <Tab on={view === "year"} onClick={() => setView("year")}>年間</Tab>
           <Tab on={view === "pva"} onClick={() => setView("pva")}>全社予実</Tab>
         </div>
       </div>
 
-      {view === "input" ? (
+      {view === "year" && <YearView yearData={props.yearData} month={props.month} />}
+      {view === "pva" && <CompanyPvaView pva={props.pva} month={props.month} />}
+      {view === "input" && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
@@ -169,9 +172,64 @@ export default function BudgetAdminView(props: {
             </div>
           )}
         </>
-      ) : (
-        <CompanyPvaView pva={props.pva} month={props.month} />
       )}
+    </div>
+  );
+}
+
+function YearView({ yearData, month }: { yearData: BudgetYear; month: string }) {
+  const router = useRouter();
+  const [metric, setMetric] = useState<"sales" | "cost" | "labor" | "profit">("sales");
+  const labels: Record<string, string> = { sales: "売上予算", cost: "原価予算", labor: "人件費予算", profit: "営業利益予算" };
+  const yen = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("ja-JP"));
+  const months = Array.from({ length: 12 }, (_, i) => i + 1);
+  function jump(mm: number) {
+    const ms = `${yearData.year}-${String(mm).padStart(2, "0")}-01`;
+    router.push(`/budget?m=${ms}`);
+  }
+  // 店ごとの年間合計
+  const storeTotal = (sid: string) => months.reduce((s, m) => s + (yearData.data[sid]?.[m]?.[metric] ?? 0), 0);
+  const monthTotal = (mm: number) => yearData.stores.reduce((s, st) => s + (yearData.data[st.id]?.[mm]?.[metric] ?? 0), 0);
+
+  return (
+    <div className="mt-3 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={() => router.push(`/budget?m=${shiftMonth(month, -12)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">◀</button>
+        <span className="font-bold text-white">{yearData.year}年</span>
+        <button onClick={() => router.push(`/budget?m=${shiftMonth(month, 12)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</button>
+        <select value={metric} onChange={(e) => setMetric(e.target.value as "sales")} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
+          {(["sales", "cost", "labor", "profit"] as const).map((k) => <option key={k} value={k}>{labels[k]}</option>)}
+        </select>
+        <span className="text-xs text-white/50">縦＝店舗・横＝月。セルを押すとその月の入力へ。</span>
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <table className="min-w-[900px] text-sm">
+          <thead>
+            <tr className="bg-white/[0.06] text-xs text-white/60">
+              <th className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 text-left">店 ＼ 月</th>
+              {months.map((m) => <th key={m} className="cursor-pointer px-2 py-2 text-right hover:text-white" onClick={() => jump(m)}>{m}月</th>)}
+              <th className="px-3 py-2 text-right">年計</th>
+            </tr>
+          </thead>
+          <tbody>
+            {yearData.stores.map((st) => (
+              <tr key={st.id} className="border-t border-white/8">
+                <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-medium text-white">{st.name}</td>
+                {months.map((m) => {
+                  const v = yearData.data[st.id]?.[m]?.[metric] ?? null;
+                  return <td key={m} className={`cursor-pointer px-2 py-2 text-right ${v == null ? "text-white/25" : "text-white/85"} hover:bg-white/10`} onClick={() => jump(m)}>{v == null ? "—" : yen(v)}</td>;
+                })}
+                <td className="px-3 py-2 text-right font-bold text-white">{yen(storeTotal(st.id))}</td>
+              </tr>
+            ))}
+            <tr className="border-t border-white/15 bg-white/[0.04]">
+              <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-bold text-white">全店合計</td>
+              {months.map((m) => <td key={m} className="px-2 py-2 text-right text-white/85">{yen(monthTotal(m))}</td>)}
+              <td className="px-3 py-2 text-right font-bold text-amber-300">{yen(yearData.stores.reduce((s, st) => s + storeTotal(st.id), 0))}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
