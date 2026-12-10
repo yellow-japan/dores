@@ -1,0 +1,104 @@
+"use server";
+import { createClient } from "@/lib/supabase/server";
+import { parsePlPaste, pasteValuesToSave } from "@/lib/pl";
+import { monthStart } from "@/lib/store-page";
+
+function err(e: { message: string } | null): string | null {
+  return e ? e.message.replace(/^.*:\s*/, "") : null;
+}
+
+// 予算（本部）
+export async function saveBudget(storeId: string, month: string, sales: number | null, profit: number | null, costRate: number | null, guests: number | null) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_store_budget", {
+    p_store: storeId, p_month: monthStart(month), p_sales: sales, p_profit: profit, p_cost_rate: costRate, p_guests: guests,
+  });
+  return { ok: !error, error: err(error) };
+}
+
+// 目標売上（店長）
+export async function saveTarget(storeId: string, month: string, target: number | null) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_store_target", { p_store: storeId, p_month: monthStart(month), p_target: target });
+  return { ok: !error, error: err(error) };
+}
+
+// 曜日の重み
+export async function saveWeekday(storeId: string, weekday: number, weight: number) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_budget_weekday", { p_store: storeId, p_weekday: weekday, p_weight: weight });
+  return { ok: !error, error: err(error) };
+}
+
+// 日別の手直し（予算 or 目標）
+export async function saveDaily(kind: "budget" | "target", storeId: string, date: string, amount: number, closed: boolean) {
+  const supabase = await createClient();
+  const fn = kind === "budget" ? "set_budget_daily" : "set_target_daily";
+  const { error } = await supabase.rpc(fn, { p_store: storeId, p_date: date, p_amount: amount, p_closed: closed });
+  return { ok: !error, error: err(error) };
+}
+
+// PL：Excel貼り付けを「サーバー側で解析し直して」保存
+export async function savePlPaste(storeId: string, month: string, rawText: string, status: "draft" | "confirmed") {
+  const supabase = await createClient();
+  const parsed = parsePlPaste(rawText);
+  const lines = pasteValuesToSave(parsed.matched);
+
+  // ダイニーに1日でもあればダイニー優先。無い月だけExcelの売上/客数を上書き値に。
+  const ms = monthStart(month);
+  const me2 = new Date(new Date(ms + "T00:00:00Z").getTime() + 32 * 86400000).toISOString().slice(0, 7) + "-01";
+  const { data: sd } = await supabase.from("store_daily_sales").select("net_sales, guests").eq("store_id", storeId).gte("business_date", ms).lt("business_date", me2);
+  const diniiDays = (sd ?? []).length;
+  const salesOverride = diniiDays === 0 ? (parsed.matched["sales"] ?? null) : null;
+  const guestsOverride = diniiDays === 0 ? (parsed.matched["guests"] ?? null) : null;
+
+  const { error } = await supabase.rpc("save_pl", {
+    p_store: storeId, p_month: ms, p_lines: lines, p_status: status,
+    p_sales_override: salesOverride, p_guests_override: guestsOverride,
+  });
+  if (!error) {
+    await supabase.rpc("log_pl_import", {
+      p_store: storeId, p_month: ms, p_matched: lines.length,
+      p_unmatched: parsed.unmatched, p_warnings: [],
+    });
+  }
+  return { ok: !error, error: err(error), matched: lines.length, unmatched: parsed.unmatched };
+}
+
+// PL：手入力（科目→金額の配列）
+export async function savePlManual(storeId: string, month: string, lines: { key: string; amount: number | null }[], status: "draft" | "confirmed") {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_pl", {
+    p_store: storeId, p_month: monthStart(month), p_lines: lines, p_status: status, p_sales_override: null, p_guests_override: null,
+  });
+  return { ok: !error, error: err(error) };
+}
+
+export async function setPlStatus(storeId: string, month: string, status: "draft" | "confirmed") {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_pl_status", { p_store: storeId, p_month: monthStart(month), p_status: status });
+  return { ok: !error, error: err(error) };
+}
+
+// ミーティングシートを保存
+export async function saveMeeting(input: {
+  id: string | null; typeId: string; storeId: string; title: string; heldAt: string;
+  status: "draft" | "final"; answers: Record<string, string>; decisions: string; participants: string[];
+}) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("save_meeting_note", {
+    p_id: input.id, p_type: input.typeId, p_store: input.storeId, p_dept: null,
+    p_title: input.title, p_held_at: input.heldAt, p_status: input.status,
+    p_answers: input.answers, p_decisions: input.decisions, p_participants: input.participants,
+  });
+  return { ok: !error, error: err(error), id: data as string | null };
+}
+
+// ミーティングから店舗タスクを作る
+export async function addMeetingTask(storeId: string, meetingId: string, title: string, due: string | null) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_task", {
+    p_kind: "store", p_title: title, p_store: storeId, p_due: due || null, p_source_meeting: meetingId,
+  });
+  return { ok: !error, error: err(error), id: data as string | null };
+}
