@@ -58,6 +58,45 @@ export function widgetAvailable(states: Map<string, FeatureState>, widget: Widge
 }
 
 /**
+ * 部品ごとの出し分け（指示書 2-6）。features の parent_key / requires_key を読む。
+ *  部品が出る条件 ＝ 部品が available かつ 親(store_page)が available かつ 元の機能が available。
+ *  出さない部品は、画面に出さず・データも読みに行かない。
+ */
+export type FeatureMeta = { parent_key: string | null; requires_key: string | null };
+
+export async function featureCatalog(supabase: SupabaseClient): Promise<Map<string, FeatureMeta>> {
+  const map = new Map<string, FeatureMeta>();
+  const { data } = await supabase.from("features").select("key, parent_key, requires_key");
+  for (const r of (data ?? []) as { key: string; parent_key: string | null; requires_key: string | null }[]) {
+    map.set(r.key, { parent_key: r.parent_key ?? null, requires_key: r.requires_key ?? null });
+  }
+  return map;
+}
+
+// 元の機能（カンマ区切り）のどれか1つが available か。requires 無しは true。
+export function requiresMet(states: Map<string, FeatureState>, requiresKey: string | null | undefined): boolean {
+  if (!requiresKey) return true;
+  return requiresKey
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean)
+    .some((k) => stateOf(states, k) === "available");
+}
+
+// その部品を店舗ページに出してよいか（部品 available ＋ 親 available ＋ 元の機能 available）
+export function componentAvailable(
+  states: Map<string, FeatureState>,
+  catalog: Map<string, FeatureMeta>,
+  key: string,
+): boolean {
+  if (stateOf(states, key) !== "available") return false;
+  const meta = catalog.get(key);
+  if (meta?.parent_key && stateOf(states, meta.parent_key) !== "available") return false;
+  if (!requiresMet(states, meta?.requires_key)) return false;
+  return true;
+}
+
+/**
  * 機能一覧（/apps）で、人の権限により出す／出さない（指示書 2026-12-02）。
  *  all=全員 / staff=社員（アルバイトには出さない） / manager=本部・エリア長・店長だけ
  *  ※ 仮置き。あとで会社・教育制度にあわせて見直す。
@@ -72,6 +111,9 @@ export const FEATURE_AUDIENCE: Record<string, Audience> = {
   daily_report: "staff",
   tasks: "staff",
   store_page: "staff",
+  store_staff_list: "staff",
+  store_people_power: "staff",
+  meeting_notes: "staff",
   timecard: "staff",
   people: "manager",
   interview_sheet: "manager",
