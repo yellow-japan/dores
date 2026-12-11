@@ -25,15 +25,14 @@ export default function BulkPositionBar({
   const [primary, setPrimary] = useState("");
   const [rankId, setRankId] = useState("");
 
-  // 役職（まとめて設定する時だけ）
+  // 役職（まとめて設定する時だけ。SV/マネージャーはエリア・店 複数）
   const [rolesOn, setRolesOn] = useState(false);
   const [leaOn, setLeaOn] = useState(false);
-  const [areaOn, setAreaOn] = useState(false);
-  const [areaScope, setAreaScope] = useState("");
-  const [mgrOn, setMgrOn] = useState(false);
-  const [mgrKind, setMgrKind] = useState<"area" | "store">("area");
-  const [mgrScope, setMgrScope] = useState("");
   const [masOn, setMasOn] = useState(false);
+  const [svAreas, setSvAreas] = useState<string[]>([]);
+  const [svStores, setSvStores] = useState<string[]>([]);
+  const [mgrAreas, setMgrAreas] = useState<string[]>([]);
+  const [mgrStores, setMgrStores] = useState<string[]>([]);
 
   // 見られる段階
   const [ovrSel, setOvrSel] = useState("");  // ""=変更しない / none / LEA / AREA / MAS
@@ -56,8 +55,10 @@ export default function BulkPositionBar({
     if (rolesOn) {
       roles = [];
       if (masOn) roles.push({ role: "MAS" });
-      if (areaOn && areaScope) roles.push({ role: "AREA", scope_id: areaScope });
-      if (mgrOn && mgrScope) roles.push({ role: "MGR", scope: mgrKind, scope_id: mgrScope });
+      svAreas.forEach((id) => roles!.push({ role: "AREA", scope: "area", scope_id: id }));
+      svStores.forEach((id) => roles!.push({ role: "AREA", scope: "store", scope_id: id }));
+      mgrAreas.forEach((id) => roles!.push({ role: "MGR", scope: "area", scope_id: id }));
+      mgrStores.forEach((id) => roles!.push({ role: "MGR", scope: "store", scope_id: id }));
       if (leaOn) roles.push({ role: "LEA" });
     }
     const res = await savePeoplePositionsBulk(selectedIds, {
@@ -108,21 +109,13 @@ export default function BulkPositionBar({
               <div className="space-y-2 rounded-lg border border-white/10 p-2">
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
-                  <button type="button" className={seg(areaOn)} onClick={() => setAreaOn((v) => !v)}>スーパーバイザー</button>
-                  <button type="button" className={seg(mgrOn)} onClick={() => setMgrOn((v) => !v)}>マネージャー</button>
                   <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
                 </div>
-                {areaOn && <Sel label="SV担当エリア" value={areaScope} onChange={setAreaScope} opts={options.areas.map((a) => [a.id, a.name])} field={field} placeholder="選んでください" />}
-                {mgrOn && (
-                  <div className="space-y-1">
-                    <div className="flex gap-2">
-                      <button type="button" className={seg(mgrKind === "area")} onClick={() => { setMgrKind("area"); setMgrScope(""); }}>エリア</button>
-                      <button type="button" className={seg(mgrKind === "store")} onClick={() => { setMgrKind("store"); setMgrScope(""); }}>店</button>
-                    </div>
-                    <Sel label="マネージャー担当" value={mgrScope} onChange={setMgrScope} opts={(mgrKind === "area" ? options.areas : options.stores).map((o) => [o.id, o.name])} field={field} placeholder="選んでください" />
-                  </div>
-                )}
-                <p className="text-[11px] text-white/40">店長は各人の主所属の店になります。</p>
+                <ScopeRows title="スーパーバイザー担当（エリア・店／FC含む）" areas={options.areas} stores={options.stores}
+                  selAreas={svAreas} setAreas={setSvAreas} selStores={svStores} setStores={setSvStores} seg={seg} toggle={toggleIn} />
+                <ScopeRows title="マネージャー担当（エリア・店／FC含む）" areas={options.areas} stores={options.stores}
+                  selAreas={mgrAreas} setAreas={setMgrAreas} selStores={mgrStores} setStores={setMgrStores} seg={seg} toggle={toggleIn} />
+                <p className="text-[11px] text-white/40">店長は各人の主所属の店になります。チェックした役職だけにします。</p>
               </div>
             )}
 
@@ -163,6 +156,32 @@ export default function BulkPositionBar({
             )}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function ScopeRows({
+  title, areas, stores, selAreas, setAreas, selStores, setStores, seg, toggle,
+}: {
+  title: string;
+  areas: { id: string; name: string }[];
+  stores: { id: string; name: string }[];
+  selAreas: string[]; setAreas: (v: string[]) => void;
+  selStores: string[]; setStores: (v: string[]) => void;
+  seg: (a: boolean) => string;
+  toggle: (arr: string[], set: (v: string[]) => void, id: string) => void;
+}) {
+  return (
+    <div className="rounded-lg border border-white/10 p-2">
+      <p className="mb-1 text-[11px] font-bold text-white/60">{title}</p>
+      {areas.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-2">
+          {areas.map((a) => <button key={a.id} type="button" className={seg(selAreas.includes(a.id))} onClick={() => toggle(selAreas, setAreas, a.id)}>{a.name}</button>)}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {stores.map((s) => <button key={s.id} type="button" className={seg(selStores.includes(s.id))} onClick={() => toggle(selStores, setStores, s.id)}>{s.name}</button>)}
       </div>
     </div>
   );
