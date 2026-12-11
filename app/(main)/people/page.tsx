@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import {
-  listVisiblePeople, activeInviteSet, storeSummaries, canUsePeopleTool, listRanks,
+  listVisiblePeople, activeInviteSet, storeSummaries, canUsePeopleTool, listRanks, loadPositionOptions,
 } from "@/lib/people";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import PeopleTop from "@/components/people/PeopleTop";
@@ -27,13 +27,14 @@ export default async function PeoplePage() {
     );
   }
 
-  const [people, inviteSet, ranks, states, isMas, areaRes] = await Promise.all([
+  const [people, inviteSet, ranks, states, isMas, areaRes, options] = await Promise.all([
     listVisiblePeople(supabase),
     activeInviteSet(supabase),
     listRanks(supabase),
     featureStates(supabase),
     getIsMas(supabase),
     supabase.from("role_grants").select("id").eq("person_id", me!.id).eq("role", "AREA").is("end_on", null).limit(1),
+    loadPositionOptions(supabase),
   ]);
 
   const stores = storeSummaries(people);
@@ -48,6 +49,9 @@ export default async function PeoplePage() {
       invited={[...inviteSet]}
       stores={stores}
       showAnalytics={showAnalytics}
+      isMas={isMas}
+      areas={options.areas}
+      options={options}
     />
   );
 }
