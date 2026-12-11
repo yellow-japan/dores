@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import InviteActions from "@/components/people/InviteActions";
+import PositionCard from "@/components/people/PositionCard";
+import type { PositionOptions, PersonPosition } from "@/lib/people";
 import { IconTarget, IconReport, IconStore, IconTask, IconStar, IconClock, IconChat, IconHistory, IconUser } from "@/components/icons";
 
 const CARDS_KEY = "dores_person_cards";
@@ -32,6 +34,7 @@ type Props = {
   history: HistoryRow[];
   dailyCard?: DailyCard;
   taskCard?: { open: number; overdue: number; rate: number | null } | null;
+  positionCard?: { canEdit: boolean; options: PositionOptions; current: PersonPosition } | null;
 };
 
 function useCardState() {
@@ -133,6 +136,19 @@ export default function PersonView(props: Props) {
       </section>
 
       <p className="text-xs text-white/40">見出しを押すと たたむ／開く（開いたままかは、見る人ごとに覚えます）</p>
+
+      {/* 立場（区分・役職・ランク・所属）。本部は編集、ほかは閲覧 */}
+      {p.positionCard && (
+        <Card id="position" title="立場" Icon={IconUser} defaultOpen={p.positionCard.canEdit}
+          badge={p.positionCard.canEdit ? "本部が設定" : "閲覧"} isOpen={isOpen} toggle={toggle}>
+          <PositionCard
+            personId={p.personId}
+            canEdit={p.positionCard.canEdit}
+            options={p.positionCard.options}
+            current={p.positionCard.current}
+          />
+        </Card>
+      )}
 
       {/* 人材力とランク */}
       <Card id="rank" title="人材力とランク" Icon={IconTarget} defaultOpen badge={p.rankName ?? "未設定"} isOpen={isOpen} toggle={toggle}>
@@ -267,7 +283,7 @@ export default function PersonView(props: Props) {
             ) : (
               <p className="text-sm text-white/55">この人は登録済みです。</p>
             )}
-            <p className="text-xs text-white/45">異動・ランク変更・退職の操作は準備中です。</p>
+            <p className="text-xs text-white/45">区分・役職・ランク・所属（異動）は上の「立場」で設定します。退職の操作は準備中です。</p>
           </div>
         </Card>
       )}
