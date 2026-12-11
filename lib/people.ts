@@ -49,12 +49,14 @@ type RawPerson = {
   role_grants: { role: string; end_on: string | null }[];
 };
 
-// 役職の付与（LEA/AREA/MAS）を日本語の役職名に。区分だけ（MEM/PART）は役職なし＝null。
-const POSITION_ROLE: Record<string, string> = { MAS: "本部", AREA: "スーパーバイザー", LEA: "店長" };
+// 役職の付与（LEA/AREA/MGR/MAS）を日本語の役職名に。区分だけ（MEM/PART）は役職なし＝null。
+const POSITION_ROLE: Record<string, string> = { MAS: "本部", AREA: "スーパーバイザー", MGR: "マネージャー", LEA: "店長" };
+// 一番上の役職を選ぶための強さ（本部 > SV＝マネージャー > 店長）
+const ROLE_RANK: Record<string, number> = { MAS: 4, AREA: 3, MGR: 3, LEA: 2 };
 // 区分（社員/アルバイト）は role で決める：PART=アルバイト、社員系ロールがあれば社員。無ければ番号で推定。
 function kindOfRoles(roles: string[], code: string): "employee" | "part" {
   if (roles.includes("PART")) return "part";
-  if (roles.some((r) => ["MEM", "LEA", "AREA", "MAS"].includes(r))) return "employee";
+  if (roles.some((r) => ["MEM", "LEA", "AREA", "MGR", "MAS"].includes(r))) return "employee";
   return kindOfCode(code);
 }
 
@@ -66,7 +68,7 @@ function shape(p: RawPerson): PersonLite {
     .slice()
     .sort((a, b) => (a.achieved_on < b.achieved_on ? 1 : -1))[0];
   const roles = [...new Set((p.role_grants ?? []).filter((g) => g.end_on === null).map((g) => g.role))];
-  const posRole = roles.find((r) => r in POSITION_ROLE) ?? null;
+  const posRole = roles.filter((r) => r in POSITION_ROLE).sort((a, b) => ROLE_RANK[b] - ROLE_RANK[a])[0] ?? null;
   return {
     id: p.id,
     display_name: p.display_name,
@@ -92,7 +94,7 @@ const SELECT =
   "role_grants(role, end_on)";
 
 export const roleLabel: Record<string, string> = {
-  MAS: "本部", AREA: "スーパーバイザー", LEA: "店長", MEM: "社員", PART: "アルバイト", FC: "FC",
+  MAS: "本部", AREA: "スーパーバイザー", MGR: "マネージャー", LEA: "店長", MEM: "社員", PART: "アルバイト", FC: "FC",
 };
 
 // 見える範囲の在籍者（退職を除く）。RLS により範囲は自動で絞られる。
@@ -151,18 +153,20 @@ export function storeSummaries(people: PersonLite[]): StoreSummary[] {
   return [...byStore.values()].sort((a, b) => a.name.localeCompare(b.name, "ja"));
 }
 
-// 人材ページを使える人か（本部の道具なので“権限”で出す：MAS / AREA / LEA）
+// 人材ページを使える人か（本部の道具：MAS / AREA / MGR / LEA、または有効な「見られる段階」を持つ人）
 export const canUsePeopleTool = cache(
   async (supabase: SupabaseClient, meId: string): Promise<boolean> => {
-    const { data } = await supabase
-      .from("role_grants")
-      .select("id")
-      .eq("person_id", meId)
-      .in("role", ["MAS", "AREA", "LEA"])
-      .is("end_on", null)
-      .lte("start_on", new Date().toISOString().slice(0, 10))
-      .limit(1);
-    return (data?.length ?? 0) > 0;
+    const today = new Date().toISOString().slice(0, 10);
+    const [roleRes, ovrRes] = await Promise.all([
+      supabase.from("role_grants").select("id")
+        .eq("person_id", meId).in("role", ["MAS", "AREA", "MGR", "LEA"])
+        .is("end_on", null).lte("start_on", today).limit(1),
+      supabase.from("access_overrides").select("id, expires_on")
+        .eq("person_id", meId).lte("starts_on", today).limit(5),
+    ]);
+    if ((roleRes.data?.length ?? 0) > 0) return true;
+    return ((ovrRes.data ?? []) as { expires_on: string | null }[])
+      .some((o) => o.expires_on === null || o.expires_on >= today);
   },
 );
 
@@ -199,14 +203,16 @@ export async function loadPositionOptions(supabase: SupabaseClient): Promise<Pos
   return { ranks, stores, areas };
 }
 
+export type PositionRole = { role: "LEA" | "AREA" | "MGR" | "MAS"; scope: "all" | "area" | "store"; scope_id: string | null };
+export type AccessOverride = { level: "LEA" | "AREA" | "MAS"; scope_ids: string[]; expires_on: string | null };
 export type PersonPosition = {
   kind: "employee" | "part";
-  role: "none" | "LEA" | "AREA" | "MAS";
-  role_scope_id: string | null;   // LEA=店ID / AREA=エリアID
+  roles: PositionRole[];          // 役職は複数持てる（なし＝空）
   primary_store_id: string | null;
   concurrent_store_ids: string[];
   rank_id: string | null;
   is_top_dreamer: boolean;
+  override: AccessOverride | null; // 人ごとの「見られる段階」（期限内のみ）
 };
 
 // その人の「今の立場」（カードの初期値）。RLS により見てよい人だけ取れる。
@@ -214,33 +220,39 @@ export async function loadPersonPosition(
   supabase: SupabaseClient,
   personId: string,
 ): Promise<PersonPosition> {
-  const [grantRes, asgRes, rankRes, pRes] = await Promise.all([
-    supabase.from("role_grants").select("role, scope, scope_id, start_on")
-      .eq("person_id", personId).is("end_on", null).in("role", ["MAS", "AREA", "LEA", "MEM", "PART"])
-      .order("start_on", { ascending: false }),
+  const today = new Date().toISOString().slice(0, 10);
+  const [grantRes, asgRes, rankRes, pRes, ovrRes] = await Promise.all([
+    supabase.from("role_grants").select("role, scope, scope_id")
+      .eq("person_id", personId).is("end_on", null).in("role", ["MAS", "AREA", "MGR", "LEA", "MEM", "PART"]),
     supabase.from("assignments").select("store_id, assignment_type, start_on")
       .eq("person_id", personId).is("end_on", null).not("store_id", "is", null)
       .order("start_on", { ascending: false }),
     supabase.from("rank_history").select("rank_id, achieved_on")
       .eq("person_id", personId).order("achieved_on", { ascending: false }).limit(1),
     supabase.from("people").select("is_top_dreamer").eq("id", personId).maybeSingle(),
+    supabase.from("access_overrides").select("level, scope_id, expires_on").eq("person_id", personId),
   ]);
   const grants = (grantRes.data ?? []) as { role: string; scope: string; scope_id: string | null }[];
-  const g = grants[0];
-  const kind: "employee" | "part" = g?.role === "PART" ? "part" : "employee";
-  const role: PersonPosition["role"] = g && ["LEA", "AREA", "MAS"].includes(g.role) ? (g.role as "LEA" | "AREA" | "MAS") : "none";
+  const kind: "employee" | "part" = grants.some((g) => g.role === "PART") ? "part" : "employee";
+  const roles: PositionRole[] = grants
+    .filter((g) => ["LEA", "AREA", "MGR", "MAS"].includes(g.role))
+    .map((g) => ({ role: g.role as PositionRole["role"], scope: g.scope as PositionRole["scope"], scope_id: g.scope_id }));
   const asg = (asgRes.data ?? []) as { store_id: string; assignment_type: string }[];
   const primary = asg.find((a) => a.assignment_type === "primary")?.store_id ?? null;
   const concurrent = asg.filter((a) => a.assignment_type === "concurrent").map((a) => a.store_id);
   const rankId = ((rankRes.data ?? []) as { rank_id: string }[])[0]?.rank_id ?? null;
   const td = (pRes.data as { is_top_dreamer: boolean } | null)?.is_top_dreamer === true;
-  return {
-    kind,
-    role,
-    role_scope_id: role !== "none" ? (g?.scope_id ?? null) : null,
-    primary_store_id: primary,
-    concurrent_store_ids: concurrent,
-    rank_id: rankId,
-    is_top_dreamer: td,
-  };
+  // 見られる段階（期限内のものだけ）。同じ level でまとめる。
+  const ovrRows = ((ovrRes.data ?? []) as { level: string; scope_id: string | null; expires_on: string | null }[])
+    .filter((o) => o.expires_on === null || o.expires_on >= today);
+  let override: AccessOverride | null = null;
+  if (ovrRows.length > 0) {
+    const level = ovrRows[0].level as AccessOverride["level"];
+    override = {
+      level,
+      scope_ids: ovrRows.filter((o) => o.scope_id).map((o) => o.scope_id as string),
+      expires_on: ovrRows[0].expires_on,
+    };
+  }
+  return { kind, roles, primary_store_id: primary, concurrent_store_ids: concurrent, rank_id: rankId, is_top_dreamer: td, override };
 }
