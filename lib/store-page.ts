@@ -72,10 +72,12 @@ export type Forecast = {
   throughDate: string;           // 昨日
 };
 
-export async function loadForecast(supabase: SupabaseClient, storeId: string): Promise<Forecast> {
-  const ms = monthStart(jstDate());
+export async function loadForecast(supabase: SupabaseClient, storeId: string, ms = monthStart(jstDate())): Promise<Forecast> {
   const me2 = monthEnd(ms);
   const yesterday = jstDate(-1);
+  // 実績の締め日：今月＝昨日／過ぎた月＝月末（全日が実績）／これからの月＝実績なし
+  const dayBeforeMonth = new Date(Date.parse(ms + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+  const throughDate = yesterday >= me2 ? me2 : (yesterday < ms ? dayBeforeMonth : yesterday);
   const [{ data: bud }, { data: tgt }, { data: sales }, { data: bdaily }] = await Promise.all([
     supabase.from("store_budget").select("sales_budget").eq("store_id", storeId).eq("month", ms).maybeSingle(),
     supabase.from("store_target").select("target_sales").eq("store_id", storeId).eq("month", ms).maybeSingle(),
@@ -88,14 +90,14 @@ export async function loadForecast(supabase: SupabaseClient, storeId: string): P
   const budRows = (bdaily ?? []) as { business_date: string; amount: number }[];
   const budget = bud?.sales_budget ?? null;
   const target = tgt?.target_sales ?? null;
-  const actualToDate = salesRows.length ? sumBy(salesRows.filter((r) => r.business_date <= yesterday), (r) => r.net_sales) : null;
-  const budgetToDate = budRows.length ? sumBy(budRows.filter((r) => r.business_date <= yesterday), (r) => r.amount) : null;
-  const remainBudget = budRows.length ? sumBy(budRows.filter((r) => r.business_date > yesterday), (r) => r.amount) : 0;
+  const actualToDate = salesRows.length ? sumBy(salesRows.filter((r) => r.business_date <= throughDate), (r) => r.net_sales) : null;
+  const budgetToDate = budRows.length ? sumBy(budRows.filter((r) => r.business_date <= throughDate), (r) => r.amount) : null;
+  const remainBudget = budRows.length ? sumBy(budRows.filter((r) => r.business_date > throughDate), (r) => r.amount) : 0;
   const forecast = actualToDate != null ? actualToDate + remainBudget : null;
   return {
     month: ms, budget, target, actualToDate, budgetToDate, forecast,
     budgetRate: ratio(forecast, budget), targetRate: ratio(forecast, target),
-    dailyBudgetRate: ratio(actualToDate, budgetToDate), throughDate: yesterday,
+    dailyBudgetRate: ratio(actualToDate, budgetToDate), throughDate,
   };
 }
 
@@ -282,9 +284,11 @@ export async function loadMonthSummary(supabase: SupabaseClient, storeId: string
 }
 
 // ---- 今月タブ：Yリーグ ----
-export async function loadYLeagueCard(supabase: SupabaseClient, storeId: string): Promise<YLeagueResult | null> {
-  const ms = monthStart(jstDate());
-  const { data: season } = await supabase.from("y_league_season").select("id").eq("is_current", true).maybeSingle();
+export async function loadYLeagueCard(supabase: SupabaseClient, storeId: string, ms = monthStart(jstDate())): Promise<YLeagueResult | null> {
+  // 選んだ月が入っている期（なければ現在の期）
+  const { data: seasonByMonth } = await supabase.from("y_league_season").select("id")
+    .lte("start_month", ms).order("start_month", { ascending: false }).limit(1).maybeSingle();
+  const season = seasonByMonth ?? (await supabase.from("y_league_season").select("id").eq("is_current", true).maybeSingle()).data;
   if (!season) return null;
   const seasonId = (season as { id: string }).id;
   const [{ data: cats }, { data: items }, { data: thr }] = await Promise.all([
@@ -298,8 +302,8 @@ export async function loadYLeagueCard(supabase: SupabaseClient, storeId: string)
   for (const t of (thr ?? []) as (YBand & { item_code: string })[]) {
     (thresholdsByItem[t.item_code] ??= []).push({ lower: t.lower, upper: t.upper, points: t.points });
   }
-  // 指標（今月ベース）
-  const fc = await loadForecast(supabase, storeId);
+  // 指標（選んだ月ベース）
+  const fc = await loadForecast(supabase, storeId, ms);
   const lyMs = addMonth(ms, -12);
   const { data: ly } = await supabase.from("store_daily_sales").select("business_date, net_sales").eq("store_id", storeId).gte("business_date", lyMs).lte("business_date", monthEnd(lyMs));
   const lyRows = (ly ?? []) as { business_date: string; net_sales: number }[];
