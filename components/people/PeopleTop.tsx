@@ -232,7 +232,7 @@ export default function PeopleTop({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-white/40">役職</span>
             <button className={chip(role === "all")} onClick={() => setRole("all")}>すべて</button>
-            {["LEA", "AREA", "MAS"].map((r) => (
+            {["LEA", "AREA", "MGR", "MAS"].map((r) => (
               <button key={r} className={chip(role === r)} onClick={() => setRole(r)}>{roleLabel[r]}</button>
             ))}
             <button className={chip(onlyNoPosition)} onClick={() => setOnlyNoPosition((v) => !v)}>立場が未設定</button>
