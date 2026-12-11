@@ -24,6 +24,6 @@ begin
     (v_tenant, 'ランナー', 2),
     (v_tenant, 'メンバー', 3),
     (v_tenant, 'リーダー', 4),
-    (v_tenant, 'マネージャー', 5);
+    (v_tenant, 'マスター', 5);
   raise notice '仮ランクを5件入れました（tenant=%）', v_tenant;
 end $$;
