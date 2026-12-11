@@ -3,13 +3,13 @@ import { getMe, getIsMas } from "@/lib/data";
 import { featureStates, featureCatalog, stateOf, componentAvailable } from "@/lib/widgets";
 import {
   getViewableStores, getAreas, getPrimaryStoreId, loadForecast, loadToday, loadWeek, loadMonthSummary, loadPlQuick,
-  loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate,
+  loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate, monthStart,
 } from "@/lib/store-page";
 import StorePageView from "@/components/store/StorePageView";
 
 export const dynamic = "force-dynamic";
 
-export default async function StorePage({ searchParams }: { searchParams: Promise<{ s?: string; tab?: string }> }) {
+export default async function StorePage({ searchParams }: { searchParams: Promise<{ s?: string; tab?: string; m?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
   const me = await getMe(supabase);
@@ -83,19 +83,26 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     );
   }
 
+  // 見る月（今月タブで切り替え）。m=YYYY-MM。無ければ今月。
+  const curMs = monthStart(jstDate());
+  const selMs = /^\d{4}-\d{2}$/.test(sp.m ?? "") ? `${sp.m}-01` : curMs;
+
   // 社員以上：各タブのデータ（使える部品だけ読む）
+  // forecast＝今月（上部バナー・今日/今週用）、monthForecast＝選んだ月（今月タブ用）
   const forecast = show.forecast || show.budget ? await loadForecast(supabase, storeId) : null;
   const [today, week, monthPl, yleague, staff, people, meetings] = await Promise.all([
     (show.salesDaily || show.todayTasks || show.dailyReport)
       ? loadToday(supabase, storeId, { tasks: show.todayTasks, report: show.dailyReport }) : Promise.resolve(null),
     (show.salesWeek || show.weekKpi) ? loadWeek(supabase, storeId, { tasks: show.weekKpi }) : Promise.resolve(null),
-    show.pl ? loadPlQuick(supabase, storeId) : Promise.resolve(null),
-    show.yleague ? loadYLeagueCard(supabase, storeId) : Promise.resolve(null),
+    show.pl ? loadPlQuick(supabase, storeId, selMs) : Promise.resolve(null),
+    show.yleague ? loadYLeagueCard(supabase, storeId, selMs) : Promise.resolve(null),
     show.staffList ? loadStaffList(supabase, storeId) : Promise.resolve(null),
     show.peoplePower ? loadPeopleSummary(supabase, storeId) : Promise.resolve(null),
     show.meeting ? loadMeetings(supabase, storeId) : Promise.resolve(null),
   ]);
-  const monthSummary = forecast ? await loadMonthSummary(supabase, storeId, forecast) : null;
+  const monthForecast = selMs === curMs ? forecast
+    : (show.forecast || show.budget ? await loadForecast(supabase, storeId, selMs) : null);
+  const monthSummary = monthForecast ? await loadMonthSummary(supabase, storeId, monthForecast) : null;
 
   const tab = ["today", "week", "month", "people", "meeting"].includes(sp.tab ?? "") ? (sp.tab as string) : "today";
 
@@ -113,7 +120,8 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       canBudget={canBudget === true}
       canTarget={canTarget === true}
       today={jstDate()}
-      data={{ forecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings }}
+      selectedMonth={selMs}
+      data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings }}
     />
   );
 }
