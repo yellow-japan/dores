@@ -31,11 +31,27 @@ export default async function StorePeoplePage({
   const { data: store } = await supabase.from("stores").select("name").eq("id", storeId).maybeSingle();
   if (!store) notFound();
 
-  const [people, inviteSet, { data: breakdown }] = await Promise.all([
-    listStorePeople(supabase, storeId),
-    activeInviteSet(supabase),
-    supabase.rpc("store_school_breakdown", { p_store: storeId }),
-  ]);
+  let people, inviteSet, breakdown;
+  try {
+    const [p, inv, bd] = await Promise.all([
+      listStorePeople(supabase, storeId),
+      activeInviteSet(supabase),
+      supabase.rpc("store_school_breakdown", { p_store: storeId }),
+    ]);
+    people = p; inviteSet = inv; breakdown = bd.data;
+  } catch (e) {
+    console.error("[people] 店舗の一覧の読み込みに失敗:", e);
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-black text-white">{store.name}</h1>
+        <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+          <p className="font-bold">読み込みに失敗しました。</p>
+          <p className="mt-1 text-rose-200/80">時間をおいて再読み込みしてください。</p>
+          <p className="mt-2 break-all text-[11px] text-rose-200/60">{(e as Error).message}</p>
+        </div>
+      </div>
+    );
+  }
   const school = ((breakdown ?? []) as { school_year: string; cnt: number }[])
     .filter((b) => b.school_year !== "未登録")
     .sort((a, b) => a.school_year.localeCompare(b.school_year, "ja"));
