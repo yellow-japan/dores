@@ -27,15 +27,30 @@ export default async function PeoplePage() {
     );
   }
 
-  const [people, inviteSet, ranks, states, isMas, areaRes, options] = await Promise.all([
-    listVisiblePeople(supabase),
-    activeInviteSet(supabase),
-    listRanks(supabase),
-    featureStates(supabase),
-    getIsMas(supabase),
-    supabase.from("role_grants").select("id").eq("person_id", me!.id).eq("role", "AREA").is("end_on", null).limit(1),
-    loadPositionOptions(supabase),
-  ]);
+  let people, inviteSet, ranks, states, isMas, areaRes, options;
+  try {
+    [people, inviteSet, ranks, states, isMas, areaRes, options] = await Promise.all([
+      listVisiblePeople(supabase),
+      activeInviteSet(supabase),
+      listRanks(supabase),
+      featureStates(supabase),
+      getIsMas(supabase),
+      supabase.from("role_grants").select("id").eq("person_id", me!.id).eq("role", "AREA").is("end_on", null).limit(1),
+      loadPositionOptions(supabase),
+    ]);
+  } catch (e) {
+    console.error("[people] 人材トップの読み込みに失敗:", e);
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-black text-white">人材</h1>
+        <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+          <p className="font-bold">読み込みに失敗しました。</p>
+          <p className="mt-1 text-rose-200/80">時間をおいて再読み込みしてください。続くときは本部にご連絡ください。</p>
+          <p className="mt-2 break-all text-[11px] text-rose-200/60">{(e as Error).message}</p>
+        </div>
+      </div>
+    );
+  }
 
   const stores = storeSummaries(people);
   // 人材分析ボタン：people_analytics が使えて、本部(MAS)かエリア長のときだけ出す（中身は2回目）
