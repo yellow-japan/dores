@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
-import { canUsePeopleTool, kindOfCode } from "@/lib/people";
+import { canUsePeopleTool, kindOfCode, loadPositionOptions, loadPersonPosition } from "@/lib/people";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import { getPersonDailySummary } from "@/lib/daily-report";
 import { getPersonTaskSummary } from "@/lib/tasks";
@@ -69,6 +69,12 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
   const viewerRoles = ((roleRes.data ?? []) as { role: string }[]).map((r) => r.role);
   const isAreaOrMas = isMas || viewerRoles.includes("AREA");
 
+  // 立場カード（区分・役職・ランク・所属）。本部は編集、ほかは閲覧。
+  const [positionOptions, personPosition] = await Promise.all([
+    loadPositionOptions(supabase),
+    loadPersonPosition(supabase, personId),
+  ]);
+
   // 履歴（入社・所属・ランク・番号）
   const history: HistoryRow[] = [];
   if (person.joined_on) history.push({ kind: "join", when: person.joined_on, text: "入社" });
@@ -113,6 +119,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       history={history}
       dailyCard={show.dailyReport ? await getPersonDailySummary(supabase, personId) : null}
       taskCard={show.tasks ? await getPersonTaskSummary(supabase, personId) : null}
+      positionCard={{ canEdit: isMas, options: positionOptions, current: personPosition }}
     />
   );
 }
