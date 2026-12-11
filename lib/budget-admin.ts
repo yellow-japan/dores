@@ -11,12 +11,15 @@ function monthRangeEnd(ms: string): string { return addMonth(ms, 1); }
 type BudgetDb = { store_id: string; sales_budget: number | null; operating_profit_budget: number | null; cost_budget: number | null; labor_budget: number | null; budget_cost_rate: number | null; guests_budget: number | null };
 export type BudgetRow = {
   store_id: string; name: string; area_id: string | null; canEdit: boolean;
-  sales: number | null; cost: number | null; labor: number | null; profit: number | null; guests: number | null;
-  costRate: number | null; // 表示用（原価÷売上・%）
+  sales: number | null; profit: number | null; guests: number | null;
+  costRate: number | null; laborRate: number | null; // ％（0〜100）で入力
   dailyStatus: "未設定" | "設定済み" | "手直しあり";
   lastYearSales: number | null;
-  prevSales: number | null; prevCost: number | null; prevLabor: number | null; prevProfit: number | null; prevGuests: number | null;
+  prevSales: number | null; prevProfit: number | null; prevGuests: number | null;
+  prevCostRate: number | null; prevLaborRate: number | null;
 };
+const ratePct = (amt: number | null | undefined, sales: number | null | undefined) =>
+  amt != null && sales != null && sales !== 0 ? (Number(amt) / Number(sales)) * 100 : null;
 
 const SEL = "store_id, sales_budget, operating_profit_budget, cost_budget, labor_budget, budget_cost_rate, guests_budget";
 
@@ -54,13 +57,14 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     const dl = dailyByStore.get(s.id);
     rows.push({
       store_id: s.id, name: s.name, area_id: s.area_id, canEdit: canEdit === true,
-      sales: b?.sales_budget ?? null, cost: b?.cost_budget ?? null, labor: b?.labor_budget ?? null,
-      profit: b?.operating_profit_budget ?? null, guests: b?.guests_budget ?? null,
+      sales: b?.sales_budget ?? null, profit: b?.operating_profit_budget ?? null, guests: b?.guests_budget ?? null,
       costRate: b?.budget_cost_rate != null ? Number(b.budget_cost_rate) * 100 : null,
+      laborRate: ratePct(b?.labor_budget, b?.sales_budget),
       dailyStatus: !dl?.any ? "未設定" : dl.edited ? "手直しあり" : "設定済み",
       lastYearSales: lyByStore.has(s.id) ? lyByStore.get(s.id)! : null,
-      prevSales: pb?.sales_budget ?? null, prevCost: pb?.cost_budget ?? null, prevLabor: pb?.labor_budget ?? null,
-      prevProfit: pb?.operating_profit_budget ?? null, prevGuests: pb?.guests_budget ?? null,
+      prevSales: pb?.sales_budget ?? null, prevProfit: pb?.operating_profit_budget ?? null, prevGuests: pb?.guests_budget ?? null,
+      prevCostRate: pb?.budget_cost_rate != null ? Number(pb.budget_cost_rate) * 100 : null,
+      prevLaborRate: ratePct(pb?.labor_budget, pb?.sales_budget),
     });
   }
   return { rows, areas: (areasData ?? []) as { id: string; name: string }[] };
