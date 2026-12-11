@@ -33,10 +33,15 @@ export async function getBranding(
 
   let backgroundUrl = "/default-bg.jpg";
   if (bgPath) {
-    const { data: signed } = await supabase.storage
-      .from("branding")
-      .createSignedUrl(bgPath, 3600);
-    if (signed?.signedUrl) backgroundUrl = signed.signedUrl;
+    // アプリ同梱の画像（/で始まる）や外部URLはそのまま。それ以外は Storage(branding) の署名URL。
+    if (bgPath.startsWith("/") || bgPath.startsWith("http")) {
+      backgroundUrl = bgPath;
+    } else {
+      const { data: signed } = await supabase.storage
+        .from("branding")
+        .createSignedUrl(bgPath, 3600);
+      if (signed?.signedUrl) backgroundUrl = signed.signedUrl;
+    }
   }
   return { companyName, backgroundUrl };
 }
