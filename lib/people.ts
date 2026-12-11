@@ -22,8 +22,10 @@ export type PersonLite = {
   kind: "employee" | "part";
   store_id: string | null;
   store_name: string | null;
-  position: string | null;
+  area_id: string | null;
+  position: string | null;      // 役職の表示（店長/スーパーバイザー/本部）。なしは null
   rank_name: string | null;
+  isTopDreamer: boolean;
   joined_on: string | null;
   roles: string[];
 };
@@ -35,16 +37,26 @@ type RawPerson = {
   auth_user_id: string | null;
   employment_status: string;
   joined_on: string | null;
+  is_top_dreamer: boolean | null;
   assignments: {
     store_id: string | null;
     position: string | null;
     end_on: string | null;
     assignment_type: string;
-    stores: { name: string } | null;
+    stores: { name: string; area_id: string | null } | null;
   }[];
   rank_history: { rank_id: string; achieved_on: string; ranks: { name: string } | null }[];
   role_grants: { role: string; end_on: string | null }[];
 };
+
+// 役職の付与（LEA/AREA/MAS）を日本語の役職名に。区分だけ（MEM/PART）は役職なし＝null。
+const POSITION_ROLE: Record<string, string> = { MAS: "本部", AREA: "スーパーバイザー", LEA: "店長" };
+// 区分（社員/アルバイト）は role で決める：PART=アルバイト、社員系ロールがあれば社員。無ければ番号で推定。
+function kindOfRoles(roles: string[], code: string): "employee" | "part" {
+  if (roles.includes("PART")) return "part";
+  if (roles.some((r) => ["MEM", "LEA", "AREA", "MAS"].includes(r))) return "employee";
+  return kindOfCode(code);
+}
 
 function shape(p: RawPerson): PersonLite {
   const cur = p.assignments
@@ -53,30 +65,34 @@ function shape(p: RawPerson): PersonLite {
   const rank = (p.rank_history ?? [])
     .slice()
     .sort((a, b) => (a.achieved_on < b.achieved_on ? 1 : -1))[0];
+  const roles = [...new Set((p.role_grants ?? []).filter((g) => g.end_on === null).map((g) => g.role))];
+  const posRole = roles.find((r) => r in POSITION_ROLE) ?? null;
   return {
     id: p.id,
     display_name: p.display_name,
     employee_code: p.employee_code,
     auth_user_id: p.auth_user_id,
     employment_status: p.employment_status,
-    kind: kindOfCode(p.employee_code),
+    kind: kindOfRoles(roles, p.employee_code),
     store_id: cur?.store_id ?? null,
     store_name: cur?.stores?.name ?? null,
-    position: cur?.position ?? null,
+    area_id: cur?.stores?.area_id ?? null,
+    position: posRole ? POSITION_ROLE[posRole] : null,
     rank_name: rank?.ranks?.name ?? null,
+    isTopDreamer: p.is_top_dreamer === true,
     joined_on: p.joined_on,
-    roles: [...new Set((p.role_grants ?? []).filter((g) => g.end_on === null).map((g) => g.role))],
+    roles,
   };
 }
 
 const SELECT =
-  "id, display_name, employee_code, auth_user_id, employment_status, joined_on, " +
-  "assignments(store_id, position, end_on, assignment_type, stores(name)), " +
+  "id, display_name, employee_code, auth_user_id, employment_status, joined_on, is_top_dreamer, " +
+  "assignments(store_id, position, end_on, assignment_type, stores(name, area_id)), " +
   "rank_history(rank_id, achieved_on, ranks(name)), " +
   "role_grants(role, end_on)";
 
 export const roleLabel: Record<string, string> = {
-  MAS: "本部", AREA: "エリア長", LEA: "店長", MEM: "社員", PART: "アルバイト", FC: "FC",
+  MAS: "本部", AREA: "スーパーバイザー", LEA: "店長", MEM: "社員", PART: "アルバイト", FC: "FC",
 };
 
 // 見える範囲の在籍者（退職を除く）。RLS により範囲は自動で絞られる。
@@ -110,6 +126,7 @@ export async function activeInviteSet(supabase: SupabaseClient): Promise<Set<str
 export type StoreSummary = {
   id: string;
   name: string;
+  area_id: string | null;
   employees: number;
   parts: number;
   registered: number;
@@ -123,7 +140,7 @@ export function storeSummaries(people: PersonLite[]): StoreSummary[] {
     if (!p.store_id || !p.store_name) continue;
     let s = byStore.get(p.store_id);
     if (!s) {
-      s = { id: p.store_id, name: p.store_name, employees: 0, parts: 0, registered: 0, total: 0 };
+      s = { id: p.store_id, name: p.store_name, area_id: p.area_id, employees: 0, parts: 0, registered: 0, total: 0 };
       byStore.set(p.store_id, s);
     }
     s.total++;
@@ -155,4 +172,75 @@ export async function listRanks(
 ): Promise<{ id: string; name: string }[]> {
   const { data } = await supabase.from("ranks").select("id, name").order("sort_order");
   return (data ?? []).map((r) => ({ id: r.id, name: r.name as string }));
+}
+
+// ---- 立場カード（本部の設定）用 ----
+export type RankOpt = { id: string; name: string; kind: "part" | "employee" | null };
+export type StoreOpt = { id: string; name: string; area_id: string | null; area_name: string | null };
+export type PositionOptions = {
+  ranks: RankOpt[];
+  stores: StoreOpt[];
+  areas: { id: string; name: string }[];
+};
+
+// 立場カードの選択肢（ランク（区分つき）・店・エリア）。見える範囲は RLS が絞る。
+export async function loadPositionOptions(supabase: SupabaseClient): Promise<PositionOptions> {
+  const [rankRes, storeRes, areaRes] = await Promise.all([
+    supabase.from("ranks").select("id, name, kind").order("sort_order"),
+    supabase.from("stores").select("id, name, area_id, status, store_code, areas(name)").order("store_code"),
+    supabase.from("areas").select("id, name").order("name"),
+  ]);
+  const ranks = ((rankRes.data ?? []) as { id: string; name: string; kind: string | null }[])
+    .map((r) => ({ id: r.id, name: r.name, kind: (r.kind as "part" | "employee" | null) }));
+  const stores = ((storeRes.data ?? []) as unknown as { id: string; name: string; area_id: string | null; status: string; areas: { name: string } | null }[])
+    .filter((s) => s.status !== "closed")
+    .map((s) => ({ id: s.id, name: s.name, area_id: s.area_id, area_name: s.areas?.name ?? null }));
+  const areas = ((areaRes.data ?? []) as { id: string; name: string }[]);
+  return { ranks, stores, areas };
+}
+
+export type PersonPosition = {
+  kind: "employee" | "part";
+  role: "none" | "LEA" | "AREA" | "MAS";
+  role_scope_id: string | null;   // LEA=店ID / AREA=エリアID
+  primary_store_id: string | null;
+  concurrent_store_ids: string[];
+  rank_id: string | null;
+  is_top_dreamer: boolean;
+};
+
+// その人の「今の立場」（カードの初期値）。RLS により見てよい人だけ取れる。
+export async function loadPersonPosition(
+  supabase: SupabaseClient,
+  personId: string,
+): Promise<PersonPosition> {
+  const [grantRes, asgRes, rankRes, pRes] = await Promise.all([
+    supabase.from("role_grants").select("role, scope, scope_id, start_on")
+      .eq("person_id", personId).is("end_on", null).in("role", ["MAS", "AREA", "LEA", "MEM", "PART"])
+      .order("start_on", { ascending: false }),
+    supabase.from("assignments").select("store_id, assignment_type, start_on")
+      .eq("person_id", personId).is("end_on", null).not("store_id", "is", null)
+      .order("start_on", { ascending: false }),
+    supabase.from("rank_history").select("rank_id, achieved_on")
+      .eq("person_id", personId).order("achieved_on", { ascending: false }).limit(1),
+    supabase.from("people").select("is_top_dreamer").eq("id", personId).maybeSingle(),
+  ]);
+  const grants = (grantRes.data ?? []) as { role: string; scope: string; scope_id: string | null }[];
+  const g = grants[0];
+  const kind: "employee" | "part" = g?.role === "PART" ? "part" : "employee";
+  const role: PersonPosition["role"] = g && ["LEA", "AREA", "MAS"].includes(g.role) ? (g.role as "LEA" | "AREA" | "MAS") : "none";
+  const asg = (asgRes.data ?? []) as { store_id: string; assignment_type: string }[];
+  const primary = asg.find((a) => a.assignment_type === "primary")?.store_id ?? null;
+  const concurrent = asg.filter((a) => a.assignment_type === "concurrent").map((a) => a.store_id);
+  const rankId = ((rankRes.data ?? []) as { rank_id: string }[])[0]?.rank_id ?? null;
+  const td = (pRes.data as { is_top_dreamer: boolean } | null)?.is_top_dreamer === true;
+  return {
+    kind,
+    role,
+    role_scope_id: role !== "none" ? (g?.scope_id ?? null) : null,
+    primary_store_id: primary,
+    concurrent_store_ids: concurrent,
+    rank_id: rankId,
+    is_top_dreamer: td,
+  };
 }
