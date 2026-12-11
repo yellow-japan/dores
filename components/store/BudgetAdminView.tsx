@@ -88,8 +88,24 @@ export default function BudgetAdminView(props: {
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button onClick={() => router.push(`/budget?m=${shiftMonth(props.month, -1)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">◀</button>
-        <span className="font-bold text-white">{props.month.slice(0, 7)}</span>
+        {(() => {
+          const y = Number(props.month.slice(0, 4)), mo = Number(props.month.slice(5, 7));
+          const sel = "rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white";
+          const go = (yy: number, mm: number) => router.push(`/budget?m=${yy}-${String(mm).padStart(2, "0")}-01`);
+          const years = Array.from({ length: 6 }, (_, i) => y - 2 + i);
+          return (
+            <>
+              <select value={y} onChange={(e) => go(Number(e.target.value), mo)} className={sel}>
+                {years.map((yy) => <option key={yy} value={yy}>{yy}年</option>)}
+              </select>
+              <select value={mo} onChange={(e) => go(y, Number(e.target.value))} className={sel}>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((mm) => <option key={mm} value={mm}>{mm}月</option>)}
+              </select>
+            </>
+          );
+        })()}
         <button onClick={() => router.push(`/budget?m=${shiftMonth(props.month, 1)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</button>
+        <button onClick={() => router.push(`/budget?m=${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7)}-01`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white/85">今月</button>
         <div className="ml-2 flex gap-1">
           <Tab on={view === "input"} onClick={() => setView("input")}>予算入力</Tab>
           <Tab on={view === "year"} onClick={() => setView("year")}>年間</Tab>
