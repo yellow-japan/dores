@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { savePeoplePositionsBulk } from "@/app/(main)/people/actions";
+import { savePeoplePositionsBulk, type RoleInput } from "@/app/(main)/people/actions";
 import type { PositionOptions } from "@/lib/people";
 
-// 一覧で複数人を選び、ランク・主所属・役職・区分をまとめて設定する。確認画面を出してから保存。
+const OVR_LABEL: Record<string, string> = { none: "役職どおり（段階なし）", LEA: "店長と同じ", AREA: "SV・マネージャーと同じ", MAS: "本部と同じ" };
+
+// 一覧で複数人を選び、区分・役職（複数）・主所属・ランク・見られる段階をまとめて設定。確認画面→保存。
 export default function BulkPositionBar({
   selectedIds, options, onClear,
 }: {
@@ -19,28 +21,53 @@ export default function BulkPositionBar({
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // それぞれ ""=変更しない
-  const [kind, setKind] = useState("");
-  const [role, setRole] = useState("");
-  const [areaId, setAreaId] = useState("");
+  const [kind, setKind] = useState("");      // ""=変更しない
   const [primary, setPrimary] = useState("");
   const [rankId, setRankId] = useState("");
+
+  // 役職（まとめて設定する時だけ）
+  const [rolesOn, setRolesOn] = useState(false);
+  const [leaOn, setLeaOn] = useState(false);
+  const [areaOn, setAreaOn] = useState(false);
+  const [areaScope, setAreaScope] = useState("");
+  const [mgrOn, setMgrOn] = useState(false);
+  const [mgrKind, setMgrKind] = useState<"area" | "store">("area");
+  const [mgrScope, setMgrScope] = useState("");
+  const [masOn, setMasOn] = useState(false);
+
+  // 見られる段階
+  const [ovrSel, setOvrSel] = useState("");  // ""=変更しない / none / LEA / AREA / MAS
+  const [ovrScopes, setOvrScopes] = useState<string[]>([]);
+  const [ovrExpires, setOvrExpires] = useState("");
+
   const [effectiveOn, setEffectiveOn] = useState(new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState("");
 
   const n = selectedIds.length;
   const field = "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-white/40";
+  const seg = (a: boolean) => `rounded-lg border px-3 py-1.5 text-sm ${a ? "border-white/50 bg-white/20 text-white" : "border-white/15 bg-white/5 text-white/70"}`;
+  const toggleIn = (arr: string[], set: (v: string[]) => void, id: string) => set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
 
-  const anyChange = kind || role || primary || rankId;
+  const anyChange = kind || primary || rankId || rolesOn || ovrSel;
 
   async function apply() {
     setSaving(true); setMsg(null);
+    let roles: RoleInput[] | null = null;
+    if (rolesOn) {
+      roles = [];
+      if (masOn) roles.push({ role: "MAS" });
+      if (areaOn && areaScope) roles.push({ role: "AREA", scope_id: areaScope });
+      if (mgrOn && mgrScope) roles.push({ role: "MGR", scope: mgrKind, scope_id: mgrScope });
+      if (leaOn) roles.push({ role: "LEA" });
+    }
     const res = await savePeoplePositionsBulk(selectedIds, {
       kind: kind ? (kind as "employee" | "part") : null,
-      role: role ? (role as "none" | "LEA" | "AREA" | "MAS") : null,
-      role_scope_id: role === "AREA" ? (areaId || null) : null,
+      roles,
       primary_store: primary || null,
       rank_id: rankId || null,
+      override_level: ovrSel ? (ovrSel as "none" | "LEA" | "AREA" | "MAS") : null,
+      override_scope_ids: ovrSel === "LEA" || ovrSel === "AREA" ? ovrScopes : null,
+      override_expires: ovrSel && ovrSel !== "none" ? (ovrExpires || null) : null,
       effective_on: effectiveOn || null,
       reason: reason.trim() || null,
     });
@@ -48,12 +75,8 @@ export default function BulkPositionBar({
     if (res.ok) {
       setMsg({ ok: true, text: `${res.people}人に設定しました（${res.changed}件 変更）。` });
       setConfirm(false); setOpen(false);
-      router.refresh();
-      onClear();
-    } else {
-      setMsg({ ok: false, text: res.error });
-      setConfirm(false);
-    }
+      router.refresh(); onClear();
+    } else { setMsg({ ok: false, text: res.error }); setConfirm(false); }
   }
 
   return (
@@ -62,58 +85,78 @@ export default function BulkPositionBar({
         <div className="flex items-center gap-3">
           <span className="font-bold text-white">{n}人を選択中</span>
           <button onClick={onClear} className="text-xs text-white/60 underline">選択を消す</button>
-          <button
-            onClick={() => { setOpen((v) => !v); setMsg(null); }}
-            className="ml-auto rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-black text-black hover:bg-amber-300"
-          >
+          <button onClick={() => { setOpen((v) => !v); setMsg(null); }} className="ml-auto rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-black text-black hover:bg-amber-300">
             まとめて設定
           </button>
         </div>
 
         {open && (
           <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
-            <p className="text-[11px] text-white/50">変えたい項目だけ選びます（「変更しない」はそのまま）。</p>
+            <p className="text-[11px] text-white/50">変えたい項目だけ設定します（ほかはそのまま）。</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Sel label="区分" value={kind} onChange={setKind} opts={[["employee", "社員"], ["part", "アルバイト"]]} field={field} />
-              <Sel label="役職" value={role} onChange={setRole} opts={[["none", "なし"], ["LEA", "店長"], ["AREA", "スーパーバイザー"], ["MAS", "本部"]]} field={field} />
-              {role === "AREA" && (
-                <Sel label="担当エリア" value={areaId} onChange={setAreaId} opts={options.areas.map((a) => [a.id, a.name])} field={field} placeholder="選んでください" />
-              )}
               <Sel label="主所属の店" value={primary} onChange={setPrimary} opts={options.stores.map((s) => [s.id, s.name])} field={field} />
               <Sel label="ランク" value={rankId} onChange={setRankId} opts={options.ranks.map((r) => [r.id, r.name])} field={field} />
-              <div>
-                <p className="mb-1 text-xs text-white/55">いつから</p>
-                <input type="date" className={field} value={effectiveOn} onChange={(e) => setEffectiveOn(e.target.value)} />
+            </div>
+
+            {/* 役職をまとめて設定 */}
+            <label className="flex items-center gap-2 text-sm text-white/85">
+              <input type="checkbox" checked={rolesOn} onChange={(e) => setRolesOn(e.target.checked)} className="h-4 w-4" />
+              役職をまとめて設定する（チェックした役職だけにする／全部外すと役職なし）
+            </label>
+            {rolesOn && (
+              <div className="space-y-2 rounded-lg border border-white/10 p-2">
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
+                  <button type="button" className={seg(areaOn)} onClick={() => setAreaOn((v) => !v)}>スーパーバイザー</button>
+                  <button type="button" className={seg(mgrOn)} onClick={() => setMgrOn((v) => !v)}>マネージャー</button>
+                  <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
+                </div>
+                {areaOn && <Sel label="SV担当エリア" value={areaScope} onChange={setAreaScope} opts={options.areas.map((a) => [a.id, a.name])} field={field} placeholder="選んでください" />}
+                {mgrOn && (
+                  <div className="space-y-1">
+                    <div className="flex gap-2">
+                      <button type="button" className={seg(mgrKind === "area")} onClick={() => { setMgrKind("area"); setMgrScope(""); }}>エリア</button>
+                      <button type="button" className={seg(mgrKind === "store")} onClick={() => { setMgrKind("store"); setMgrScope(""); }}>店</button>
+                    </div>
+                    <Sel label="マネージャー担当" value={mgrScope} onChange={setMgrScope} opts={(mgrKind === "area" ? options.areas : options.stores).map((o) => [o.id, o.name])} field={field} placeholder="選んでください" />
+                  </div>
+                )}
+                <p className="text-[11px] text-white/40">店長は各人の主所属の店になります。</p>
               </div>
-              <div className="sm:col-span-2">
-                <p className="mb-1 text-xs text-white/55">理由（記録に残ります・任意）</p>
-                <input type="text" className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例：配布前の一括設定" />
+            )}
+
+            {/* 見られる段階 */}
+            <Sel label="見られる段階" value={ovrSel} onChange={(v) => { setOvrSel(v); setOvrScopes([]); }}
+              opts={(["none", "LEA", "AREA", "MAS"] as const).map((l) => [l, OVR_LABEL[l]])} field={field} />
+            {ovrSel === "LEA" && (
+              <div className="flex flex-wrap gap-2">
+                {options.stores.map((s) => <button key={s.id} type="button" className={seg(ovrScopes.includes(s.id))} onClick={() => toggleIn(ovrScopes, setOvrScopes, s.id)}>{s.name}</button>)}
               </div>
+            )}
+            {ovrSel === "AREA" && (
+              <div className="flex flex-wrap gap-2">
+                {options.areas.map((a) => <button key={a.id} type="button" className={seg(ovrScopes.includes(a.id))} onClick={() => toggleIn(ovrScopes, setOvrScopes, a.id)}>{a.name}</button>)}
+              </div>
+            )}
+            {ovrSel && ovrSel !== "none" && (
+              <div><p className="mb-1 text-xs text-white/55">段階のいつまで（空＝無期限）</p><input type="date" className={field} value={ovrExpires} onChange={(e) => setOvrExpires(e.target.value)} /></div>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div><p className="mb-1 text-xs text-white/55">いつから</p><input type="date" className={field} value={effectiveOn} onChange={(e) => setEffectiveOn(e.target.value)} /></div>
+              <div><p className="mb-1 text-xs text-white/55">理由（記録に残ります・任意）</p><input type="text" className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例：配布前の一括設定" /></div>
             </div>
 
             {msg && <p className={`text-sm ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}
 
             {!confirm ? (
-              <button
-                disabled={!anyChange}
-                onClick={() => setConfirm(true)}
-                className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-40"
-              >
-                確認へ
-              </button>
+              <button disabled={!anyChange} onClick={() => setConfirm(true)} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-40">確認へ</button>
             ) : (
               <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 p-3">
-                <p className="text-sm text-white">
-                  <span className="font-black">{n}人</span> に次を設定します：
-                  {kind && <> 区分=<b>{kind === "part" ? "アルバイト" : "社員"}</b></>}
-                  {role && <> 役職=<b>{{ none: "なし", LEA: "店長", AREA: "スーパーバイザー", MAS: "本部" }[role]}</b></>}
-                  {primary && <> 主所属=<b>{options.stores.find((s) => s.id === primary)?.name}</b></>}
-                  {rankId && <> ランク=<b>{options.ranks.find((r) => r.id === rankId)?.name}</b></>}
-                </p>
+                <p className="text-sm text-white"><span className="font-black">{n}人</span> に設定します。よろしいですか？</p>
                 <div className="mt-2 flex gap-2">
-                  <button disabled={saving} onClick={apply} className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">
-                    {saving ? "保存中…" : "この内容で保存"}
-                  </button>
+                  <button disabled={saving} onClick={apply} className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">{saving ? "保存中…" : "この内容で保存"}</button>
                   <button disabled={saving} onClick={() => setConfirm(false)} className="rounded-lg border border-white/20 px-4 py-2 text-sm text-white/80">やめる</button>
                 </div>
               </div>
