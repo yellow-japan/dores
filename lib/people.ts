@@ -87,22 +87,33 @@ function shape(p: RawPerson): PersonLite {
   };
 }
 
+// rank_history は people への外部キーが2本ある（person_id と changed_by）。
+// どちらで結ぶか明示しないと embed があいまいになりエラーになるため、person_id の外部キーを指定する。
 const SELECT =
   "id, display_name, employee_code, auth_user_id, employment_status, joined_on, is_top_dreamer, " +
   "assignments(store_id, position, end_on, assignment_type, stores(name, area_id)), " +
-  "rank_history(rank_id, achieved_on, ranks(name)), " +
+  "rank_history!rank_history_person_id_fkey(rank_id, achieved_on, ranks(name)), " +
   "role_grants(role, end_on)";
 
 export const roleLabel: Record<string, string> = {
   MAS: "本部", AREA: "スーパーバイザー", MGR: "マネージャー", LEA: "店長", MEM: "社員", PART: "アルバイト", FC: "FC",
 };
 
+// 読み込みでエラーが出たら、握りつぶさずログに残して投げる（画面側で「読み込みに失敗しました」を出す）。
+function throwIfError(error: { message?: string } | null, where: string): void {
+  if (error) {
+    console.error(`[people] ${where} の読み込みに失敗:`, error.message ?? error);
+    throw new Error(`${where}の読み込みに失敗しました（${error.message ?? "原因不明"}）`);
+  }
+}
+
 // 見える範囲の在籍者（退職を除く）。RLS により範囲は自動で絞られる。
 export async function listVisiblePeople(supabase: SupabaseClient): Promise<PersonLite[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("people")
     .select(SELECT)
     .neq("employment_status", "resigned");
+  throwIfError(error, "人材一覧");
   return ((data ?? []) as unknown as RawPerson[]).map(shape);
 }
 
@@ -118,10 +129,11 @@ export async function listStorePeople(
 
 // いま有効な登録リンク（送付済み）の person_id 集合
 export async function activeInviteSet(supabase: SupabaseClient): Promise<Set<string>> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("registration_invites")
     .select("person_id")
     .eq("status", "active");
+  throwIfError(error, "登録リンク");
   return new Set((data ?? []).map((r) => r.person_id as string));
 }
 
@@ -174,7 +186,8 @@ export const canUsePeopleTool = cache(
 export async function listRanks(
   supabase: SupabaseClient,
 ): Promise<{ id: string; name: string }[]> {
-  const { data } = await supabase.from("ranks").select("id, name").order("sort_order");
+  const { data, error } = await supabase.from("ranks").select("id, name").order("sort_order");
+  throwIfError(error, "ランク一覧");
   return (data ?? []).map((r) => ({ id: r.id, name: r.name as string }));
 }
 
@@ -194,6 +207,9 @@ export async function loadPositionOptions(supabase: SupabaseClient): Promise<Pos
     supabase.from("stores").select("id, name, area_id, status, store_code, areas(name)").order("store_code"),
     supabase.from("areas").select("id, name").order("name"),
   ]);
+  throwIfError(rankRes.error, "ランク選択肢");
+  throwIfError(storeRes.error, "店舗選択肢");
+  throwIfError(areaRes.error, "エリア選択肢");
   const ranks = ((rankRes.data ?? []) as { id: string; name: string; kind: string | null }[])
     .map((r) => ({ id: r.id, name: r.name, kind: (r.kind as "part" | "employee" | null) }));
   const stores = ((storeRes.data ?? []) as unknown as { id: string; name: string; area_id: string | null; status: string; areas: { name: string } | null }[])
