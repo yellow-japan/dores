@@ -18,16 +18,15 @@ export default function PositionCard({
   const router = useRouter();
   const [kind, setKind] = useState<"employee" | "part">(current.kind);
 
-  // 役職（複数持てる）
-  const curArea = current.roles.find((r) => r.role === "AREA");
-  const curMgr = current.roles.find((r) => r.role === "MGR");
+  // 役職（複数持てる。SV・マネージャーはエリアも店も複数）
+  const scopeIds = (r: "AREA" | "MGR", sc: "area" | "store") =>
+    current.roles.filter((x) => x.role === r && x.scope === sc && x.scope_id).map((x) => x.scope_id as string);
   const [masOn, setMasOn] = useState(current.roles.some((r) => r.role === "MAS"));
   const [leaOn, setLeaOn] = useState(current.roles.some((r) => r.role === "LEA"));
-  const [areaOn, setAreaOn] = useState(!!curArea);
-  const [areaScope, setAreaScope] = useState(curArea?.scope_id ?? "");
-  const [mgrOn, setMgrOn] = useState(!!curMgr);
-  const [mgrKind, setMgrKind] = useState<"area" | "store">(curMgr?.scope === "store" ? "store" : "area");
-  const [mgrScope, setMgrScope] = useState(curMgr?.scope_id ?? "");
+  const [svAreas, setSvAreas] = useState<string[]>(scopeIds("AREA", "area"));
+  const [svStores, setSvStores] = useState<string[]>(scopeIds("AREA", "store"));
+  const [mgrAreas, setMgrAreas] = useState<string[]>(scopeIds("MGR", "area"));
+  const [mgrStores, setMgrStores] = useState<string[]>(scopeIds("MGR", "store"));
 
   const [primary, setPrimary] = useState(current.primary_store_id ?? "");
   const [concurrent, setConcurrent] = useState<string[]>(current.concurrent_store_ids);
@@ -51,14 +50,17 @@ export default function PositionCard({
 
   // ---- 閲覧（本部以外） ----
   if (!canEdit) {
-    const roleText = current.roles.length === 0 ? "なし"
-      : current.roles.map((r) => ({ LEA: "店長", AREA: "スーパーバイザー", MGR: "マネージャー", MAS: "本部" }[r.role])).join("・");
+    const uniqRoles = [...new Set(current.roles.map((r) => r.role))];
+    const roleText = uniqRoles.length === 0 ? "なし"
+      : uniqRoles.map((r) => ({ LEA: "店長", AREA: "スーパーバイザー", MGR: "マネージャー", MAS: "本部" }[r])).join("・");
+    const scopeText = (role: "AREA" | "MGR") => current.roles.filter((r) => r.role === role)
+      .map((r) => (r.scope === "store" ? storeName(r.scope_id) : areaName(r.scope_id))).join("・");
     return (
       <dl className="space-y-1.5 text-sm">
         <Row k="区分" v={current.kind === "part" ? "アルバイト" : "社員"} />
         <Row k="役職" v={roleText} />
-        {curArea && <Row k="SV担当エリア" v={areaName(curArea.scope_id)} />}
-        {curMgr && <Row k="マネージャー担当" v={curMgr.scope === "store" ? storeName(curMgr.scope_id) : areaName(curMgr.scope_id)} />}
+        {current.roles.some((r) => r.role === "AREA") && <Row k="SV担当" v={scopeText("AREA")} />}
+        {current.roles.some((r) => r.role === "MGR") && <Row k="マネージャー担当" v={scopeText("MGR")} />}
         <Row k="ランク" v={rankName(current.rank_id)} />
         <Row k="主所属" v={storeName(current.primary_store_id)} />
         {current.concurrent_store_ids.length > 0 && <Row k="兼務" v={current.concurrent_store_ids.map(storeName).join("・")} />}
@@ -75,18 +77,16 @@ export default function PositionCard({
   async function onSave() {
     setMsg(null);
     if (!primary) { setMsg({ ok: false, text: "主所属の店を選んでください。" }); return; }
-    if (kind === "employee") {
-      if (areaOn && !areaScope) { setMsg({ ok: false, text: "スーパーバイザーの担当エリアを選んでください。" }); return; }
-      if (mgrOn && !mgrScope) { setMsg({ ok: false, text: "マネージャーの担当（エリア／店）を選んでください。" }); return; }
-    }
     if (ovrLevel !== "none" && ovrLevel !== "MAS" && ovrScopes.length === 0) {
       setMsg({ ok: false, text: "見られる段階の対象（店／エリア）を選んでください。" }); return;
     }
     const roles: RoleInput[] = [];
     if (kind === "employee") {
       if (masOn) roles.push({ role: "MAS" });
-      if (areaOn && areaScope) roles.push({ role: "AREA", scope_id: areaScope });
-      if (mgrOn && mgrScope) roles.push({ role: "MGR", scope: mgrKind, scope_id: mgrScope });
+      svAreas.forEach((id) => roles.push({ role: "AREA", scope: "area", scope_id: id }));
+      svStores.forEach((id) => roles.push({ role: "AREA", scope: "store", scope_id: id }));
+      mgrAreas.forEach((id) => roles.push({ role: "MGR", scope: "area", scope_id: id }));
+      mgrStores.forEach((id) => roles.push({ role: "MGR", scope: "store", scope_id: id }));
       if (leaOn) roles.push({ role: "LEA" });
     }
     const input: PositionInput = {
@@ -130,39 +130,24 @@ export default function PositionCard({
         </div>
       </div>
 
-      {/* 役職（社員だけ・複数可） */}
+      {/* 役職（社員だけ・複数可。SV/マネージャーはエリアも店も複数） */}
       {kind === "employee" && (
-        <div className="space-y-2">
-          <p className="text-xs text-white/55">役職（いくつでも）</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
-            <button type="button" className={seg(areaOn)} onClick={() => setAreaOn((v) => !v)}>スーパーバイザー</button>
-            <button type="button" className={seg(mgrOn)} onClick={() => setMgrOn((v) => !v)}>マネージャー</button>
-            <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
+        <div className="space-y-3">
+          <div>
+            <p className="mb-1 text-xs text-white/55">役職（いくつでも）</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
+              <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
+            </div>
+            {leaOn && <p className="mt-1 text-[11px] text-white/40">店長は主所属の店の店長になります。</p>}
           </div>
-          {leaOn && <p className="text-[11px] text-white/40">店長は主所属の店の店長になります。</p>}
-          {areaOn && (
-            <div>
-              <p className="mb-1 text-xs text-white/55">スーパーバイザーの担当エリア</p>
-              <select className={field} value={areaScope} onChange={(e) => setAreaScope(e.target.value)}>
-                <option value="">選んでください</option>
-                {options.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
-            </div>
-          )}
-          {mgrOn && (
-            <div className="space-y-1">
-              <p className="text-xs text-white/55">マネージャーの担当</p>
-              <div className="flex gap-2">
-                <button type="button" className={seg(mgrKind === "area")} onClick={() => { setMgrKind("area"); setMgrScope(""); }}>エリア</button>
-                <button type="button" className={seg(mgrKind === "store")} onClick={() => { setMgrKind("store"); setMgrScope(""); }}>店</button>
-              </div>
-              <select className={field} value={mgrScope} onChange={(e) => setMgrScope(e.target.value)}>
-                <option value="">選んでください</option>
-                {(mgrKind === "area" ? options.areas : options.stores).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-            </div>
-          )}
+
+          <ScopePicker title="スーパーバイザー（担当：エリア・店。空ならSVなし）"
+            areas={options.areas} stores={options.stores}
+            selAreas={svAreas} setAreas={setSvAreas} selStores={svStores} setStores={setSvStores} seg={seg} />
+          <ScopePicker title="マネージャー（担当：エリア・店。FC店もOK。空ならなし）"
+            areas={options.areas} stores={options.stores}
+            selAreas={mgrAreas} setAreas={setMgrAreas} selStores={mgrStores} setStores={setMgrStores} seg={seg} />
         </div>
       )}
 
@@ -259,6 +244,42 @@ export default function PositionCard({
         {saving ? "保存中…" : "立場を保存"}
       </button>
       <p className="text-[11px] text-white/40">保存するとすぐに見られる範囲に効きます（本人のログインし直しは不要）。</p>
+    </div>
+  );
+}
+
+// SV・マネージャーの担当（エリア複数＋店複数）を選ぶ
+function ScopePicker({
+  title, areas, stores, selAreas, setAreas, selStores, setStores, seg,
+}: {
+  title: string;
+  areas: { id: string; name: string }[];
+  stores: { id: string; name: string }[];
+  selAreas: string[]; setAreas: (v: string[]) => void;
+  selStores: string[]; setStores: (v: string[]) => void;
+  seg: (active: boolean) => string;
+}) {
+  const toggle = (arr: string[], set: (v: string[]) => void, id: string) =>
+    set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
+  return (
+    <div className="rounded-xl border border-white/10 bg-black/20 p-2.5">
+      <p className="mb-1.5 text-xs font-bold text-white/70">{title}</p>
+      {areas.length > 0 && (
+        <>
+          <p className="mb-1 text-[11px] text-white/45">エリア</p>
+          <div className="mb-2 flex flex-wrap gap-2">
+            {areas.map((a) => (
+              <button key={a.id} type="button" className={seg(selAreas.includes(a.id))} onClick={() => toggle(selAreas, setAreas, a.id)}>{a.name}</button>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="mb-1 text-[11px] text-white/45">店（FC含む）</p>
+      <div className="flex flex-wrap gap-2">
+        {stores.map((s) => (
+          <button key={s.id} type="button" className={seg(selStores.includes(s.id))} onClick={() => toggle(selStores, setStores, s.id)}>{s.name}</button>
+        ))}
+      </div>
     </div>
   );
 }
