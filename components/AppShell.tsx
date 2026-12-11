@@ -22,8 +22,8 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
         className="fixed inset-0 -z-10 bg-cover bg-center"
         style={{ backgroundImage: `url(${backgroundUrl})` }}
       />
-      {/* 文字が読めるよう薄い暗い膜 */}
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/55 via-black/40 to-black/65" />
+      {/* 文字が読めるよう薄い暗い膜（背景を明るく：膜を薄め） */}
+      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/40 via-black/25 to-black/50" />
 
       {/* 上部バー */}
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2">
