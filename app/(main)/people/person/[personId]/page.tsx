@@ -70,10 +70,17 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
   const isAreaOrMas = isMas || viewerRoles.includes("AREA");
 
   // 立場カード（区分・役職・ランク・所属）。本部は編集、ほかは閲覧。
-  const [positionOptions, personPosition] = await Promise.all([
-    loadPositionOptions(supabase),
-    loadPersonPosition(supabase, personId),
-  ]);
+  // ここが失敗しても、人物の基本情報は出せるように「立場カードだけ」落とす。
+  let positionCard: { canEdit: boolean; options: Awaited<ReturnType<typeof loadPositionOptions>>; current: Awaited<ReturnType<typeof loadPersonPosition>> } | null = null;
+  try {
+    const [positionOptions, personPosition] = await Promise.all([
+      loadPositionOptions(supabase),
+      loadPersonPosition(supabase, personId),
+    ]);
+    positionCard = { canEdit: isMas, options: positionOptions, current: personPosition };
+  } catch (e) {
+    console.error("[people] 立場カードの読み込みに失敗:", e);
+  }
 
   // 履歴（入社・所属・ランク・番号）
   const history: HistoryRow[] = [];
@@ -119,7 +126,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       history={history}
       dailyCard={show.dailyReport ? await getPersonDailySummary(supabase, personId) : null}
       taskCard={show.tasks ? await getPersonTaskSummary(supabase, personId) : null}
-      positionCard={{ canEdit: isMas, options: positionOptions, current: personPosition }}
+      positionCard={positionCard}
     />
   );
 }
