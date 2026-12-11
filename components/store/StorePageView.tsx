@@ -12,6 +12,7 @@ type StaffListT = { active: StaffMember[]; left: StaffMember[] };
 type Show = Record<string, boolean>;
 type Data = {
   forecast?: Forecast | null;
+  monthForecast?: Forecast | null;
   today?: TodayData | null;
   week?: WeekData | null;
   monthSummary?: MonthSummary | null;
@@ -27,6 +28,11 @@ type Data = {
 const yen = (n: number | null | undefined) => (n == null ? "—" : "¥" + Math.round(n).toLocaleString("ja-JP"));
 const pct = (r: number | null | undefined, d = 0) => (r == null ? "—" : (r * 100).toFixed(d) + "%");
 const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
+const monthLabel = (ms: string) => `${Number(ms.slice(0, 4))}年${Number(ms.slice(5, 7))}月`;
+function shiftMonth(ms: string, n: number): string {
+  const [y, m] = ms.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
+}
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 
 function Card({ title, icon, children, note }: { title: string; icon?: string; children: React.ReactNode; note?: string }) {
@@ -55,7 +61,7 @@ const Empty = ({ what }: { what?: string }) => <p className="text-sm text-white/
 export default function StorePageView(props: {
   storeName: string; stores: { id: string; name: string; area_id?: string | null }[];
   areas: { id: string; name: string }[]; isMas: boolean; primaryStoreId: string | null; selectedId: string;
-  isStaffView: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; today?: string; data: Data;
+  isStaffView: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; today?: string; selectedMonth?: string; data: Data;
 }) {
   const { storeName, stores, areas, isMas, primaryStoreId, selectedId, isStaffView, show, canBudget, canTarget, data } = props;
   const router = useRouter();
@@ -157,8 +163,8 @@ export default function StorePageView(props: {
         ))}
       </div>
 
-      {/* 最上部：着地見込み（今日/今週/今月で出す） */}
-      {show.forecast && fc && ["today", "week", "month"].includes(tab) && (
+      {/* 最上部：今月の着地見込み（今日/今週で出す。今月タブは選んだ月のバナーを中で出す） */}
+      {show.forecast && fc && ["today", "week"].includes(tab) && (
         <div className="mb-4 rounded-2xl bg-amber-400 p-4 text-black">
           <div className="text-sm font-semibold">今月の着地見込み（予算比）</div>
           <div className="flex items-end gap-3">
@@ -180,19 +186,22 @@ export default function StorePageView(props: {
       <div className="space-y-4">
         {tab === "today" && <TodayTab show={show} data={data} />}
         {tab === "week" && <WeekTab show={show} data={data} />}
-        {tab === "month" && <MonthTab show={show} data={data} />}
+        {tab === "month" && <MonthTab show={show} data={data} selectedId={selectedId} month={props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")} />}
         {tab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} />}
         {tab === "meeting" && <MeetingTab data={data} storeId={selectedId} canWrite={true} />}
       </div>
 
       {/* 入力への入口 */}
-      {tab === "month" && (canBudget || canTarget) && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {canBudget && show.budgetAdmin && <Link href={`/store/budget?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">予算を入力（本部）</Link>}
-          {canTarget && <Link href={`/store/target?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">目標売上を入力（店長）</Link>}
-          {show.pl && <Link href={`/store/pl?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">PLを入力/貼り付け</Link>}
-        </div>
-      )}
+      {tab === "month" && (canBudget || canTarget) && (() => {
+        const mq = props.selectedMonth ? `&m=${props.selectedMonth.slice(0, 7)}` : "";
+        return (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {canBudget && show.budgetAdmin && <Link href={`/store/budget?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">予算を入力（本部）</Link>}
+            {canTarget && <Link href={`/store/target?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">目標売上を入力（店長）</Link>}
+            {show.pl && <Link href={`/store/pl?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">PLを入力/貼り付け</Link>}
+          </div>
+        );
+      })()}
 
       {footerNote}
     </div>
@@ -286,16 +295,50 @@ function WeekTab({ show, data }: { show: Show; data: Data }) {
 }
 
 // ================= 今月 =================
-function MonthTab({ show, data }: { show: Show; data: Data }) {
+function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; selectedId: string; month: string }) {
+  const router = useRouter();
   const m = data.monthSummary, pl = data.monthPl, yl = data.yleague, pp = data.people;
+  const fc = data.monthForecast;
+  const curMonth = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7) + "-01";
+  const isCurrent = month === curMonth;
+  const go = (n: number) => router.push(`/store?s=${selectedId}&tab=month&m=${shiftMonth(month, n).slice(0, 7)}`);
+  const btn = "rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white";
   return (
     <>
+      {/* 月ナビ（過去・これからの月を見る） */}
+      <div className="flex items-center gap-2">
+        <button onClick={() => go(-1)} className={btn} aria-label="前の月">◀</button>
+        <span className="min-w-[88px] text-center font-bold text-white">{month ? monthLabel(month) : ""}</span>
+        <button onClick={() => go(1)} className={btn} aria-label="次の月">▶</button>
+        {!isCurrent && <button onClick={() => router.push(`/store?s=${selectedId}&tab=month`)} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">今月</button>}
+      </div>
+
+      {/* 選んだ月の着地見込み */}
+      {show.forecast && fc && (
+        <div className="rounded-2xl bg-amber-400 p-4 text-black">
+          <div className="text-sm font-semibold">{monthLabel(month)}の{isCurrent ? "着地見込み" : "実績"}（予算比）</div>
+          <div className="flex items-end gap-3">
+            <div className="text-4xl font-extrabold">{pct(fc.budgetRate)}</div>
+            <div className="pb-1 text-sm">
+              {yen(fc.forecast)} ／ 予算 {yen(fc.budget)}
+              {fc.target != null && <>　目標比 <b>{pct(fc.targetRate)}</b></>}
+            </div>
+          </div>
+          <div className="my-2 h-2 overflow-hidden rounded-full bg-black/15">
+            <div className="h-full rounded-full bg-black/60" style={{ width: `${Math.min(100, (fc.budgetRate ?? 0) * 100)}%` }} />
+          </div>
+          <div className="text-xs">
+            {md(fc.throughDate)}まで　実績 {yen(fc.actualToDate)}（日割り予算比 {pct(fc.dailyBudgetRate)}）
+          </div>
+        </div>
+      )}
+
       {show.budget && (
         <Card title="予算と日割り" icon="📊">
           {!m ? <Empty /> : (
             <div className="space-y-2 text-sm text-white/85">
-              <div className="flex justify-between"><span>今月の予算達成（{data.forecast ? md(data.forecast.throughDate) : ""}まで）</span><b>{pct(m.achievement)}</b></div>
-              <div className="flex justify-between"><span>着地見込み</span><b>{pct(m.forecastRate)}</b></div>
+              <div className="flex justify-between"><span>予算達成（{fc ? md(fc.throughDate) : ""}まで）</span><b>{pct(m.achievement)}</b></div>
+              <div className="flex justify-between"><span>{isCurrent ? "着地見込み" : "実績"}</span><b>{pct(m.forecastRate)}</b></div>
               <div className="flex justify-between"><span>前年比</span><b>{pct(m.lastYearRate)}</b></div>
             </div>
           )}
