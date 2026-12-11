@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { kindLabel, roleLabel, type PersonLite } from "@/lib/people";
-import type { StoreSummary } from "@/lib/people";
+import type { StoreSummary, PositionOptions } from "@/lib/people";
+import BulkPositionBar from "@/components/people/BulkPositionBar";
 import { IconSearch, IconStore, IconChart } from "@/components/icons";
 
 const PAGE = 20;
@@ -25,24 +26,34 @@ export default function PeopleTop({
   invited,
   stores,
   showAnalytics = false,
+  isMas = false,
+  areas = [],
+  options,
 }: {
   people: PersonLite[];
   ranks: { id: string; name: string }[];
   invited: string[];
   stores: StoreSummary[];
   showAnalytics?: boolean;
+  isMas?: boolean;
+  areas?: { id: string; name: string }[];
+  options: PositionOptions;
 }) {
   const invitedSet = useMemo(() => new Set(invited), [invited]);
 
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState<"all" | "employee" | "part">("all");
+  const [kind, setKind] = useState<"employee" | "part">("employee"); // 最初は社員
   const [rank, setRank] = useState<string>("all"); // 'all' | rank name | 'none'
   const [role, setRole] = useState<string>("all"); // 'all' | MAS/AREA/LEA
+  const [areaId, setAreaId] = useState<string>("all");
+  const [storeId, setStoreId] = useState<string>("all");
   const [onlyUnreg, setOnlyUnreg] = useState(false);
+  const [onlyNoPosition, setOnlyNoPosition] = useState(false);
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // しぼり込みが変わったら1ページ目に戻す（描画中に前回値と比べる＝React推奨パターン）
-  const filterSig = `${q}|${kind}|${rank}|${role}|${onlyUnreg}`;
+  const filterSig = `${q}|${kind}|${rank}|${role}|${areaId}|${storeId}|${onlyUnreg}|${onlyNoPosition}`;
   const [prevSig, setPrevSig] = useState(filterSig);
   if (filterSig !== prevSig) {
     setPrevSig(filterSig);
@@ -50,24 +61,45 @@ export default function PeopleTop({
   }
 
   const rankNames = useMemo(() => [...new Set(ranks.map((r) => r.name))], [ranks]);
+  const storesInArea = useMemo(
+    () => (areaId === "all" ? options.stores : options.stores.filter((s) => s.area_id === areaId)),
+    [options.stores, areaId],
+  );
+
+  const empCount = useMemo(() => people.filter((p) => p.kind === "employee").length, [people]);
+  const partCount = useMemo(() => people.filter((p) => p.kind === "part").length, [people]);
 
   const results = useMemo(() => {
     const k = q.trim().toLowerCase();
     return people.filter((p) => {
+      if (p.kind !== kind) return false;
       if (k && !(`${p.display_name}`.toLowerCase().includes(k) || p.employee_code.toLowerCase().includes(k))) return false;
-      if (kind !== "all" && p.kind !== kind) return false;
       if (rank === "none" && p.rank_name) return false;
       if (rank !== "all" && rank !== "none" && p.rank_name !== rank) return false;
       if (role !== "all" && !p.roles.includes(role)) return false;
+      if (storeId !== "all" && p.store_id !== storeId) return false;
+      else if (areaId !== "all" && p.area_id !== areaId) return false;
       if (onlyUnreg && regOf(p, invitedSet) === "registered") return false;
+      if (onlyNoPosition && !(p.rank_name === null && p.store_id === null)) return false;
       return true;
     });
-  }, [people, q, kind, rank, role, onlyUnreg, invitedSet]);
+  }, [people, q, kind, rank, role, areaId, storeId, onlyUnreg, onlyNoPosition, invitedSet]);
 
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE));
   const pageItems = results.slice((page - 1) * PAGE, page * PAGE);
-
   const unregCount = people.filter((p) => regOf(p, invitedSet) !== "registered").length;
+
+  // 選択（一括設定・本部のみ）
+  const toggleSel = (id: string) =>
+    setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allResultsSelected = results.length > 0 && results.every((p) => selected.has(p.id));
+  const selectAllResults = () =>
+    setSelected((cur) => {
+      const n = new Set(cur);
+      if (allResultsSelected) results.forEach((p) => n.delete(p.id));
+      else results.forEach((p) => n.add(p.id));
+      return n;
+    });
 
   // 最近見た人（localStorage）
   const [recent, setRecent] = useState<PersonLite[]>([]);
@@ -83,14 +115,37 @@ export default function PeopleTop({
 
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1 text-xs ${active ? "border-white/40 bg-white/15 text-white" : "border-white/15 bg-white/5 text-white/60 hover:text-white/85"}`;
+  const tab = (active: boolean) =>
+    `flex-1 rounded-xl border px-3 py-2.5 text-center text-sm font-bold ${active ? "border-amber-300/40 bg-amber-300/15 text-amber-100" : "border-white/12 bg-black/20 text-white/60 hover:text-white/85"}`;
+
+  // 店舗一覧をエリアごとにまとめる
+  const areaName = (id: string | null) => areas.find((a) => a.id === id)?.name ?? "エリア未設定";
+  const storesByArea = useMemo(() => {
+    const m = new Map<string, StoreSummary[]>();
+    for (const s of stores) {
+      const key = s.area_id ?? "none";
+      if (!m.has(key)) m.set(key, []);
+      m.get(key)!.push(s);
+    }
+    return [...m.entries()].sort((a, b) => areaName(a[0] === "none" ? null : a[0]).localeCompare(areaName(b[0] === "none" ? null : b[0]), "ja"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stores, areas]);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-black text-white">人材</h1>
-        <p className="mt-1 text-sm text-white/70">
-          入口は4つ：①名前でさがす ②本部が見ておきたい人 ③条件でしぼる ④店舗から
-        </p>
+        <p className="mt-1 text-sm text-white/70">社員／アルバイトで分けて見られます。名前でさがす・条件でしぼる・店舗から、もできます。</p>
+      </div>
+
+      {/* 社員／アルバイトのタブ */}
+      <div className="flex gap-2">
+        <button className={tab(kind === "employee")} onClick={() => { setKind("employee"); setRank("all"); }}>
+          社員 <span className="text-white/50">{empCount}</span>
+        </button>
+        <button className={tab(kind === "part")} onClick={() => { setKind("part"); setRank("all"); }}>
+          アルバイト <span className="text-white/50">{partCount}</span>
+        </button>
       </div>
 
       {/* 人材分析（本部・エリア長・people_analytics が使えるときだけ。中身は2回目） */}
@@ -121,12 +176,12 @@ export default function PeopleTop({
         </label>
       </section>
 
-      {/* ② 本部が見ておきたい人（今は「登録リンクがまだ」だけ） */}
+      {/* ② 本部が見ておきたい人 */}
       <section>
         <h2 className="mb-2 text-sm font-bold text-white/85">② 本部が見ておきたい人</h2>
         <button
           type="button"
-          onClick={() => { setOnlyUnreg(true); setKind("all"); setRank("all"); setRole("all"); }}
+          onClick={() => { setOnlyUnreg(true); setRank("all"); setRole("all"); setOnlyNoPosition(false); }}
           className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-left backdrop-blur-md hover:bg-black/35"
         >
           <span>
@@ -141,12 +196,29 @@ export default function PeopleTop({
       <section>
         <h2 className="mb-2 text-sm font-bold text-white/85">③ 条件でしぼる</h2>
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-white/40">区分</span>
-            <button className={chip(kind === "all")} onClick={() => setKind("all")}>すべて</button>
-            <button className={chip(kind === "employee")} onClick={() => setKind("employee")}>社員</button>
-            <button className={chip(kind === "part")} onClick={() => setKind("part")}>アルバイト</button>
-          </div>
+          {/* エリア → 店 */}
+          {areas.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-white/40">エリア</span>
+              <select
+                value={areaId}
+                onChange={(e) => { setAreaId(e.target.value); setStoreId("all"); }}
+                className="rounded-lg border border-white/15 bg-black/30 px-2.5 py-1 text-xs text-white outline-none"
+              >
+                <option value="all">全エリア</option>
+                {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+              <span className="text-xs text-white/40">店</span>
+              <select
+                value={storeId}
+                onChange={(e) => setStoreId(e.target.value)}
+                className="rounded-lg border border-white/15 bg-black/30 px-2.5 py-1 text-xs text-white outline-none"
+              >
+                <option value="all">すべての店</option>
+                {storesInArea.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </div>
+          )}
           {(rankNames.length > 0) && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-white/40">ランク</span>
@@ -163,10 +235,11 @@ export default function PeopleTop({
             {["LEA", "AREA", "MAS"].map((r) => (
               <button key={r} className={chip(role === r)} onClick={() => setRole(r)}>{roleLabel[r]}</button>
             ))}
+            <button className={chip(onlyNoPosition)} onClick={() => setOnlyNoPosition((v) => !v)}>立場が未設定</button>
           </div>
-          {(onlyUnreg || kind !== "all" || rank !== "all" || role !== "all" || q) && (
+          {(onlyUnreg || onlyNoPosition || rank !== "all" || role !== "all" || areaId !== "all" || storeId !== "all" || q) && (
             <button
-              onClick={() => { setQ(""); setKind("all"); setRank("all"); setRole("all"); setOnlyUnreg(false); }}
+              onClick={() => { setQ(""); setRank("all"); setRole("all"); setAreaId("all"); setStoreId("all"); setOnlyUnreg(false); setOnlyNoPosition(false); }}
               className="text-xs text-white/50 underline"
             >
               しぼり込みを消す
@@ -179,9 +252,16 @@ export default function PeopleTop({
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-bold text-white/85">
-            {onlyUnreg ? "登録リンクがまだの人" : "しぼった人"}
+            {onlyUnreg ? "登録リンクがまだの人" : `${kindLabel[kind]}の一覧`}
           </h2>
-          <span className="text-xs text-white/50">{results.length}人</span>
+          <div className="flex items-center gap-3">
+            {isMas && results.length > 0 && (
+              <button onClick={selectAllResults} className="text-xs text-amber-200 underline">
+                {allResultsSelected ? "選択を外す" : `${results.length}人を全部選ぶ`}
+              </button>
+            )}
+            <span className="text-xs text-white/50">{results.length}人</span>
+          </div>
         </div>
 
         {results.length === 0 ? (
@@ -193,15 +273,20 @@ export default function PeopleTop({
               {pageItems.map((p) => {
                 const r = regBadge[regOf(p, invitedSet)];
                 return (
-                  <li key={p.id}>
-                    <Link href={`/people/person/${p.id}`} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-3 hover:bg-white/10">
-                      <span className="font-bold text-white">{p.display_name}</span>
-                      <span className="text-[11px] text-white/40">{p.employee_code}</span>
-                      <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] ${r.c}`}>{r.t}</span>
-                    </Link>
-                    <p className="mt-0.5 px-3 text-[11px] text-white/45">
-                      {[kindLabel[p.kind], p.store_name, p.rank_name].filter(Boolean).join(" ・ ")}
-                    </p>
+                  <li key={p.id} className="flex items-start gap-2">
+                    {isMas && (
+                      <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSel(p.id)} className="mt-3 h-4 w-4 shrink-0" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/people/person/${p.id}`} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-3 hover:bg-white/10">
+                        <span className="font-bold text-white">{p.display_name}</span>
+                        <span className="text-[11px] text-white/40">{p.employee_code}</span>
+                        <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] ${r.c}`}>{r.t}</span>
+                      </Link>
+                      <p className="mt-0.5 px-3 text-[11px] text-white/45">
+                        {[p.position, p.store_name, p.rank_name, p.isTopDreamer ? "トップドリーマー" : null].filter(Boolean).join(" ・ ") || "立場 未設定"}
+                      </p>
+                    </div>
                   </li>
                 );
               })}
@@ -212,9 +297,10 @@ export default function PeopleTop({
               <table className="w-full text-left text-sm">
                 <thead className="bg-white/5 text-xs text-white/50">
                   <tr>
+                    {isMas && <th className="w-8 px-3 py-2"></th>}
                     <th className="px-3 py-2">ニックネーム</th>
                     <th className="px-3 py-2">番号</th>
-                    <th className="px-3 py-2">区分</th>
+                    <th className="px-3 py-2">役職</th>
                     <th className="px-3 py-2">店舗</th>
                     <th className="px-3 py-2">ランク</th>
                     <th className="px-3 py-2">登録</th>
@@ -225,11 +311,15 @@ export default function PeopleTop({
                     const r = regBadge[regOf(p, invitedSet)];
                     return (
                       <tr key={p.id} className="border-t border-white/5 hover:bg-white/5">
+                        {isMas && (
+                          <td className="px-3 py-2"><input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSel(p.id)} className="h-4 w-4" /></td>
+                        )}
                         <td className="px-3 py-2">
                           <Link href={`/people/person/${p.id}`} className="font-bold text-white hover:underline">{p.display_name}</Link>
+                          {p.isTopDreamer && <span className="ml-1 text-[10px] text-amber-300">★</span>}
                         </td>
                         <td className="px-3 py-2 text-white/50">{p.employee_code}</td>
-                        <td className="px-3 py-2 text-white/70">{kindLabel[p.kind]}</td>
+                        <td className="px-3 py-2 text-white/70">{p.position ?? "—"}</td>
                         <td className="px-3 py-2 text-white/70">{p.store_name ?? "—"}</td>
                         <td className="px-3 py-2 text-white/70">{p.rank_name ?? "—"}</td>
                         <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[11px] ${r.c}`}>{r.t}</span></td>
@@ -251,23 +341,42 @@ export default function PeopleTop({
         )}
       </section>
 
-      {/* ④ 店舗から */}
+      {/* 一括設定バー（本部・選択中だけ） */}
+      {isMas && selected.size > 0 && (
+        <BulkPositionBar selectedIds={[...selected]} options={options} onClear={() => setSelected(new Set())} />
+      )}
+
+      {/* ④ 店舗から（エリアごとにまとめる） */}
       <section>
         <h2 className="mb-2 text-sm font-bold text-white/85">④ 店舗から</h2>
         {stores.length === 0 ? (
           <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">見える店舗がありません。</p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {stores.map((s) => (
-              <Link key={s.id} href={`/people/stores/${s.id}`} className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md hover:bg-black/35">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold text-white"><IconStore className="h-4 w-4" />{s.name}</span>
-                  <span className="text-white/40">›</span>
+          <div className="space-y-4">
+            {storesByArea.map(([aid, list]) => {
+              const emp = list.reduce((s, x) => s + x.employees, 0);
+              const prt = list.reduce((s, x) => s + x.parts, 0);
+              return (
+                <div key={aid}>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <h3 className="text-xs font-bold text-white/70">{areaName(aid === "none" ? null : aid)}</h3>
+                    <span className="text-[11px] text-white/45">社員 {emp} ・ アルバイト {prt}</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {list.map((s) => (
+                      <Link key={s.id} href={`/people/stores/${s.id}`} className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md hover:bg-black/35">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 font-bold text-white"><IconStore className="h-4 w-4" />{s.name}</span>
+                          <span className="text-white/40">›</span>
+                        </div>
+                        <p className="mt-1 text-xs text-white/60">社員 {s.employees} ・ アルバイト {s.parts}</p>
+                        <p className="text-xs text-white/45">登録 {s.registered} / {s.total}</p>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-                <p className="mt-1 text-xs text-white/60">社員 {s.employees} ・ アルバイト {s.parts}</p>
-                <p className="text-xs text-white/45">登録 {s.registered} / {s.total}</p>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -291,7 +400,7 @@ export default function PeopleTop({
       )}
 
       <p className="text-xs text-white/40">
-        本部は全員、エリア長は担当エリアの人だけが出ます。店長は自店の人だけです（名前の検索も自店の中だけ）。主役はニックネームです。
+        本部は全員、スーパーバイザーは担当エリアの人だけが出ます。店長は自店の人だけです（名前の検索も自店の中だけ）。主役はニックネームです。
       </p>
     </div>
   );
