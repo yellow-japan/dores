@@ -20,6 +20,35 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// スマホの通知（Web Push）。届いたら見出し＋本文を出す。押したら該当画面を開く。
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  const title = data.title || "DO'reS";
+  const options = {
+    body: data.body || "",
+    icon: "/pwa/icon-192.png",
+    badge: "/pwa/badge.png",
+    tag: data.tag || undefined,     // 同じ tag は上書き（通知欄を汚さない）
+    data: { url: data.url || "/" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const c of all) {
+        if ("focus" in c) { c.navigate(url); return c.focus(); }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+    })(),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
