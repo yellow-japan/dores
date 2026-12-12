@@ -25,6 +25,11 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* iPhone：入力欄の文字が16px未満だとフォーカスで画面が拡大される。スマホ幅では16px以上に固定して拡大を防ぐ */
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
 /* DO'reS運営ログイン：ロゴのあと、キャッチコピーがふわっと浮かび上がる */
 @keyframes doresFadeUp {
   from { opacity: 0; transform: translateY(10px); }

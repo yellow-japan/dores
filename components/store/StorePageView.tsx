@@ -70,11 +70,16 @@ export default function StorePageView(props: {
   const selectedStore = stores.find((s) => s.id === selectedId);
   const [areaFilter, setAreaFilter] = useState<string>(selectedStore?.area_id ?? "all");
 
+  // 部品が1つも出ないタブは出さない
   const TABS = [
-    { k: "today", label: "今日" }, { k: "week", label: "今週" }, { k: "month", label: "今月" },
+    { k: "today", label: "今日", on: show.salesDaily || show.todayTasks || show.dailyReport },
+    { k: "week", label: "今週", on: show.salesWeek || show.weekKpi },
+    { k: "month", label: "今月", on: show.pl || show.yleague || show.budget || show.target || show.salesCalendar },
     { k: "people", label: "人材", on: show.staffList || show.peoplePower },
     { k: "meeting", label: "ミーティング", on: show.meeting },
   ].filter((t) => t.on !== false);
+  // いま選んでいるタブが無くなっていたら、先頭の出せるタブにする
+  const curTab = TABS.some((t) => t.k === tab) ? tab : (TABS[0]?.k ?? "today");
 
   const selClass = "rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-white";
   const isPrimary = selectedId === primaryStoreId;
@@ -158,14 +163,14 @@ export default function StorePageView(props: {
           <button
             key={t.k} onClick={() => setTab(t.k)}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
-              tab === t.k ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"
+              curTab === t.k ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"
             }`}
           >{t.label}</button>
         ))}
       </div>
 
       {/* 最上部：今月の着地見込み（今日/今週で出す。今月タブは選んだ月のバナーを中で出す） */}
-      {show.forecast && fc && ["today", "week"].includes(tab) && (
+      {show.forecast && fc && ["today", "week"].includes(curTab) && (
         <div className="mb-4 rounded-2xl bg-amber-400 p-4 text-black">
           <div className="text-sm font-semibold">今月の着地見込み（予算比）</div>
           <div className="flex items-end gap-3">
@@ -185,15 +190,15 @@ export default function StorePageView(props: {
       )}
 
       <div className="space-y-4">
-        {tab === "today" && <TodayTab show={show} data={data} />}
-        {tab === "week" && <WeekTab show={show} data={data} />}
-        {tab === "month" && <MonthTab show={show} data={data} selectedId={selectedId} month={props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")} />}
-        {tab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} canRetire={props.canRetire === true} today={props.today ?? ""} />}
-        {tab === "meeting" && <MeetingTab data={data} storeId={selectedId} canWrite={true} />}
+        {curTab === "today" && <TodayTab show={show} data={data} />}
+        {curTab === "week" && <WeekTab show={show} data={data} />}
+        {curTab === "month" && <MonthTab show={show} data={data} selectedId={selectedId} month={props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")} />}
+        {curTab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} canRetire={props.canRetire === true} today={props.today ?? ""} />}
+        {curTab === "meeting" && <MeetingTab data={data} storeId={selectedId} canWrite={true} />}
       </div>
 
       {/* 入力への入口 */}
-      {tab === "month" && (canBudget || canTarget) && (() => {
+      {curTab === "month" && (canBudget || canTarget) && (() => {
         const mq = props.selectedMonth ? `&m=${props.selectedMonth.slice(0, 7)}` : "";
         return (
           <div className="mt-4 flex flex-wrap gap-2">
