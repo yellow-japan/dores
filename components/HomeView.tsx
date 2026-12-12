@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconBell, IconCalendar, IconStore, IconClock, IconTask, IconReport, IconTarget } from "@/components/icons";
+import { IconBell, IconCalendar, IconStore, IconClock, IconTask, IconReport, IconTarget, IconUser, IconChart } from "@/components/icons";
 import DailyReportForm from "@/components/daily/DailyReportForm";
 import type { DailyItem, DailyReport } from "@/lib/daily-report";
 
@@ -20,6 +20,8 @@ type Props = {
   show: {
     notices: boolean; calendar: boolean; myStore: boolean; shift: boolean;
     task: boolean; dailyReport: boolean; myPeoplePower: boolean;
+    // 追加の機能リンク（任意）
+    apps?: boolean; store?: boolean; people?: boolean; recruiting?: boolean; peopleAnalytics?: boolean;
   };
   layout?: HomeWidget[]; // 立場ごとの並び（運営が設定・無ければ既定）
   daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null } | null;
@@ -60,7 +62,7 @@ const DEFAULT_LAYOUT: HomeWidget[] = [
 
 export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda }: Props) {
   // 立場の並び順で、使える＆ONの部品だけを集める。tile＝小窓 / block＝横いっぱい。
-  const TILE = new Set(["calendar", "myStore", "shift", "task"]);
+  const TILE = new Set(["calendar", "myStore", "shift", "task", "apps", "store", "people", "recruiting", "peopleAnalytics"]);
   const visible = (layout && layout.length > 0 ? layout : DEFAULT_LAYOUT)
     .filter((w) => w.enabled && show[w.widget_key as keyof typeof show]);
 
@@ -80,6 +82,11 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
           </Link>
         ) : <Tile href="/calendar" Icon={IconCalendar} title="カレンダー" big="—" sub="" />;
       case "myStore": return <Tile Icon={IconStore} title="担当店舗" big="—" sub="準備中" />;
+      case "apps": return <Tile href="/apps" Icon={IconTask} title="機能一覧" big="開く" sub="使える機能" />;
+      case "store": return <Tile href="/store" Icon={IconStore} title="店舗ページ" big="開く" sub="" />;
+      case "people": return <Tile href="/people" Icon={IconUser} title="人材" big="開く" sub="" />;
+      case "recruiting": return <Tile href="/recruiting" Icon={IconUser} title="採用" big="開く" sub="" />;
+      case "peopleAnalytics": return <Tile href="/people/analytics" Icon={IconChart} title="人材分析" big="開く" sub="" />;
       case "shift": return <Tile Icon={IconClock} title="シフト" big="—" sub="準備中" />;
       case "task":
         return tasks ? (
