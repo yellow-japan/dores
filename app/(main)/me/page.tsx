@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getMe } from "@/lib/data";
+import { getMe, getIsMas } from "@/lib/data";
 import { kindLabel, kindOfCode } from "@/lib/people";
 import { IconUser } from "@/components/icons";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
@@ -14,19 +14,25 @@ export default async function MePage() {
 
   let code = "";
   let storeName: string | null = null;
+  let nickname: string | null = null;
   if (me) {
     const { data: p } = await supabase
       .from("people")
-      .select("employee_code, assignments(store_id, end_on, assignment_type, stores(name))")
+      .select("employee_code, nickname, assignments(store_id, end_on, assignment_type, stores(name))")
       .eq("id", me.id)
       .maybeSingle();
     code = p?.employee_code ?? "";
+    nickname = (p?.nickname as string | null) ?? null;
     const a = ((p?.assignments ?? []) as unknown as {
       store_id: string | null; end_on: string | null; assignment_type: string; stores: { name: string } | null;
     }[]).filter((x) => x.end_on === null && x.store_id)[0];
     storeName = a?.stores?.name ?? null;
   }
   const kind = code ? kindLabel[kindOfCode(code)] : "";
+  // 表示名：あだ名があればそれ、無ければ今まで通りの名前
+  const shownName = nickname?.trim() || me?.display_name || "ゲスト";
+  // 本部(MAS)は店舗所属がなく人材力の対象外なので「わたしの成長」は出さない（代表の作り込みは後で）
+  const isMas = await getIsMas(supabase);
 
   const states = await featureStates(supabase);
   const calendarOn = widgetAvailable(states, "calendar");
@@ -49,7 +55,7 @@ export default async function MePage() {
             <IconUser className="h-7 w-7" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-lg font-black text-white">{me?.display_name ?? "ゲスト"}さん</p>
+            <p className="truncate text-lg font-black text-white">{shownName}さん</p>
             <p className="mt-0.5 text-sm text-white/70">
               {[kind, code, storeName].filter(Boolean).join(" ・ ")}
             </p>
@@ -57,12 +63,14 @@ export default async function MePage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
-        <h2 className="text-base font-bold text-white">わたしの成長</h2>
-        <p className="mt-1 text-sm text-white/60">
-          ランクやクエストの達成、能力のバランスがここに出ます。くわしいページは準備中です。
-        </p>
-      </section>
+      {!isMas && (
+        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+          <h2 className="text-base font-bold text-white">わたしの成長</h2>
+          <p className="mt-1 text-sm text-white/60">
+            ランクやクエストの達成、能力のバランスがここに出ます。くわしいページは準備中です。
+          </p>
+        </section>
+      )}
 
       {notifOn && me && (
         <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">

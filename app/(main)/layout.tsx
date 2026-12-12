@@ -1,8 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import OpsBanner from "@/components/platform/OpsBanner";
-import { getMe, getBranding, getStoreName, getIsMas } from "@/lib/data";
-import { getIsPlatformAdmin } from "@/lib/platform";
+import { getMe, getBranding, getStoreName } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import { canUseTasks } from "@/lib/tasks";
 
@@ -12,12 +11,10 @@ const PLATFORM_URL =
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   // 未ログインは middleware が /login に送るので、ここでは本人情報と設定を並行取得する
   const supabase = await createClient();
-  const [me, branding, states, isMas, isPlatform] = await Promise.all([
+  const [me, branding, states] = await Promise.all([
     getMe(supabase),
     getBranding(supabase),
     featureStates(supabase),
-    getIsMas(supabase),
-    getIsPlatformAdmin(supabase),
   ]);
   const storeName = me ? await getStoreName(supabase, me.id) : null;
   const showReport = widgetAvailable(states, "dailyReport");
@@ -25,8 +22,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const showTasks = widgetAvailable(states, "task") && (me ? await canUseTasks(supabase) : false);
   // カレンダーのドックは、会社で使えるとき
   const showCalendar = widgetAvailable(states, "calendar");
-  // 本人ページ(PRIVATE)は、本部(MAS)・運営には出さない。一般スタッフにだけ出す（代表決定 2026-12-02）
-  const showPrivate = !(isMas || isPlatform);
+  // 本人ページ(PRIVATE)は全員に出す（本部・運営も通知を受け取る側なので。代表決定 2026-12-12）
+  const showPrivate = true;
 
   // DO'reS運営として「所属以外の会社に入っている」間だけ、上に帯を出す（追加2）
   let ops: { companyName: string; sessionId: string } | null = null;
