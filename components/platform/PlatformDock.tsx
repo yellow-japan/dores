@@ -46,7 +46,7 @@ export default function PlatformDock({ active }: { active: string }) {
       {/* 「その他」シート（スマホ）：下から出る */}
       {sheet && (
         <div className="fixed inset-0 z-30 sm:hidden" role="dialog" aria-modal="true" onClick={() => setSheet(false)}>
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-black/60" />
           <div
             className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-white/10 bg-neutral-950 px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
@@ -75,7 +75,7 @@ export default function PlatformDock({ active }: { active: string }) {
       )}
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-[max(14px,env(safe-area-inset-bottom))] pt-2">
-        <div className="flex max-w-full items-end gap-1 rounded-2xl border border-white/10 bg-white/[0.04] px-2 py-1.5 backdrop-blur-xl sm:gap-2 sm:px-3">
+        <div className="flex max-w-full items-end gap-1 rounded-2xl border border-white/10 bg-black/70 px-2 py-1.5 sm:gap-2 sm:px-3">
           {/* 主要（いつも出す） */}
           {primary.map((item) => (
             <DockButton key={item.key} item={item} on={item.key === active} onClick={() => go(item.href)} />
