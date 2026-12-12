@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { savePushSubscription, deletePushSubscription, setNotificationPref } from "@/app/(main)/me/actions";
+import { savePushSubscription, deletePushSubscription, setNotificationPref, sendTestPush } from "@/app/(main)/me/actions";
 
 const TYPE_LABEL: Record<string, string> = {
   daily_missing: "日報の書き忘れ", task_due: "タスクの期限", overdue_summary: "期限切れのまとめ",
@@ -68,6 +68,13 @@ export default function NotificationSettings({ vapidPublicKey, prefs }: {
     await setNotificationPref(type, enabled);
   }
 
+  async function testPush() {
+    setBusy(true); setMsg("");
+    const res = await sendTestPush();
+    setMsg(res.ok ? "テスト通知を送りました。スマホをご確認ください。" : res.error);
+    setBusy(false);
+  }
+
   if (!vapidPublicKey) {
     return <p className="text-sm text-white/55">通知はまもなく使えます（準備中）。</p>;
   }
@@ -78,8 +85,11 @@ export default function NotificationSettings({ vapidPublicKey, prefs }: {
   return (
     <div className="space-y-3">
       {subscribed ? (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-emerald-400/20 px-2.5 py-1 text-xs font-bold text-emerald-200">通知オン</span>
+          <button onClick={testPush} disabled={busy} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-white hover:bg-white/15 disabled:opacity-50">
+            テスト通知を送る
+          </button>
           <button onClick={unsubscribe} disabled={busy} className="text-xs text-white/60 underline">通知を止める</button>
         </div>
       ) : (
