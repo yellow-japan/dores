@@ -22,6 +22,7 @@ export default function PlatformShell({ userName, dateStr, active, children }: P
         <nav className="hidden items-center gap-4 sm:flex">
           <Link href="/platform/companies" className="text-white/60 hover:text-white">会社</Link>
           <Link href="/platform/deploy" className="text-white/60 hover:text-white">開発と反映</Link>
+          <Link href="/platform/access" className="text-white/60 hover:text-white">見られる人</Link>
           <Link href="/platform/records" className="text-white/60 hover:text-white">記録</Link>
         </nav>
         <div className="ml-auto flex items-center gap-3">
