@@ -1,4 +1,4 @@
-import { IconHome, IconBuildings, IconRocket, IconHistory, IconGear, IconTarget, IconStore } from "@/components/icons";
+import { IconHome, IconBuildings, IconRocket, IconHistory, IconGear, IconTarget, IconStore, IconBell } from "@/components/icons";
 
 export type PNav = {
   key: string;
@@ -14,6 +14,7 @@ export const PLATFORM_NAV: PNav[] = [
   { key: "deploy", label: "開発と反映", href: "/platform/deploy", Icon: IconRocket },
   { key: "access", label: "見られる人", href: "/platform/access", Icon: IconTarget },
   { key: "homewidgets", label: "ホーム並び", href: "/platform/home", Icon: IconStore },
+  { key: "notifications", label: "通知", href: "/platform/notifications", Icon: IconBell },
   { key: "records", label: "記録", href: "/platform/records", Icon: IconHistory },
   { key: "settings", label: "設定", href: "/platform/settings", Icon: IconGear },
 ];
