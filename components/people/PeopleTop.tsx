@@ -5,6 +5,8 @@ import Link from "next/link";
 import { kindLabel, roleLabel, type PersonLite } from "@/lib/people";
 import type { StoreSummary, PositionOptions } from "@/lib/people";
 import BulkPositionBar from "@/components/people/BulkPositionBar";
+import AddPersonForm from "@/components/people/AddPersonForm";
+import BulkAddPanel from "@/components/people/BulkAddPanel";
 import { IconSearch, IconStore, IconChart } from "@/components/icons";
 
 const PAGE = 20;
@@ -51,6 +53,7 @@ export default function PeopleTop({
   const [onlyNoPosition, setOnlyNoPosition] = useState(false);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [addMode, setAddMode] = useState<"none" | "one" | "bulk">("none");
 
   // しぼり込みが変わったら1ページ目に戻す（描画中に前回値と比べる＝React推奨パターン）
   const filterSig = `${q}|${kind}|${rank}|${role}|${areaId}|${storeId}|${onlyUnreg}|${onlyNoPosition}`;
@@ -147,6 +150,22 @@ export default function PeopleTop({
           アルバイト <span className="text-white/50">{partCount}</span>
         </button>
       </div>
+
+      {/* 人を追加（本部だけ） */}
+      {isMas && (
+        <section className="rounded-2xl border border-white/12 bg-black/25 p-3 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-bold text-white">人を追加</span>
+            <span className="text-[11px] text-white/45">（基本は「採用」から。これは採用を通らない人・つなぎ用）</span>
+            <div className="ml-auto flex gap-2">
+              <button onClick={() => setAddMode(addMode === "one" ? "none" : "one")} className={`rounded-lg px-3 py-1.5 text-xs font-black ${addMode === "one" ? "bg-white/20 text-white" : "bg-amber-400 text-black hover:bg-amber-300"}`}>＋ 1人追加</button>
+              <button onClick={() => setAddMode(addMode === "bulk" ? "none" : "bulk")} className={`rounded-lg border border-white/20 px-3 py-1.5 text-xs font-bold ${addMode === "bulk" ? "bg-white/20 text-white" : "bg-white/10 text-white"}`}>まとめて追加</button>
+            </div>
+          </div>
+          {addMode === "one" && <div className="mt-3 border-t border-white/10 pt-3"><AddPersonForm options={options} onClose={() => setAddMode("none")} /></div>}
+          {addMode === "bulk" && <div className="mt-3 border-t border-white/10 pt-3"><BulkAddPanel options={options} onClose={() => setAddMode("none")} /></div>}
+        </section>
+      )}
 
       {/* 人材分析（本部・エリア長・people_analytics が使えるときだけ。中身は2回目） */}
       {showAnalytics && (
