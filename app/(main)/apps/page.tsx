@@ -84,6 +84,15 @@ export default async function AppsPage() {
       state: "available",
       href: "/sales/import",
     });
+    // 通知の設定（本部の道具）。会社で要らない通知をオフにできる。
+    items.push({
+      key: "notif_admin",
+      name: "通知の設定",
+      description: "会社で要らない通知をオフにする（既定は全部オン）",
+      category: "__other",
+      state: "available",
+      href: "/notifications",
+    });
   }
 
   const cats = [...categories, { code: "__other", label: "その他", sort_order: 999 }];
