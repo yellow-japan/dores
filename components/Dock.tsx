@@ -23,7 +23,7 @@ export default function Dock({ showReport = false, showTasks = false, showCalend
 
   return (
     <nav className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
-      <div className="flex items-end gap-1 rounded-2xl border border-white/15 bg-black/35 px-2 py-1.5 backdrop-blur-xl sm:gap-2 sm:px-3">
+      <div className="flex items-end gap-1 rounded-2xl border border-white/15 bg-black/70 px-2 py-1.5 sm:gap-2 sm:px-3">
         {items.map((item) => {
           const active = isActive(item.href);
           return (
