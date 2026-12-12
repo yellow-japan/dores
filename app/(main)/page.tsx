@@ -6,6 +6,7 @@ import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
 import { canUseTasks, getMyTasks } from "@/lib/tasks";
 import { getHomeAgenda } from "@/lib/calendar";
+import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -76,7 +77,13 @@ export default async function HomePage() {
       pickableStores(supabase),
       getMyStoreId(supabase, me.id),
     ]);
-    daily = { date, items, report, canWrite: !off, stores, defaultStoreId: myStore };
+    let numbers: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null = null;
+    if (items.some((i) => i.item_key === "numbers_review") && myStore) {
+      const ms = monthStart(date);
+      const [fc, pl] = await Promise.all([loadForecast(supabase, myStore, ms), loadPlQuick(supabase, myStore, ms)]);
+      numbers = { sales: fc.actualToDate, budgetRate: fc.dailyBudgetRate, laborRate: pl?.laborRate ?? null };
+    }
+    daily = { date, items, report, canWrite: !off, stores, defaultStoreId: myStore, numbers };
   }
 
   // 「タスク」小窓：使える＆社員のときだけ、抱えている数と期限切れを出す

@@ -99,15 +99,10 @@ export async function getDailySettings(supabase: SupabaseClient): Promise<DailyS
   return (data as DailySettings) ?? null;
 }
 
-// 自分に出す項目（使う=active・自分のランク以上）。v1は全員共通のみ（min_rank_sort=null）。
+// 自分に出す項目（使う=active・自分のランク以上、または段の役職＝店長以上）。
 export async function getDailyItems(supabase: SupabaseClient): Promise<DailyItem[]> {
-  const { data } = await supabase
-    .from("daily_report_items")
-    .select("id, item_key, label, input_type, required, required_if_low, sort_order, min_rank_sort")
-    .eq("active", true)
-    .order("sort_order");
-  return ((data ?? []) as (DailyItem & { min_rank_sort: number | null })[])
-    .filter((i) => i.min_rank_sort == null);
+  const { data } = await supabase.rpc("daily_items_for_me");
+  return (data ?? []) as DailyItem[];
 }
 
 export async function isDailyWriter(supabase: SupabaseClient, meId: string): Promise<boolean> {

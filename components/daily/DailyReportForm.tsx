@@ -14,14 +14,16 @@ type Props = {
   compact?: boolean;      // ホームの「今日の日報」用（簡易）
   stores: { id: string; name: string }[]; // 働いた店舗の選択肢
   defaultStoreId?: string | null;          // 初期値（所属店）
+  numbers?: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null; // マスター・店長：自動表示（手入力しない）
 };
 
 const DRAFT_PREFIX = "dores_dr_draft_";
 
-export default function DailyReportForm({ date, items, report, canWrite, editableReason, compact, stores, defaultStoreId }: Props) {
+export default function DailyReportForm({ date, items, report, canWrite, editableReason, compact, stores, defaultStoreId, numbers }: Props) {
   const sb = useMemo(() => createClient(), []);
   const improveItem = items.find((i) => i.item_key === "improve");
-  const shownItems = compact ? items.filter((i) => i.item_key === "work" || i.item_key === "good") : items;
+  const [expanded, setExpanded] = useState(false);
+  const shownItems = compact && !expanded ? items.filter((i) => i.item_key === "work" || i.item_key === "good") : items;
 
   const [quality, setQuality] = useState<number | null>(report?.quality ?? null);
   const [storeId, setStoreId] = useState<string>((report?.store_id ?? defaultStoreId ?? stores[0]?.id ?? "") as string);
@@ -174,6 +176,18 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
         </label>
       )}
 
+      {/* マスター・店長：その店の数字（自動表示・手入力しない） */}
+      {numbers && (
+        <div className="rounded-xl border border-white/12 bg-black/25 p-3">
+          <p className="mb-1 text-xs text-white/55">この店の数字（昨日まで・自動）</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/90">
+            <span>売上 <b>{numbers.sales != null ? "¥" + Math.round(numbers.sales).toLocaleString() : "—"}</b></span>
+            <span>予算比 <b>{numbers.budgetRate != null ? Math.round(numbers.budgetRate * 100) + "%" : "—"}</b></span>
+            <span>人件費率 <b>{numbers.laborRate != null ? Math.round(numbers.laborRate * 100) + "%" : "—"}</b></span>
+          </div>
+        </div>
+      )}
+
       {/* 項目 */}
       {shownItems.map((it) => {
         const needHere = it.required_if_low && lowNeedsImprove;
@@ -203,9 +217,12 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
           className="min-h-[48px] flex-1 rounded-xl bg-amber-400 text-base font-black text-black transition hover:bg-amber-300 disabled:opacity-50">
           提出する
         </button>
-        {compact && <Link href="/report" className="rounded-xl border border-white/15 px-3 py-3 text-xs text-white/70">くわしく</Link>}
+        {compact && !expanded && items.length > shownItems.length && (
+          <button type="button" onClick={() => setExpanded(true)} className="rounded-xl border border-white/15 px-3 py-3 text-xs text-white/80">くわしく</button>
+        )}
+        {compact && <Link href="/report" className="rounded-xl border border-white/15 px-3 py-3 text-xs text-white/60">画面で</Link>}
       </div>
-      {compact && <p className="text-[11px] text-white/40">下書きは自動で保存されます。項目はランクごとに変わります（日報 v1）。</p>}
+      {compact && <p className="text-[11px] text-white/40">下書きは自動で保存されます。「くわしく」で全部の項目を書けます。</p>}
     </div>
   );
 }

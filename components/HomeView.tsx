@@ -24,7 +24,7 @@ type Props = {
     apps?: boolean; store?: boolean; people?: boolean; recruiting?: boolean; peopleAnalytics?: boolean;
   };
   layout?: HomeWidget[]; // 立場ごとの並び（運営が設定・無ければ既定）
-  daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null } | null;
+  daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null; numbers?: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null } | null;
   tasks?: { open: number; overdue: number } | null;
   agenda?: {
     today: { title: string; time: string; color: string; status: string }[];
@@ -120,7 +120,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         return daily ? (
           <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
             <div className="mb-2 flex items-center gap-2"><IconReport className="h-5 w-5 text-white/80" /><h2 className="text-base font-bold text-white">今日の日報</h2><span className="ml-auto text-[11px] text-white/45">締切 25時</span></div>
-            <DailyReportForm compact date={daily.date} items={daily.items} report={daily.report} canWrite={daily.canWrite} stores={daily.stores} defaultStoreId={daily.defaultStoreId} />
+            <DailyReportForm compact date={daily.date} items={daily.items} report={daily.report} canWrite={daily.canWrite} stores={daily.stores} defaultStoreId={daily.defaultStoreId} numbers={daily.numbers} />
           </section>
         ) : null;
       case "myPeoplePower":

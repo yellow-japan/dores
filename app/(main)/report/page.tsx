@@ -6,6 +6,7 @@ import {
   getDailySettings, getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, addDays, canReadReports, pickableStores, getMyStoreId,
 } from "@/lib/daily-report";
 import DailyReportForm from "@/components/daily/DailyReportForm";
+import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
 import DayOffButton from "@/components/daily/DayOffButton";
 
 function fmt(date: string): string {
@@ -73,6 +74,14 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     getMyStoreId(supabase, me.id),
   ]);
 
+  // マスター・店長の段：主所属の店の数字を自動表示（手入力しない）
+  let numbers: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null = null;
+  if (items.some((i) => i.item_key === "numbers_review") && myStore) {
+    const ms = monthStart(jstToday());
+    const [fc, pl] = await Promise.all([loadForecast(supabase, myStore, ms), loadPlQuick(supabase, myStore, ms)]);
+    numbers = { sales: fc.actualToDate, budgetRate: fc.dailyBudgetRate, laborRate: pl?.laborRate ?? null };
+  }
+
   const canPrev = date > floor;
   const canNext = date < today;
   const canWrite = !off; // 窓内はページで保証済み。休みの日は書けない。
@@ -116,7 +125,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
       {/* 書くフォーム */}
       <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
-        <DailyReportForm date={date} items={items} report={report} canWrite={canWrite} editableReason={reason} stores={stores} defaultStoreId={myStore} />
+        <DailyReportForm date={date} items={items} report={report} canWrite={canWrite} editableReason={reason} stores={stores} defaultStoreId={myStore} numbers={numbers} />
       </section>
     </div>
   );
