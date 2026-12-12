@@ -4,6 +4,7 @@ import { getMe, getIsMas } from "@/lib/data";
 import { featureStates, stateOf } from "@/lib/widgets";
 import NotificationSettings from "@/components/NotificationSettings";
 import NotifHqSettings from "@/components/NotifHqSettings";
+import NotifBroadcastTest from "@/components/NotifBroadcastTest";
 
 // 「通知の設定」：1か所に集約。
 //   本人＝このスマホで受け取る（許可）＋テスト送信（社員のみ・種類ごとの切替は無し）。
@@ -35,9 +36,17 @@ export default async function NotificationsPage() {
   const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
   let companySettings: { type: string; enabled: boolean }[] = [];
+  let stores: { id: string; name: string }[] = [];
+  let people: { id: string; name: string }[] = [];
   if (isMas) {
-    const { data } = await supabase.rpc("my_company_notification_settings");
-    companySettings = (data ?? []) as { type: string; enabled: boolean }[];
+    const [cs, st, pp] = await Promise.all([
+      supabase.rpc("my_company_notification_settings"),
+      supabase.from("stores").select("id, name").order("name"),
+      supabase.rpc("notification_test_recipients", { p_kind: "all", p_store: null, p_person_ids: null }),
+    ]);
+    companySettings = (cs.data ?? []) as { type: string; enabled: boolean }[];
+    stores = (st.data ?? []) as { id: string; name: string }[];
+    people = ((pp.data ?? []) as { person_id: string; display_name: string }[]).map((r) => ({ id: r.person_id, name: r.display_name }));
   }
 
   return (
@@ -64,6 +73,14 @@ export default async function NotificationsPage() {
           </p>
           <NotifHqSettings settings={companySettings} />
           <p className="mt-2 text-[11px] text-white/40">送る時刻などの細かい設定は運営が行います。</p>
+        </section>
+      )}
+
+      {/* テスト通知を送る（本部だけ） */}
+      {isMas && (
+        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+          <h2 className="mb-2 text-base font-bold text-white">テスト通知を送る</h2>
+          <NotifBroadcastTest stores={stores} people={people} />
         </section>
       )}
     </div>
