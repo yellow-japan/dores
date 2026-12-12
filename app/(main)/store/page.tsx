@@ -41,9 +41,10 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const isStaffView = canSee === true;
 
   // 入力できるか
-  const [{ data: canBudget }, { data: canTarget }] = await Promise.all([
+  const [{ data: canBudget }, { data: canTarget }, { data: canRetire }] = await Promise.all([
     supabase.rpc("can_edit_budget", { p_store_id: storeId }),
     supabase.rpc("can_edit_target", { p_store_id: storeId }),
+    supabase.rpc("can_manage_store_staff", { p_store_id: storeId }), // アルバイトを退職にできる立場（店長以上）
   ]);
 
   // 部品の出し分け
@@ -119,6 +120,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       show={show}
       canBudget={canBudget === true}
       canTarget={canTarget === true}
+      canRetire={canRetire === true}
       today={jstDate()}
       selectedMonth={selMs}
       data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings }}

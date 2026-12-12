@@ -122,6 +122,9 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       registered={!!person.auth_user_id}
       hasActiveInvite={(invRes.data?.length ?? 0) > 0}
       employmentLabel={empLabel[person.employment_status] ?? person.employment_status}
+      isMas={isMas}
+      employmentStatus={person.employment_status}
+      pendingResignation={(await supabase.rpc("pending_resignation", { p_person: personId })).data ?? null}
       show={show}
       history={history}
       dailyCard={show.dailyReport ? await getPersonDailySummary(supabase, personId) : null}

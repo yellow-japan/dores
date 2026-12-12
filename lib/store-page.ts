@@ -327,6 +327,7 @@ export async function loadYLeagueCard(supabase: SupabaseClient, storeId: string,
 // ---- 人材サマリ（今月タブ・人材タブ共通の数字）----
 export type StaffMember = {
   person_id: string; name: string; rank: string | null; joined_on: string | null; position: string | null; isNew: boolean;
+  pending?: string | null; // 退職予定日（未反映の退職があるとき）
 };
 export type PeopleSummary = {
   partCount: number; employeeCount: number; rankComposition: { rank: string; count: number }[];
@@ -370,10 +371,18 @@ export async function loadStaffList(supabase: SupabaseClient, storeId: string): 
     return { person_id: r.person_id, name: people.get(r.person_id)?.display_name ?? "—", rank: latestRank.get(r.person_id) ?? null, joined_on: joined, position: r.position, isNew };
   };
   const partRows = asgRows.filter((r) => (ehByPerson.get(r.person_id) ?? []).some((e) => e.kind === "part_time"));
-  return {
-    active: partRows.filter((r) => r.end_on == null).map(mk),
-    left: partRows.filter((r) => r.end_on != null).map(mk),
-  };
+  const active = partRows.filter((r) => r.end_on == null).map(mk);
+  // 退職予定（未反映の退職）を在籍中アルバイトに付ける
+  if (active.length) {
+    const { data: pend } = await supabase
+      .from("resignations")
+      .select("person_id, left_on")
+      .is("applied_at", null).is("cancelled_at", null)
+      .in("person_id", active.map((m) => m.person_id));
+    const pmap = new Map((((pend ?? []) as { person_id: string; left_on: string }[])).map((r) => [r.person_id, r.left_on]));
+    for (const m of active) m.pending = pmap.get(m.person_id) ?? null;
+  }
+  return { active, left: partRows.filter((r) => r.end_on != null).map(mk) };
 }
 
 export async function loadPeopleSummary(supabase: SupabaseClient, storeId: string): Promise<PeopleSummary> {

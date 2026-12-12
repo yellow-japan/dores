@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import StoreBg from "@/components/store/StoreBg";
+import RetirePartButton from "@/components/store/RetirePartButton";
 import type {
   Forecast, TodayData, WeekData, MonthSummary, PlQuick, StaffMember, PeopleSummary, MeetingRow,
 } from "@/lib/store-page";
@@ -61,7 +62,7 @@ const Empty = ({ what }: { what?: string }) => <p className="text-sm text-white/
 export default function StorePageView(props: {
   storeName: string; stores: { id: string; name: string; area_id?: string | null }[];
   areas: { id: string; name: string }[]; isMas: boolean; primaryStoreId: string | null; selectedId: string;
-  isStaffView: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; today?: string; selectedMonth?: string; data: Data;
+  isStaffView: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; canRetire?: boolean; today?: string; selectedMonth?: string; data: Data;
 }) {
   const { storeName, stores, areas, isMas, primaryStoreId, selectedId, isStaffView, show, canBudget, canTarget, data } = props;
   const router = useRouter();
@@ -187,7 +188,7 @@ export default function StorePageView(props: {
         {tab === "today" && <TodayTab show={show} data={data} />}
         {tab === "week" && <WeekTab show={show} data={data} />}
         {tab === "month" && <MonthTab show={show} data={data} selectedId={selectedId} month={props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")} />}
-        {tab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} />}
+        {tab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} canRetire={props.canRetire === true} today={props.today ?? ""} />}
         {tab === "meeting" && <MeetingTab data={data} storeId={selectedId} canWrite={true} />}
       </div>
 
@@ -420,7 +421,7 @@ function YLeagueCard({ yl }: { yl: YLeagueResult }) {
 }
 
 // ================= 人材 =================
-function PeopleTab({ show, data }: { show: Show; data: Data; storeId: string }) {
+function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data: Data; storeId: string; canRetire?: boolean; today?: string }) {
   const staff = data.staff, pp = data.people;
   const [filter, setFilter] = useState<string>("all");
   const ranks = staff ? [...new Set(staff.active.map((m) => m.rank).filter(Boolean) as string[])] : [];
@@ -437,15 +438,19 @@ function PeopleTab({ show, data }: { show: Show; data: Data; storeId: string }) 
               </div>
               <ul className="divide-y divide-white/10">
                 {list.map((m) => (
-                  <li key={m.person_id} className="flex items-center justify-between py-2.5">
-                    <div>
-                      <div className="flex items-center gap-2">
+                  <li key={m.person_id} className="flex items-center justify-between gap-2 py-2.5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-white">{m.name}</span>
                         {m.isNew && <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-black">NEW 採用</span>}
+                        {m.pending && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">退職予定 {m.pending.replaceAll("-", "/")}</span>}
                       </div>
                       <div className="text-xs text-white/55">{m.position ? m.position + "・" : ""}入店 {m.joined_on ?? "—"}</div>
                     </div>
-                    {m.rank && <span className="rounded-full border border-white/15 bg-black/25 px-2.5 py-1 text-xs text-white/80">{m.rank}</span>}
+                    <div className="flex shrink-0 items-center gap-2">
+                      {m.rank && <span className="rounded-full border border-white/15 bg-black/25 px-2.5 py-1 text-xs text-white/80">{m.rank}</span>}
+                      {canRetire && !m.pending && <RetirePartButton personId={m.person_id} name={m.name} storeId={storeId} today={today ?? ""} />}
+                    </div>
                   </li>
                 ))}
                 {list.length === 0 && <Empty what="該当する人がいません" />}

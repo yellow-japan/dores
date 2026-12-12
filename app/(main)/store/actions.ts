@@ -102,3 +102,22 @@ export async function addMeetingTask(storeId: string, meetingId: string, title: 
   });
   return { ok: !error, error: err(error), id: data as string | null };
 }
+
+// アルバイトを退職にする（店長以上）。未来日は退職予定。
+export async function resignPart(input: {
+  personId: string; storeId: string; leftOn: string; reason: string; note: string | null;
+}) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("resign_part_person", {
+    p_person: input.personId, p_store: input.storeId, p_left_on: input.leftOn,
+    p_reason: input.reason, p_note: input.note || null,
+  });
+  return { ok: !error, error: err(error) };
+}
+
+// 退職を取り消す（本部だけ）
+export async function cancelResign(personId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_resignation", { p_person: personId });
+  return { ok: !error, error: err(error) };
+}
