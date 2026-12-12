@@ -2,9 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { kindLabel, kindOfCode } from "@/lib/people";
 import { IconUser } from "@/components/icons";
-import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { getIcalActive } from "@/lib/calendar";
 import IcalPanel from "@/components/calendar/IcalPanel";
+import NotificationSettings from "@/components/NotificationSettings";
 
 // 「わたし」：本人のかんたんなページ。くわしい成長ページ（わたしの成長）は次回。
 export default async function MePage() {
@@ -31,6 +32,15 @@ export default async function MePage() {
   const calendarOn = widgetAvailable(states, "calendar");
   const icalActive = calendarOn && me ? await getIcalActive(supabase, me.id) : false;
 
+  // 通知（機能が使える会社だけ）
+  const notifOn = stateOf(states, "notifications") === "available";
+  let notifPrefs: { type: string; enabled: boolean }[] = [];
+  if (notifOn && me) {
+    const { data } = await supabase.rpc("my_notification_prefs");
+    notifPrefs = (data ?? []) as { type: string; enabled: boolean }[];
+  }
+  const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+
   return (
     <div className="space-y-5">
       <section className="rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl">
@@ -53,6 +63,13 @@ export default async function MePage() {
           ランクやクエストの達成、能力のバランスがここに出ます。くわしいページは準備中です。
         </p>
       </section>
+
+      {notifOn && me && (
+        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+          <h2 className="mb-2 text-base font-bold text-white">スマホの通知</h2>
+          <NotificationSettings vapidPublicKey={vapidKey} prefs={notifPrefs} />
+        </section>
+      )}
 
       {calendarOn && me && (
         <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
