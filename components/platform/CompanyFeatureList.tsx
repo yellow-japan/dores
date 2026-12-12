@@ -29,7 +29,7 @@ export default function CompanyFeatureList({
     <div className="space-y-5">
       {byLayer.map((g) => (
         <section key={g.layer.layer}>
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-2 flex flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
             <h2 className="text-sm font-bold text-white/85">{g.layer.label}</h2>
             <span className="text-xs text-white/40">{g.layer.description}</span>
           </div>
@@ -40,11 +40,15 @@ export default function CompanyFeatureList({
               const parentOn = (c?.state ?? "hidden") === "available";
               return (
                 <div key={f.key} className="border-b border-white/10 last:border-b-0">
-                  <div className="flex items-center gap-2 bg-white/[0.03] px-3 py-2.5">
-                    <span className="font-bold text-white">{f.name}</span>
-                    <span className={`rounded-md border px-1.5 py-0.5 text-[10px] ${stageCls[f.stage]}`}>{stageLabel[f.stage]}</span>
-                    {f.description && <span className="ml-1 hidden truncate text-xs text-white/40 sm:inline">{f.description}</span>}
-                    <div className="ml-auto">
+                  <div className="flex items-start gap-2 bg-white/[0.03] px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-bold text-white">{f.name}</span>
+                        <span className={`rounded-md border px-1.5 py-0.5 text-[10px] ${stageCls[f.stage]}`}>{stageLabel[f.stage]}</span>
+                      </div>
+                      {f.description && <p className="mt-0.5 text-xs text-white/40">{f.description}</p>}
+                    </div>
+                    <div className="shrink-0">
                       {c ? <FeatureCell tenantId={tenantId} featureKey={f.key} state={c.state} version={c.enabled_version} latest={f.current_version} />
                         : <span className="text-[11px] text-white/30">未設定</span>}
                     </div>

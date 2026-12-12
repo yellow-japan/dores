@@ -55,7 +55,7 @@ export default function HomeLayoutEditor({
               <button onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-white/60 disabled:opacity-20">▲</button>
               <button onClick={() => move(i, 1)} disabled={i === rows.length - 1} className="px-1 text-white/60 disabled:opacity-20">▼</button>
             </div>
-            <span className="flex-1 font-bold text-white">{WIDGET_LABEL[row.widget_key] ?? row.widget_key}</span>
+            <span className="min-w-0 flex-1 truncate font-bold text-white">{WIDGET_LABEL[row.widget_key] ?? row.widget_key}</span>
             <select value={row.size} onChange={(e) => setField(i, "size", e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-xs text-white">
               {SIZE_LABEL.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
