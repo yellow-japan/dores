@@ -85,6 +85,10 @@ export default async function HomePage() {
     };
   }
 
+  // ホームの並び（立場ごと・運営の設定。無ければ既定＝今の出し分け）
+  const { data: layoutJson } = await supabase.rpc("my_home_layout");
+  const layout = (Array.isArray(layoutJson) ? layoutJson : []) as { widget_key: string; size: "small" | "medium" | "large"; enabled: boolean }[];
+
   return (
     <HomeView
       userName={userName}
@@ -92,6 +96,7 @@ export default async function HomePage() {
       unreadCount={unreadCount}
       latest={latest}
       show={show}
+      layout={layout}
       daily={daily}
       tasks={tasks}
       agenda={agenda}
