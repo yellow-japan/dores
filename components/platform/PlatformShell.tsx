@@ -14,7 +14,7 @@ export default function PlatformShell({ userName, dateStr, active, children }: P
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-black text-white">
       {/* 細いメニューバー */}
-      <header className="sticky top-0 z-20 flex items-center gap-4 border-b border-white/10 bg-black/80 px-4 py-2 text-sm backdrop-blur-xl pt-[max(8px,env(safe-area-inset-top))]">
+      <header className="sticky top-0 z-20 flex items-center gap-4 border-b border-white/10 bg-black/85 px-4 py-2 text-sm pt-[max(8px,env(safe-area-inset-top))]">
         <Link href="/platform" className="font-black tracking-wide text-white">
           DO&rsquo;reS
         </Link>
