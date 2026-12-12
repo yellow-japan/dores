@@ -81,3 +81,29 @@ export async function sendBroadcastTest(target: TestTarget) {
 
   return { ok: true as const, total: recipients.length, delivered, failed, notAllowed };
 }
+
+// ---- 受け箱（通知の一覧・未確認件数・確認済みにする）----
+export async function getUnreadCount() {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_unread_count");
+  return Number(data ?? 0);
+}
+
+export async function getInbox() {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_inbox", { p_limit: 30 });
+  return (data ?? []) as { type: string; ref: string; title: string; body: string; url: string; sent_at: string; read_at: string | null }[];
+}
+
+export async function markNotificationRead(type: string, ref: string) {
+  const supabase = await createClient();
+  await supabase.rpc("mark_notification_read", { p_type: type, p_ref: ref });
+  const { data } = await supabase.rpc("my_unread_count");
+  return Number(data ?? 0);
+}
+
+export async function markAllNotificationsRead() {
+  const supabase = await createClient();
+  await supabase.rpc("mark_all_notifications_read");
+  return 0;
+}

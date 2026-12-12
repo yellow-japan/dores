@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
   webpush.setVapidDetails(subject, pub, priv);
 
   const sb = createServiceClient();
+  await sb.rpc("auto_read_old_notifications"); // 30日より前の未確認を自動で確認済みに
   const { data: due, error } = await sb.rpc("notifications_due");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -39,7 +40,12 @@ export async function GET(req: NextRequest) {
     const list = (subs ?? []) as Sub[];
     if (list.length === 0) { noDevice++; continue; }
 
-    const payload = JSON.stringify({ title: d.title, body: d.body, url: d.url, tag: `${d.type}:${d.ref}` });
+    // アイコンの数字：今の未確認件数＋この通知の1件（お知らせ/タスク期限/日報コメントだけ数える種類のとき）
+    const { data: before } = await sb.rpc("unread_count_for", { p_person: d.person_id });
+    const counted = ["notice", "task_due", "report_comment"].includes(d.type);
+    const badge = (Number(before ?? 0)) + (counted ? 1 : 0);
+
+    const payload = JSON.stringify({ title: d.title, body: d.body, url: d.url, tag: `${d.type}:${d.ref}`, badge });
     let anyOk = false;
     for (const s of list) {
       try {
@@ -54,7 +60,7 @@ export async function GET(req: NextRequest) {
     }
     if (anyOk) {
       await sb.rpc("mark_notification_sent", {
-        p_tenant: d.tenant_id, p_person: d.person_id, p_type: d.type, p_ref: d.ref, p_title: d.title, p_body: d.body,
+        p_tenant: d.tenant_id, p_person: d.person_id, p_type: d.type, p_ref: d.ref, p_title: d.title, p_body: d.body, p_url: d.url,
       });
       sent++;
     }

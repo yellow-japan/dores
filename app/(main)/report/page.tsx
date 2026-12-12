@@ -19,6 +19,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const me = await getMe(supabase);
 
   const [states, settings] = await Promise.all([featureStates(supabase), getDailySettings(supabase)]);
+  // 日報を開いたら、日報コメントの通知は確認済みに（受け箱・バッジを減らす）
+  await supabase.rpc("mark_notifications_read_type", { p_type: "report_comment" });
   if (!widgetAvailable(states, "dailyReport")) {
     return (
       <div className="space-y-4">

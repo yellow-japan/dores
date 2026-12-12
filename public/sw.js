@@ -30,14 +30,22 @@ self.addEventListener("push", (event) => {
     icon: "/pwa/icon-192.png",
     badge: "/pwa/badge.png",
     tag: data.tag || undefined,     // 同じ tag は上書き（通知欄を汚さない）
-    data: { url: data.url || "/" },
+    data: { url: data.url || "/", n: data.tag || null },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  const tasks = [self.registration.showNotification(title, options)];
+  // アイコンの数字（未確認件数）。使えない端末は何もしない。
+  if (typeof data.badge === "number" && "setAppBadge" in navigator) {
+    try { tasks.push(data.badge > 0 ? navigator.setAppBadge(data.badge) : navigator.clearAppBadge()); } catch { /* ignore */ }
+  }
+  event.waitUntil(Promise.all(tasks));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
+  const d = event.notification.data || {};
+  let url = d.url || "/";
+  // 押して開いた1件を確認済みにできるよう、開く先に印を付ける（画面側で拾う）
+  if (d.n) { url += (url.includes("?") ? "&" : "?") + "nr=" + encodeURIComponent(d.n); }
   event.waitUntil(
     (async () => {
       const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

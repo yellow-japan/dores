@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import OpsBanner from "@/components/platform/OpsBanner";
 import { getMe, getBranding, getStoreName } from "@/lib/data";
-import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { canUseTasks } from "@/lib/tasks";
 
 const PLATFORM_URL =
@@ -24,6 +24,9 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const showCalendar = widgetAvailable(states, "calendar");
   // 本人ページ(PRIVATE)は全員に出す（本部・運営も通知を受け取る側なので。代表決定 2026-12-12）
   const showPrivate = true;
+  // 通知のベル（未確認件数）は、通知が使える会社の社員以上だけ（アルバイトは通知が無い）
+  const isPart = me ? ((await supabase.rpc("am_i_part")).data === true) : false;
+  const showBell = stateOf(states, "notifications") === "available" && !!me && !isPart;
 
   // DO'reS運営として「所属以外の会社に入っている」間だけ、上に帯を出す（追加2）
   let ops: { companyName: string; sessionId: string } | null = null;
@@ -61,6 +64,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         showTasks={showTasks}
         showCalendar={showCalendar}
         showPrivate={showPrivate}
+        showBell={showBell}
       >
         {children}
       </AppShell>

@@ -1,6 +1,7 @@
 import LogoutButton from "@/components/LogoutButton";
 import Dock from "@/components/Dock";
 import PwaBoot from "@/components/PwaBoot";
+import NotificationBell from "@/components/NotificationBell";
 
 type Props = {
   companyName: string;
@@ -10,11 +11,12 @@ type Props = {
   showTasks?: boolean;
   showCalendar?: boolean;
   showPrivate?: boolean;
+  showBell?: boolean;
   children: React.ReactNode;
 };
 
 // 全画面共通の枠：背景イラスト＋薄い暗い膜／上部「DO'reS｜会社名＋店舗名」／下部ドック
-export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showPrivate, children }: Props) {
+export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showPrivate, showBell, children }: Props) {
   return (
     <div className="relative min-h-dvh overflow-x-hidden">
       {/* 背景イラスト */}
@@ -37,6 +39,7 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
             </span>
           )}
         </div>
+        {showBell && <NotificationBell />}
         <LogoutButton />
       </header>
 
