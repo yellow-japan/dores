@@ -9,6 +9,7 @@ import AppsLaunchpad, { type AppItem } from "@/components/AppsLaunchpad";
 // 人の権限で見られない機能は出さない。hidden は出さない。
 const HREF: Record<string, string> = {
   notices: "/notices",
+  notifications: "/notifications",
   people: "/people",
   calendar: "/calendar",
   recruiting: "/recruiting",
@@ -83,15 +84,6 @@ export default async function AppsPage() {
       category: "__other",
       state: "available",
       href: "/sales/import",
-    });
-    // 通知の設定（本部の道具）。会社で要らない通知をオフにできる。
-    items.push({
-      key: "notif_admin",
-      name: "通知の設定",
-      description: "会社で要らない通知をオフにする（既定は全部オン）",
-      category: "__other",
-      state: "available",
-      href: "/notifications",
     });
   }
 
