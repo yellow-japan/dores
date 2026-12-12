@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import HomeView, { type NoticeLite } from "@/components/HomeView";
 import { getMe } from "@/lib/data";
-import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
 import { canUseTasks, getMyTasks } from "@/lib/tasks";
 import { getHomeAgenda } from "@/lib/calendar";
@@ -42,6 +42,12 @@ export default async function HomePage() {
     })
     .slice(0, 4);
 
+  // 立場レベル（追加の機能リンクの出し分け用）
+  const { data: lvRaw } = await supabase.rpc("my_access_level");
+  const level = Number(lvRaw ?? 0);
+  const isManager = level >= 4; // 店長以上
+  const isStaff = level >= 3;   // 社員以上
+
   const show = {
     notices: widgetAvailable(states, "notices"),
     calendar: widgetAvailable(states, "calendar"),
@@ -50,6 +56,12 @@ export default async function HomePage() {
     task: widgetAvailable(states, "task"),
     dailyReport: widgetAvailable(states, "dailyReport"),
     myPeoplePower: widgetAvailable(states, "myPeoplePower"),
+    // 追加の機能リンク（使える機能＋立場で出し分け）
+    apps: true,
+    store: widgetAvailable(states, "myStore") && isStaff,
+    people: widgetAvailable(states, "myPeoplePower") && isManager,
+    recruiting: stateOf(states, "recruiting") === "available" && isManager,
+    peopleAnalytics: widgetAvailable(states, "peopleAnalytics") && isManager,
   };
 
   // 「今日の日報」小窓：日報が使える＆本人が社員のときだけ用意
