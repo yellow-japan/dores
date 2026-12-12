@@ -18,13 +18,6 @@ export async function deletePushSubscription(endpoint: string) {
   return error ? { ok: false as const, error: error.message } : { ok: true as const };
 }
 
-// 本人の種類ごとON/OFF
-export async function setNotificationPref(type: string, enabled: boolean) {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_notification_pref", { p_type: type, p_enabled: enabled });
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
-}
-
 // 自分の端末に「テスト通知」を1通送る（自分の購読だけ・秘密鍵はサーバー環境変数のみ）
 export async function sendTestPush() {
   const supabase = await createClient();

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import HomeView, { type NoticeLite } from "@/components/HomeView";
+import NotificationPrompt from "@/components/NotificationPrompt";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
@@ -101,17 +102,27 @@ export default async function HomePage() {
   const { data: layoutJson } = await supabase.rpc("my_home_layout");
   const layout = (Array.isArray(layoutJson) ? layoutJson : []) as { widget_key: string; size: "small" | "medium" | "large"; enabled: boolean }[];
 
+  // 通知の「許可してください」案内：通知が使える会社の、区分アルバイト以外（社員）にだけ
+  const { data: partRaw } = await supabase.rpc("am_i_part");
+  const isPart = partRaw === true;
+  const notifOn = stateOf(states, "notifications") === "available";
+  const showNotifPrompt = notifOn && !!me && !isPart;
+  const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+
   return (
-    <HomeView
-      userName={userName}
-      dateStr={dateStr}
-      unreadCount={unreadCount}
-      latest={latest}
-      show={show}
-      layout={layout}
-      daily={daily}
-      tasks={tasks}
-      agenda={agenda}
-    />
+    <div className="space-y-5">
+      {showNotifPrompt && <NotificationPrompt vapidPublicKey={vapidKey} />}
+      <HomeView
+        userName={userName}
+        dateStr={dateStr}
+        unreadCount={unreadCount}
+        latest={latest}
+        show={show}
+        layout={layout}
+        daily={daily}
+        tasks={tasks}
+        agenda={agenda}
+      />
+    </div>
   );
 }

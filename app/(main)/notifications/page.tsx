@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import { featureStates, stateOf } from "@/lib/widgets";
@@ -5,15 +6,21 @@ import NotificationSettings from "@/components/NotificationSettings";
 import NotifHqSettings from "@/components/NotifHqSettings";
 
 // 「通知の設定」：1か所に集約。
-//   本人＝このスマホで受け取る＋種類ごとON/OFF＋テスト送信（全員）。
+//   本人＝このスマホで受け取る（許可）＋テスト送信（社員のみ・種類ごとの切替は無し）。
 //   会社＝要らない通知をオフ（本部だけ）。
+//   区分アルバイト(PART)には出さない。
 export default async function NotificationsPage() {
   const supabase = await createClient();
-  const [me, states, isMas] = await Promise.all([
+  const [me, states, isMas, partRes] = await Promise.all([
     getMe(supabase),
     featureStates(supabase),
     getIsMas(supabase),
+    supabase.rpc("am_i_part"),
   ]);
+  const isPart = partRes?.data === true;
+
+  // アルバイトには通知の設定を出さない
+  if (isPart) redirect("/");
 
   const notifOn = stateOf(states, "notifications") === "available";
   if (!notifOn) {
@@ -26,11 +33,6 @@ export default async function NotificationsPage() {
   }
 
   const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
-  let notifPrefs: { type: string; enabled: boolean }[] = [];
-  if (me) {
-    const { data } = await supabase.rpc("my_notification_prefs");
-    notifPrefs = (data ?? []) as { type: string; enabled: boolean }[];
-  }
 
   let companySettings: { type: string; enabled: boolean }[] = [];
   if (isMas) {
@@ -42,11 +44,11 @@ export default async function NotificationsPage() {
     <div className="space-y-5">
       <h1 className="text-xl font-bold text-white">通知の設定</h1>
 
-      {/* 本人（全員） */}
+      {/* 本人（社員） */}
       <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
         <h2 className="mb-2 text-base font-bold text-white">このスマホで受け取る</h2>
         {me ? (
-          <NotificationSettings vapidPublicKey={vapidKey} prefs={notifPrefs} />
+          <NotificationSettings vapidPublicKey={vapidKey} />
         ) : (
           <p className="text-sm text-white/55">ログインするとスマホで通知を受け取れます。</p>
         )}

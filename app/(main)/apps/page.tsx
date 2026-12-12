@@ -24,16 +24,18 @@ export default async function AppsPage() {
   const supabase = await createClient();
   const me = await getMe(supabase);
 
-  const [features, categories, states, isManager, isRecruiterData, isMasData] = await Promise.all([
+  const [features, categories, states, isManager, isRecruiterData, isMasData, isPartData] = await Promise.all([
     listFeatures(supabase),
     listFeatureCategories(supabase),
     featureStates(supabase),
     me ? canUsePeopleTool(supabase, me.id) : Promise.resolve(false),
     supabase.rpc("is_recruiter"),
     supabase.rpc("is_mas"),
+    supabase.rpc("am_i_part"),
   ]);
   const isRecruiter = isRecruiterData?.data === true;
   const isMas = isMasData?.data === true;
+  const isPart = isPartData?.data === true; // 区分アルバイト（通知は出さない）
 
   // 自分の区分（番号から）。社員=staff。
   const myCode = me
@@ -48,6 +50,8 @@ export default async function AppsPage() {
       const st = states.get(f.key) ?? "hidden";
       if (st !== "available" && st !== "preparing") return false;
       if (catalog.get(f.key)?.parent_key) return false;
+      // 通知の設定は区分アルバイトには出さない（送らないため）
+      if (f.key === "notifications") return !isPart;
       // 採用は採用部（管理職でなくても）にも出す
       if (f.key === "recruiting") return isManager || isRecruiter;
       return canSeeFeature(audienceOf(f.key), isManager, isStaff);
