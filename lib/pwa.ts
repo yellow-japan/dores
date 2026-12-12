@@ -6,6 +6,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const BUNDLED = new Set(["yellow"]); // public/pwa/<slug>/ に同梱済みのスラッグ
 const SUPA = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+// アイコンの版の印。アイコンを差し替えたら上げる（iPhoneのキャッシュ対策）。
+const ICON_V = "2";
+function v(url: string) { return url + (url.includes("?") ? "&" : "?") + "v=" + ICON_V; }
 
 export type PwaIcon = { src: string; sizes: string; type: string; purpose?: string };
 export type PwaInfo = {
@@ -21,36 +24,23 @@ export type PwaInfo = {
 const DEFAULTS = { theme: "#171717", bg: "#171717" };
 function publicUrl(path: string) { return `${SUPA}/storage/v1/object/public/pwa-icons/${path}`; }
 
-function iconSet(storagePath: string | null, slug: string | null): { icons: PwaIcon[]; appleTouch: string } {
-  if (storagePath) {
-    const base = storagePath.replace(/\/+$/, "");
-    return {
-      icons: [
-        { src: publicUrl(`${base}/icon-192.png`), sizes: "192x192", type: "image/png" },
-        { src: publicUrl(`${base}/icon-512.png`), sizes: "512x512", type: "image/png" },
-        { src: publicUrl(`${base}/icon-maskable-512.png`), sizes: "512x512", type: "image/png", purpose: "maskable" },
-      ],
-      appleTouch: publicUrl(`${base}/apple-touch-180.png`),
-    };
-  }
-  if (slug && BUNDLED.has(slug)) {
-    const b = `/pwa/${slug}`;
-    return {
-      icons: [
-        { src: `${b}/icon-192.png`, sizes: "192x192", type: "image/png" },
-        { src: `${b}/icon-512.png`, sizes: "512x512", type: "image/png" },
-        { src: `${b}/icon-maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
-      ],
-      appleTouch: `${b}/apple-touch-180.png`,
-    };
-  }
+// PNGのアイコン一式（会社Storage・同梱・既定で共通）。iPhoneはPNGのapple-touchを使う（SVG不可）。
+function pngSet(base: string): { icons: PwaIcon[]; appleTouch: string } {
   return {
     icons: [
-      { src: "/pwa/default/icon.svg", sizes: "any", type: "image/svg+xml" },
-      { src: "/pwa/default/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+      { src: v(`${base}/icon-192.png`), sizes: "192x192", type: "image/png" },
+      { src: v(`${base}/icon-512.png`), sizes: "512x512", type: "image/png" },
+      { src: v(`${base}/icon-maskable-512.png`), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    appleTouch: "/pwa/default/icon.svg",
+    appleTouch: v(`${base}/apple-touch-180.png`),
   };
+}
+
+function iconSet(storagePath: string | null, slug: string | null): { icons: PwaIcon[]; appleTouch: string } {
+  if (storagePath) return pngSet(publicUrl(storagePath.replace(/\/+$/, "")));
+  if (slug && BUNDLED.has(slug)) return pngSet(`/pwa/${slug}`);
+  // 既定（運営 dores.app など）：以前はSVGでiPhoneがアイコンを取れなかったのでPNGに差し替え
+  return pngSet("/pwa/default");
 }
 
 export async function resolvePwa(supabase: SupabaseClient, host: string | null | undefined): Promise<PwaInfo> {

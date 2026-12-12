@@ -4,6 +4,7 @@ import { Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePwa } from "@/lib/pwa";
+import LineBrowserNotice from "@/components/LineBrowserNotice";
 
 const notoSansJp = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
@@ -23,7 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: { capable: true, statusBarStyle: "black-translucent", title },
     icons: {
       icon: pwa.icons.map((i) => ({ url: i.src, sizes: i.sizes, type: i.type })),
-      apple: [{ url: pwa.appleTouch }],
+      // iPhoneのホーム画面アイコン：180pxのPNGを確実に渡す（sizes明記＋版の印は src 側に付与済み）
+      apple: [{ url: pwa.appleTouch, sizes: "180x180", type: "image/png" }],
     },
   };
   // 登録ホストのときだけ manifest を出す（未登録URLでは出さない）
@@ -45,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={`${notoSansJp.variable} h-full`}>
       <body className="min-h-full bg-neutral-900 text-white antialiased">
+        <LineBrowserNotice />
         {children}
       </body>
     </html>
