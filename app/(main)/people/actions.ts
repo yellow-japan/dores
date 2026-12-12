@@ -63,3 +63,62 @@ export async function savePeoplePositionsBulk(personIds: string[], input: Omit<P
   const res = data as { people?: number; changed?: number } | null;
   return { ok: true as const, people: res?.people ?? 0, changed: res?.changed ?? 0 };
 }
+
+// ---- 人を追加（本部だけ）----
+export type AddPersonInput = {
+  name: string;
+  employee_code?: string | null;   // 空なら自動採番
+  kind: "employee" | "part";
+  primary_store: string;
+  concurrent_stores?: string[] | null;
+  roles?: RoleInput[] | null;
+  rank_id?: string | null;
+  is_top_dreamer?: boolean | null;
+  joined_on?: string | null;
+  reason?: string | null;
+};
+export type SimilarPerson = { id: string; display_name: string; employee_code: string; store_name: string };
+
+function addArgs(i: AddPersonInput) {
+  return {
+    p_name: i.name,
+    p_employee_code: i.employee_code?.trim() || null,
+    p_kind: i.kind,
+    p_primary_store: i.primary_store,
+    p_concurrent_stores: i.concurrent_stores ?? null,
+    p_roles: i.roles ?? null,
+    p_rank: i.rank_id ?? null,
+    p_is_top_dreamer: i.is_top_dreamer ?? null,
+    p_joined_on: i.joined_on ?? null,
+    p_reason: i.reason ?? null,
+  };
+}
+
+// 1人追加。confirmed=false のときは先に「同じエリアの同名」を調べ、いたら警告を返す（止めない）。
+export async function addPerson(input: AddPersonInput, confirmed = false) {
+  const supabase = await createClient();
+  if (!confirmed) {
+    const { data: sim } = await supabase.rpc("similar_people", { p_name: input.name, p_primary_store: input.primary_store });
+    const similar = (sim ?? []) as SimilarPerson[];
+    if (similar.length > 0) return { ok: false as const, warning: true as const, similar };
+  }
+  const { data, error } = await supabase.rpc("add_person", addArgs(input));
+  if (error) return { ok: false as const, error: clean(error.message) };
+  revalidatePath("/people");
+  const res = data as { person_id: string; employee_code: string };
+  return { ok: true as const, person_id: res.person_id, employee_code: res.employee_code };
+}
+
+// まとめて追加。1行ずつ add_person（類似警告はスキップ）。止まった人は理由つきで返す。
+export async function addPeopleBulk(rows: AddPersonInput[]) {
+  const supabase = await createClient();
+  const added: { name: string; employee_code: string }[] = [];
+  const failed: { name: string; error: string }[] = [];
+  for (const r of rows) {
+    const { data, error } = await supabase.rpc("add_person", addArgs(r));
+    if (error) failed.push({ name: r.name, error: clean(error.message) });
+    else added.push({ name: r.name, employee_code: (data as { employee_code: string }).employee_code });
+  }
+  revalidatePath("/people");
+  return { ok: failed.length === 0, added, failed };
+}
