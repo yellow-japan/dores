@@ -7,7 +7,10 @@ import { saveHomeLayout, type HomeItem } from "@/app/platform/home/actions";
 const WIDGET_LABEL: Record<string, string> = {
   notices: "お知らせ", calendar: "カレンダー", myStore: "担当店舗", shift: "シフト",
   task: "タスク", dailyReport: "今日の日報", myPeoplePower: "わたしの人材力",
+  apps: "機能一覧", store: "店舗ページ", people: "人材", recruiting: "採用", peopleAnalytics: "人材分析",
 };
+// 置ける部品の全一覧（保存済みが一部でも、ここにあるものは全部編集できる）
+const CATALOG = ["notices", "calendar", "myStore", "shift", "task", "dailyReport", "myPeoplePower", "apps", "store", "people", "recruiting", "peopleAnalytics"];
 const SIZE_LABEL: [string, string][] = [["small", "小"], ["medium", "中"], ["large", "大"]];
 
 export default function HomeLayoutEditor({
@@ -16,7 +19,14 @@ export default function HomeLayoutEditor({
   tenantId: string; tenantName: string; level: number; levelLabel: string; items: HomeItem[];
 }) {
   const router = useRouter();
-  const [rows, setRows] = useState<HomeItem[]>([...items].sort((a, b) => a.sort_order - b.sort_order));
+  // 保存済みの並び＋カタログの未登録部品（OFFで末尾に追加）＝全部編集できる
+  const merged: HomeItem[] = (() => {
+    const sorted = [...items].sort((a, b) => a.sort_order - b.sort_order);
+    const have = new Set(sorted.map((r) => r.widget_key));
+    const extra = CATALOG.filter((k) => !have.has(k)).map((k, i) => ({ widget_key: k, size: "small" as const, sort_order: sorted.length + i + 1, enabled: false }));
+    return [...sorted, ...extra];
+  })();
+  const [rows, setRows] = useState<HomeItem[]>(merged);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
