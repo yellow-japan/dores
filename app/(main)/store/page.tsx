@@ -3,7 +3,7 @@ import { getMe, getIsMas } from "@/lib/data";
 import { featureStates, featureCatalog, stateOf, componentAvailable } from "@/lib/widgets";
 import {
   getViewableStores, getAreas, getPrimaryStoreId, loadForecast, loadToday, loadWeek, loadMonthSummary, loadPlQuick,
-  loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate, monthStart,
+  loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate, monthStart, monthEnd, shiftMonth,
 } from "@/lib/store-page";
 import StorePageView from "@/components/store/StorePageView";
 
@@ -62,6 +62,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     yleague: avail("store_yleague"),
     staffList: avail("store_staff_list"),
     peoplePower: avail("store_people_power"),
+    turnover: avail("store_turnover"),
     meeting: avail("meeting_notes"),
     tasksFeature: stateOf(states, "tasks") === "available",
     calendarFeature: stateOf(states, "calendar") === "available",
@@ -101,6 +102,18 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     show.peoplePower ? loadPeopleSummary(supabase, storeId) : Promise.resolve(null),
     show.meeting ? loadMeetings(supabase, storeId) : Promise.resolve(null),
   ]);
+  // 退職率（部品が使えるときだけ）：12か月の推移＋直近12か月の理由内訳
+  type TurnoverRow = { month: string; kind: string; denom: number; leavers: number; early: number; avg_tenure: number | null; rate: number | null };
+  let turnover: { series: TurnoverRow[]; reasons: { reason: string; cnt: number }[] } | null = null;
+  if (show.turnover) {
+    const from = monthStart(shiftMonth(curMs, -11));
+    const to = monthEnd(curMs);
+    const [ser, rsn] = await Promise.all([
+      supabase.rpc("store_turnover_series", { p_store: storeId, p_months: 12 }),
+      supabase.rpc("store_turnover_reasons", { p_store: storeId, p_from: from, p_to: to }),
+    ]);
+    turnover = { series: (ser.data ?? []) as TurnoverRow[], reasons: (rsn.data ?? []) as { reason: string; cnt: number }[] };
+  }
   const monthForecast = selMs === curMs ? forecast
     : (show.forecast || show.budget ? await loadForecast(supabase, storeId, selMs) : null);
   const monthSummary = monthForecast ? await loadMonthSummary(supabase, storeId, monthForecast) : null;
@@ -123,7 +136,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       canRetire={canRetire === true}
       today={jstDate()}
       selectedMonth={selMs}
-      data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings }}
+      data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings, turnover }}
     />
   );
 }

@@ -20,7 +20,12 @@ function addMonth(monthStartYmd: string, n: number): string {
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return d.toISOString().slice(0, 10);
 }
-function monthEnd(monthStartYmd: string): string {
+export function shiftMonth(ms: string, n: number): string {
+  const [y, m] = ms.slice(0, 7).split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+}
+export function monthEnd(monthStartYmd: string): string {
   const next = addMonth(monthStartYmd, 1);
   const d = new Date(new Date(next + "T00:00:00Z").getTime() - 86400000);
   return d.toISOString().slice(0, 10);
@@ -64,40 +69,56 @@ export type Forecast = {
   budget: number | null;
   target: number | null;
   actualToDate: number | null;   // 昨日までの実績
+  actualGuests: number | null;   // 昨日までの客数
   budgetToDate: number | null;   // 昨日までの日割り予算
-  forecast: number | null;       // 着地見込み＝実績＋残りの日の日割り予算
-  budgetRate: number | null;     // 着地/予算
-  targetRate: number | null;     // 着地/目標
-  dailyBudgetRate: number | null;// 実績/日割り予算（9日まで など）
+  dailyBudgetRate: number | null;// 実績/日割り予算（Yリーグ・達成率で使う実績ベース）
+  forecast: number | null;       // 着地予想（今のペース）＝実績＋残り日の予想売上
+  forecastGuests: number | null; // 客数の着地予想
+  forecastAov: number | null;    // 客単価（着地予想）
+  budgetForecast: number | null; // 「予算どおりなら」＝実績＋残りの日割り予算
+  prevYearSales: number | null;  // 前年同月の実績
+  budgetRate: number | null;     // 着地予想/予算
+  targetRate: number | null;     // 着地予想/目標
+  prevYearRate: number | null;   // 着地予想/前年
+  remainingDays: number;         // 残りの営業日数
+  neededDaily: number | null;    // 予算に届く必要日販
+  method: "recent" | "prevyear" | "budget"; // 予想に使った主なもと
   throughDate: string;           // 昨日
 };
 
 export async function loadForecast(supabase: SupabaseClient, storeId: string, ms = monthStart(jstDate())): Promise<Forecast> {
-  const me2 = monthEnd(ms);
-  const yesterday = jstDate(-1);
-  // 実績の締め日：今月＝昨日／過ぎた月＝月末（全日が実績）／これからの月＝実績なし
-  const dayBeforeMonth = new Date(Date.parse(ms + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
-  const throughDate = yesterday >= me2 ? me2 : (yesterday < ms ? dayBeforeMonth : yesterday);
-  const [{ data: bud }, { data: tgt }, { data: sales }, { data: bdaily }] = await Promise.all([
-    supabase.from("store_budget").select("sales_budget").eq("store_id", storeId).eq("month", ms).maybeSingle(),
-    supabase.from("store_target").select("target_sales").eq("store_id", storeId).eq("month", ms).maybeSingle(),
-    supabase.from("store_daily_sales").select("business_date, net_sales").eq("store_id", storeId)
-      .gte("business_date", ms).lte("business_date", me2),
-    supabase.from("store_budget_daily").select("business_date, amount").eq("store_id", storeId)
-      .gte("business_date", ms).lte("business_date", me2),
-  ]);
-  const salesRows = (sales ?? []) as { business_date: string; net_sales: number }[];
-  const budRows = (bdaily ?? []) as { business_date: string; amount: number }[];
-  const budget = bud?.sales_budget ?? null;
-  const target = tgt?.target_sales ?? null;
-  const actualToDate = salesRows.length ? sumBy(salesRows.filter((r) => r.business_date <= throughDate), (r) => r.net_sales) : null;
-  const budgetToDate = budRows.length ? sumBy(budRows.filter((r) => r.business_date <= throughDate), (r) => r.amount) : null;
-  const remainBudget = budRows.length ? sumBy(budRows.filter((r) => r.business_date > throughDate), (r) => r.amount) : 0;
-  const forecast = actualToDate != null ? actualToDate + remainBudget : null;
+  const { data } = await supabase.rpc("store_sales_forecast", { p_store: storeId, p_month: ms });
+  const r = (Array.isArray(data) ? data[0] : null) as {
+    month: string; budget: number | null; target: number | null;
+    actual_sales: number | null; actual_guests: number | null; budget_to_date: number | null; through_date: string;
+    forecast_sales: number | null; forecast_guests: number | null; forecast_aov: number | null;
+    budget_forecast: number | null; prev_year_sales: number | null;
+    remaining_days: number | null; needed_daily: number | null; method: string;
+  } | null;
+  const num = (x: number | null | undefined) => (x == null ? null : Number(x));
+  const forecast = num(r?.forecast_sales);
+  const budget = num(r?.budget);
+  const target = num(r?.target);
+  const prevY = num(r?.prev_year_sales);
   return {
-    month: ms, budget, target, actualToDate, budgetToDate, forecast,
-    budgetRate: ratio(forecast, budget), targetRate: ratio(forecast, target),
-    dailyBudgetRate: ratio(actualToDate, budgetToDate), throughDate,
+    month: ms,
+    budget, target,
+    actualToDate: num(r?.actual_sales),
+    actualGuests: num(r?.actual_guests),
+    budgetToDate: num(r?.budget_to_date),
+    dailyBudgetRate: ratio(num(r?.actual_sales), num(r?.budget_to_date)),
+    forecast,
+    forecastGuests: num(r?.forecast_guests),
+    forecastAov: num(r?.forecast_aov),
+    budgetForecast: num(r?.budget_forecast),
+    prevYearSales: prevY,
+    budgetRate: ratio(forecast, budget),
+    targetRate: ratio(forecast, target),
+    prevYearRate: ratio(forecast, prevY),
+    remainingDays: Number(r?.remaining_days ?? 0),
+    neededDaily: num(r?.needed_daily),
+    method: (r?.method as "recent" | "prevyear" | "budget") ?? "recent",
+    throughDate: r?.through_date ?? jstDate(-1),
   };
 }
 

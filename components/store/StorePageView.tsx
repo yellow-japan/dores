@@ -23,7 +23,9 @@ type Data = {
   people?: PeopleSummary | null;
   meetings?: { rows: MeetingRow[]; prevTasks: { title: string; status: string; due: string | null }[] } | null;
   albyteDecisions?: { note_id: string; type_name: string; held_at: string; decisions: string | null }[];
+  turnover?: { series: TurnoverRow[]; reasons: { reason: string; cnt: number }[] } | null;
 };
+type TurnoverRow = { month: string; kind: string; denom: number; leavers: number; early: number; avg_tenure: number | null; rate: number | null };
 
 // ---- 表示ヘルパー ----
 const yen = (n: number | null | undefined) => (n == null ? "—" : "¥" + Math.round(n).toLocaleString("ja-JP"));
@@ -58,6 +60,97 @@ function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNo
   );
 }
 const Empty = ({ what }: { what?: string }) => <p className="text-sm text-white/45">{what ?? "まだデータがありません"}</p>;
+
+const RESIGN_REASON: Record<string, string> = {
+  jiko: "自己都合", gakugyo: "学業・就職", tenkyo: "転居", renraku: "連絡が取れない", sonota: "その他", unknown: "不明",
+};
+function ymLabel(m: string) { const [y, mo] = m.slice(0, 7).split("-"); return `${Number(mo)}月`; }
+
+// 退職率カード（社員/アルバイト切替・12か月の推移・理由内訳）。名前は出さない。
+function StoreTurnoverCard({ turnover }: { turnover: { series: TurnoverRow[]; reasons: { reason: string; cnt: number }[] } }) {
+  const [kind, setKind] = useState<"employee" | "part_time">("employee");
+  const rows = turnover.series.filter((r) => r.kind === kind).sort((a, b) => a.month.localeCompare(b.month));
+  const maxRate = Math.max(1, ...rows.map((r) => r.rate ?? 0));
+  const last = rows[rows.length - 1];
+  const prev = rows[rows.length - 2];
+  const totalLeavers = rows.reduce((s, r) => s + (r.leavers ?? 0), 0);
+  const avgTenure = (() => {
+    const withT = rows.filter((r) => r.avg_tenure != null && r.leavers > 0);
+    const sum = withT.reduce((s, r) => s + (r.avg_tenure! * r.leavers), 0);
+    const n = withT.reduce((s, r) => s + r.leavers, 0);
+    return n > 0 ? Math.round(sum / n) : null;
+  })();
+  const earlyTotal = rows.reduce((s, r) => s + (r.early ?? 0), 0);
+  return (
+    <Card title="退職率" icon="📉" note="その店の退職率（名前は出しません）。社員／アルバイトで切り替え。">
+      <div className="mb-3 flex gap-1.5">
+        <Chip on={kind === "employee"} onClick={() => setKind("employee")}>社員</Chip>
+        <Chip on={kind === "part_time"} onClick={() => setKind("part_time")}>アルバイト</Chip>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Stat label="今月" value={last?.rate != null ? `${last.rate}%` : "—"} sub={last ? `${last.leavers}/${last.denom}人` : ""} />
+        <Stat label="先月" value={prev?.rate != null ? `${prev.rate}%` : "—"} sub={prev ? `${prev.leavers}/${prev.denom}人` : ""} />
+        <Stat label="早期退職（3か月以内・12か月）" value={`${earlyTotal}人`} />
+        <Stat label="平均在籍（辞めた人）" value={avgTenure != null ? `${avgTenure}日` : "—"} />
+      </div>
+      <div className="mt-3 text-xs text-white/55">12か月の推移</div>
+      <div className="mt-1 flex items-end gap-1" style={{ height: 70 }}>
+        {rows.map((r) => (
+          <div key={r.month} className="flex flex-1 flex-col items-center justify-end" title={`${ymLabel(r.month)} ${r.rate ?? 0}% (${r.leavers}/${r.denom})`}>
+            <div className="w-full rounded-t bg-amber-400" style={{ height: `${Math.round(((r.rate ?? 0) / maxRate) * 56)}px`, minHeight: r.rate ? 2 : 0 }} />
+            <span className="mt-0.5 text-[9px] text-white/40">{ymLabel(r.month).replace("月", "")}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 text-xs text-white/55">辞めた理由（12か月・{totalLeavers}人）</div>
+      {turnover.reasons.length === 0 ? (
+        <p className="mt-1 text-sm text-white/45">まだありません。</p>
+      ) : (
+        <ul className="mt-1 space-y-0.5 text-sm text-white/85">
+          {turnover.reasons.sort((a, b) => b.cnt - a.cnt).map((r) => (
+            <li key={r.reason} className="flex justify-between"><span>{RESIGN_REASON[r.reason] ?? r.reason}</span><b>{r.cnt}人</b></li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+// 着地予想カード（今のペース）。過去の月は確定の実績。
+function ForecastCard({ fc, label }: { fc: Forecast; label: string }) {
+  const isForecast = fc.remainingDays > 0; // 残りの営業日がある＝今のペースの予想
+  return (
+    <div className="mb-4 rounded-2xl bg-amber-400 p-4 text-black">
+      <div className="text-sm font-semibold">{label}の{isForecast ? "着地予想（今のペース）" : "実績（確定）"}</div>
+      <div className="mt-1 flex flex-wrap items-end gap-x-3 gap-y-1">
+        <div className="text-4xl font-extrabold">{yen(fc.forecast)}</div>
+        <div className="pb-1 text-xs leading-5">
+          予算比 <b>{pct(fc.budgetRate)}</b>
+          {fc.target != null && <>／目標比 <b>{pct(fc.targetRate)}</b></>}
+          {fc.prevYearSales != null && <>／前年比 <b>{pct(fc.prevYearRate)}</b></>}
+        </div>
+      </div>
+      {fc.budget != null && (
+        <div className="my-2 h-2 overflow-hidden rounded-full bg-black/15">
+          <div className="h-full rounded-full bg-black/60" style={{ width: `${Math.min(100, (fc.budgetRate ?? 0) * 100)}%` }} />
+        </div>
+      )}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        <span>{md(fc.throughDate)}まで実績 {yen(fc.actualToDate)}</span>
+        {isForecast && fc.budgetForecast != null && <span>予算どおりなら {yen(fc.budgetForecast)}</span>}
+        {isForecast && <span>残り{fc.remainingDays}日</span>}
+        {isForecast && fc.neededDaily != null && fc.neededDaily > 0 && <span>必要日販 {yen(fc.neededDaily)}</span>}
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-black/70">
+        <span>客数 {fc.forecastGuests != null ? `${fc.forecastGuests}人` : "—"}{isForecast ? "（予想）" : ""}</span>
+        {fc.forecastAov != null && <span>客単価 {yen(fc.forecastAov)}</span>}
+      </div>
+      {isForecast && fc.method !== "recent" && (
+        <div className="mt-1 text-[11px] text-black/60">※一部の日は{fc.method === "prevyear" ? "前年同月" : "日割り予算"}で予想</div>
+      )}
+    </div>
+  );
+}
 
 export default function StorePageView(props: {
   storeName: string; stores: { id: string; name: string; area_id?: string | null }[];
@@ -169,25 +262,8 @@ export default function StorePageView(props: {
         ))}
       </div>
 
-      {/* 最上部：今月の着地見込み（今日/今週で出す。今月タブは選んだ月のバナーを中で出す） */}
-      {show.forecast && fc && ["today", "week"].includes(curTab) && (
-        <div className="mb-4 rounded-2xl bg-amber-400 p-4 text-black">
-          <div className="text-sm font-semibold">今月の着地見込み（予算比）</div>
-          <div className="flex items-end gap-3">
-            <div className="text-4xl font-extrabold">{pct(fc.budgetRate)}</div>
-            <div className="pb-1 text-sm">
-              {yen(fc.forecast)} ／ 予算 {yen(fc.budget)}
-              {fc.target != null && <>　目標比 <b>{pct(fc.targetRate)}</b></>}
-            </div>
-          </div>
-          <div className="my-2 h-2 overflow-hidden rounded-full bg-black/15">
-            <div className="h-full rounded-full bg-black/60" style={{ width: `${Math.min(100, (fc.budgetRate ?? 0) * 100)}%` }} />
-          </div>
-          <div className="text-xs">
-            {md(fc.throughDate)}まで　実績 {yen(fc.actualToDate)}（日割り予算比 {pct(fc.dailyBudgetRate)}）
-          </div>
-        </div>
-      )}
+      {/* 最上部：今月の着地予想（今日/今週で出す。今月タブは選んだ月のバナーを中で出す） */}
+      {show.forecast && fc && ["today", "week"].includes(curTab) && <ForecastCard fc={fc} label="今月" />}
 
       <div className="space-y-4">
         {curTab === "today" && <TodayTab show={show} data={data} />}
@@ -319,25 +395,8 @@ function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; s
         {!isCurrent && <button onClick={() => router.push(`/store?s=${selectedId}&tab=month`)} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">今月</button>}
       </div>
 
-      {/* 選んだ月の着地見込み */}
-      {show.forecast && fc && (
-        <div className="rounded-2xl bg-amber-400 p-4 text-black">
-          <div className="text-sm font-semibold">{monthLabel(month)}の{isCurrent ? "着地見込み" : "実績"}（予算比）</div>
-          <div className="flex items-end gap-3">
-            <div className="text-4xl font-extrabold">{pct(fc.budgetRate)}</div>
-            <div className="pb-1 text-sm">
-              {yen(fc.forecast)} ／ 予算 {yen(fc.budget)}
-              {fc.target != null && <>　目標比 <b>{pct(fc.targetRate)}</b></>}
-            </div>
-          </div>
-          <div className="my-2 h-2 overflow-hidden rounded-full bg-black/15">
-            <div className="h-full rounded-full bg-black/60" style={{ width: `${Math.min(100, (fc.budgetRate ?? 0) * 100)}%` }} />
-          </div>
-          <div className="text-xs">
-            {md(fc.throughDate)}まで　実績 {yen(fc.actualToDate)}（日割り予算比 {pct(fc.dailyBudgetRate)}）
-          </div>
-        </div>
-      )}
+      {/* 選んだ月の着地予想（過去の月は確定の実績） */}
+      {show.forecast && fc && <ForecastCard fc={fc} label={monthLabel(month)} />}
 
       {show.budget && (
         <Card title="予算と日割り" icon="📊">
@@ -481,6 +540,7 @@ function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data
           )}
         </Card>
       )}
+      {show.turnover && data.turnover && <StoreTurnoverCard turnover={data.turnover} />}
     </>
   );
 }
