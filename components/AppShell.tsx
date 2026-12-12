@@ -16,7 +16,7 @@ type Props = {
 // 全画面共通の枠：背景イラスト＋薄い暗い膜／上部「DO'reS｜会社名＋店舗名」／下部ドック
 export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showPrivate, children }: Props) {
   return (
-    <div className="relative min-h-dvh">
+    <div className="relative min-h-dvh overflow-x-hidden">
       {/* 背景イラスト */}
       <div
         className="fixed inset-0 -z-10 bg-cover bg-center"
@@ -27,7 +27,7 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
 
       {/* 上部バー */}
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2">
-        <div className="flex min-h-[44px] flex-1 items-center gap-2 rounded-2xl border border-white/15 bg-black/30 px-3 backdrop-blur-xl">
+        <div className="flex min-h-[44px] flex-1 items-center gap-2 rounded-2xl border border-white/15 bg-black/70 px-3">
           <span className="text-base font-black tracking-wide text-white">DO&rsquo;reS</span>
           <span className="text-white/40">｜</span>
           <span className="truncate text-sm font-bold text-white/90">{companyName}</span>
