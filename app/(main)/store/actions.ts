@@ -126,6 +126,13 @@ export async function resignStaff(input: {
   return { ok: !error, error: err(error) };
 }
 
+// 登録前の人を削除（本部だけ）。データがあれば関数側で断られる。
+export async function deletePerson(personId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_unregistered_person", { p_person: personId });
+  return { ok: !error, error: err(error) };
+}
+
 // 退職を取り消す（本部だけ）
 export async function cancelResign(personId: string) {
   const supabase = await createClient();

@@ -32,7 +32,8 @@ export default function RetireStaffButton({ personId, name, today, warnings }: {
     setBusy(true); setErr("");
     const res = await resignStaff({ personId, leftOn, reason, note: note.trim() || null });
     setBusy(false);
-    if (!res.ok) { setErr(res.error ?? "保存できませんでした"); setConfirming(false); return; }
+    // 失敗しても確認画面のまま。エラーをそのまま見せる（原因が分かるように）。
+    if (!res.ok) { setErr(res.error ?? "保存できませんでした"); return; }
     reset();
     router.refresh();
   }
@@ -96,7 +97,12 @@ export default function RetireStaffButton({ personId, name, today, warnings }: {
                   理由：{REASONS.find((r) => r.value === reason)?.label}{note.trim() && `／${note.trim()}`}
                 </p>
                 <p className="mt-2 text-[11px] text-white/45">所属・役職・見られる段階は退職日で終了します（履歴は残ります）。個人情報は消えません。本部だけ取り消せます。</p>
-                {err && <p className="mt-2 text-xs text-rose-300">{err}</p>}
+                {err && (
+                  <div className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-2">
+                    <p className="text-xs font-bold text-rose-200">退職にできませんでした</p>
+                    <p className="mt-0.5 break-all text-[11px] text-rose-200/80">{err}</p>
+                  </div>
+                )}
                 <div className="mt-4 flex justify-end gap-2">
                   <button onClick={() => setConfirming(false)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">もどる</button>
                   <button onClick={save} disabled={busy} className="rounded-lg bg-rose-500 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">

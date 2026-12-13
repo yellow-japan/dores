@@ -7,6 +7,7 @@ import InviteActions from "@/components/people/InviteActions";
 import PositionCard from "@/components/people/PositionCard";
 import CancelResignButton from "@/components/people/CancelResignButton";
 import RetireStaffButton from "@/components/people/RetireStaffButton";
+import DeletePersonButton from "@/components/people/DeletePersonButton";
 import type { PositionOptions, PersonPosition } from "@/lib/people";
 import { IconTarget, IconReport, IconStore, IconTask, IconStar, IconClock, IconChat, IconHistory, IconUser } from "@/components/icons";
 
@@ -295,6 +296,13 @@ export default function PersonView(props: Props) {
               <div className="border-t border-white/10 pt-3">
                 <p className="mb-2 text-sm text-white/70">社員の退職（本部だけ）</p>
                 <RetireStaffButton personId={p.personId} name={p.nickname} today={p.today ?? ""} warnings={p.roleWarnings ?? []} />
+              </div>
+            )}
+            {p.isMas && !p.registered && (
+              <div className="border-t border-white/10 pt-3">
+                <p className="mb-1 text-sm text-white/70">削除（本部だけ）</p>
+                <p className="mb-2 text-[11px] text-white/45">まだログイン登録していない人だけ。データが何も無ければ消せます。</p>
+                <DeletePersonButton personId={p.personId} name={p.nickname} />
               </div>
             )}
             {p.isMas && (p.employmentStatus === "resigned" || p.pendingResignation) && (
