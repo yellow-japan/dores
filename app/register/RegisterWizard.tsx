@@ -229,15 +229,17 @@ export default function RegisterWizard() {
     return (
       <form onSubmit={verifyCode} className="space-y-4">
         <p className="text-sm text-white/80">
-          {email} に届いた<strong>確認コード</strong>を入力してください。
+          {email} に届いた<strong>8桁の確認コード</strong>を入力してください。
         </p>
         <input
           inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={8}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
           required
           className={authInputClass + " text-center tracking-[0.4em]"}
-          placeholder="______"
+          placeholder="________"
         />
         {err && <p className="text-sm text-rose-300">{err}</p>}
         <button type="submit" disabled={busy} className={authButtonClass}>
