@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parsePlPaste, pasteValuesToSave } from "@/lib/pl";
 import { monthStart } from "@/lib/store-page";
@@ -112,6 +113,7 @@ export async function resignPart(input: {
     p_person: input.personId, p_store: input.storeId, p_left_on: input.leftOn,
     p_reason: input.reason, p_note: input.note || null,
   });
+  if (!error) { revalidatePath(`/people/person/${input.personId}`); revalidatePath("/people"); }
   return { ok: !error, error: err(error) };
 }
 
@@ -123,6 +125,7 @@ export async function resignStaff(input: {
   const { error } = await supabase.rpc("resign_staff_person", {
     p_person: input.personId, p_left_on: input.leftOn, p_reason: input.reason, p_note: input.note || null,
   });
+  if (!error) { revalidatePath(`/people/person/${input.personId}`); revalidatePath("/people"); }
   return { ok: !error, error: err(error) };
 }
 
@@ -130,6 +133,8 @@ export async function resignStaff(input: {
 export async function deletePerson(personId: string) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_unregistered_person", { p_person: personId });
+  // 消えたら人材一覧とその人のページのキャッシュを捨てる（一覧に残らないように）。
+  if (!error) { revalidatePath("/people"); revalidatePath(`/people/person/${personId}`); }
   return { ok: !error, error: err(error) };
 }
 
@@ -137,5 +142,6 @@ export async function deletePerson(personId: string) {
 export async function cancelResign(personId: string) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_resignation", { p_person: personId });
+  if (!error) { revalidatePath(`/people/person/${personId}`); revalidatePath("/people"); }
   return { ok: !error, error: err(error) };
 }
