@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import {
-  listVisiblePeople, activeInviteSet, storeSummaries, canUsePeopleTool, listRanks, loadPositionOptions,
+  listVisiblePeople, listResignedPeople, activeInviteSet, storeSummaries, canUsePeopleTool, listRanks, loadPositionOptions,
 } from "@/lib/people";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import PeopleTop from "@/components/people/PeopleTop";
@@ -37,10 +37,11 @@ export default async function PeoplePage() {
     );
   }
 
-  let people, inviteSet, ranks, states, isMas, areaRes, options;
+  let people, resigned, inviteSet, ranks, states, isMas, areaRes, options;
   try {
-    [people, inviteSet, ranks, states, isMas, areaRes, options] = await Promise.all([
+    [people, resigned, inviteSet, ranks, states, isMas, areaRes, options] = await Promise.all([
       listVisiblePeople(supabase),
+      listResignedPeople(supabase),
       activeInviteSet(supabase),
       listRanks(supabase),
       featureStates(supabase),
@@ -70,6 +71,7 @@ export default async function PeoplePage() {
   return (
     <PeopleTop
       people={people}
+      resigned={resigned}
       ranks={ranks}
       invited={[...inviteSet]}
       stores={stores}

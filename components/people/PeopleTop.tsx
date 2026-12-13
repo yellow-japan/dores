@@ -24,6 +24,7 @@ const regBadge: Record<string, { t: string; c: string }> = {
 
 export default function PeopleTop({
   people,
+  resigned = [],
   ranks,
   invited,
   stores,
@@ -33,6 +34,7 @@ export default function PeopleTop({
   options,
 }: {
   people: PersonLite[];
+  resigned?: PersonLite[];
   ranks: { id: string; name: string }[];
   invited: string[];
   stores: StoreSummary[];
@@ -54,6 +56,8 @@ export default function PeopleTop({
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [addMode, setAddMode] = useState<"none" | "one" | "bulk">("none");
+  const [resignedOpen, setResignedOpen] = useState(false);
+  const [resignedQ, setResignedQ] = useState("");
 
   // しぼり込みが変わったら1ページ目に戻す（描画中に前回値と比べる＝React推奨パターン）
   const filterSig = `${q}|${kind}|${rank}|${role}|${areaId}|${storeId}|${onlyUnreg}|${onlyNoPosition}`;
@@ -396,6 +400,67 @@ export default function PeopleTop({
                 </div>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      {/* 退職フォルダー（退職した人はここに入る。普段の一覧には出ない） */}
+      <section>
+        <button
+          type="button"
+          onClick={() => setResignedOpen((v) => !v)}
+          className="flex w-full items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-4 py-3 text-left backdrop-blur-md hover:bg-black/35"
+        >
+          <span className="flex items-center gap-2 font-bold text-white">
+            <span className="text-base">🗂️</span> 退職フォルダー
+            <span className="text-xs font-normal text-white/50">退職した人</span>
+          </span>
+          <span className="flex items-center gap-2 text-white/60">
+            <span className="text-sm font-black text-white">{resigned.length}人</span>
+            <span className="text-white/40">{resignedOpen ? "▲" : "▼"}</span>
+          </span>
+        </button>
+
+        {resignedOpen && (
+          <div className="mt-2 space-y-2">
+            {resigned.length === 0 ? (
+              <p className="rounded-xl bg-white/5 px-3 py-3 text-sm text-white/60">退職した人はいません。</p>
+            ) : (
+              <>
+                <label className="flex items-center gap-2 rounded-xl border border-white/12 bg-black/25 px-3 py-2">
+                  <IconSearch className="h-4 w-4 text-white/50" />
+                  <input
+                    value={resignedQ}
+                    onChange={(e) => setResignedQ(e.target.value)}
+                    placeholder="退職した人を名前・番号でさがす"
+                    className="w-full bg-transparent text-sm text-white placeholder-white/40 outline-none"
+                  />
+                </label>
+                <ul className="space-y-2">
+                  {resigned
+                    .filter((p) => {
+                      const k = resignedQ.trim().toLowerCase();
+                      return !k || p.display_name.toLowerCase().includes(k) || p.employee_code.toLowerCase().includes(k);
+                    })
+                    .map((p) => (
+                      <li key={p.id}>
+                        <Link
+                          href={`/people/person/${p.id}`}
+                          className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 hover:bg-white/10"
+                        >
+                          <span className="font-bold text-white/85">{p.display_name}</span>
+                          <span className="text-[11px] text-white/40">{p.employee_code}</span>
+                          <span className="ml-auto flex items-center gap-2">
+                            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60">{kindLabel[p.kind]}</span>
+                            {p.left_on && <span className="text-[11px] text-white/45">{p.left_on.replaceAll("-", "/")} 退職</span>}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+                {isMas && <p className="px-1 text-[11px] text-white/40">名前を押すとその人のページへ。本部は「手続き」から退職を取り消せます（在籍にもどすと一覧に戻ります）。</p>}
+              </>
+            )}
           </div>
         )}
       </section>

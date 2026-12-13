@@ -27,6 +27,7 @@ export type PersonLite = {
   rank_name: string | null;
   isTopDreamer: boolean;
   joined_on: string | null;
+  left_on: string | null;
   roles: string[];
 };
 
@@ -37,6 +38,7 @@ type RawPerson = {
   auth_user_id: string | null;
   employment_status: string;
   joined_on: string | null;
+  left_on: string | null;
   is_top_dreamer: boolean | null;
   assignments: {
     store_id: string | null;
@@ -83,6 +85,7 @@ function shape(p: RawPerson): PersonLite {
     rank_name: rank?.ranks?.name ?? null,
     isTopDreamer: p.is_top_dreamer === true,
     joined_on: p.joined_on,
+    left_on: p.left_on,
     roles,
   };
 }
@@ -90,7 +93,7 @@ function shape(p: RawPerson): PersonLite {
 // rank_history は people への外部キーが2本ある（person_id と changed_by）。
 // どちらで結ぶか明示しないと embed があいまいになりエラーになるため、person_id の外部キーを指定する。
 const SELECT =
-  "id, display_name, employee_code, auth_user_id, employment_status, joined_on, is_top_dreamer, " +
+  "id, display_name, employee_code, auth_user_id, employment_status, joined_on, left_on, is_top_dreamer, " +
   "assignments(store_id, position, end_on, assignment_type, stores(name, area_id)), " +
   "rank_history!rank_history_person_id_fkey(rank_id, achieved_on, ranks(name)), " +
   "role_grants(role, end_on)";
@@ -115,6 +118,18 @@ export async function listVisiblePeople(supabase: SupabaseClient): Promise<Perso
     .neq("employment_status", "resigned");
   throwIfError(error, "人材一覧");
   return ((data ?? []) as unknown as RawPerson[]).map(shape);
+}
+
+// 見える範囲の退職者（退職フォルダー用）。退職日の新しい順。RLS で範囲は自動で絞られる。
+export async function listResignedPeople(supabase: SupabaseClient): Promise<PersonLite[]> {
+  const { data, error } = await supabase
+    .from("people")
+    .select(SELECT)
+    .eq("employment_status", "resigned");
+  throwIfError(error, "退職者一覧");
+  return ((data ?? []) as unknown as RawPerson[])
+    .map(shape)
+    .sort((a, b) => (b.left_on ?? "").localeCompare(a.left_on ?? ""));
 }
 
 // ある店舗の在籍者（退職を除く）。
