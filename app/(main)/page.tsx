@@ -3,6 +3,8 @@ import HomeView, { type NoticeLite } from "@/components/HomeView";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
+import { homeShowFor } from "@/lib/home";
+import { getIsPlatformAdmin } from "@/lib/platform";
 import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
 import { canUseTasks, getMyTasks } from "@/lib/tasks";
 import { getHomeAgenda } from "@/lib/calendar";
@@ -47,24 +49,12 @@ export default async function HomePage() {
   // 立場レベル（追加の機能リンクの出し分け用）
   const { data: lvRaw } = await supabase.rpc("my_access_level");
   const level = Number(lvRaw ?? 0);
-  const isManager = level >= 4; // 店長以上
-  const isStaff = level >= 3;   // 社員以上
 
-  const show = {
-    notices: widgetAvailable(states, "notices"),
-    calendar: widgetAvailable(states, "calendar"),
-    myStore: widgetAvailable(states, "myStore"),
-    shift: widgetAvailable(states, "shift"),
-    task: widgetAvailable(states, "task"),
-    dailyReport: widgetAvailable(states, "dailyReport"),
-    myPeoplePower: widgetAvailable(states, "myPeoplePower"),
-    // 追加の機能リンク（使える機能＋立場で出し分け）
-    apps: true,
-    store: widgetAvailable(states, "myStore") && isStaff,
-    people: stateOf(states, "people") === "available" && isManager,
-    recruiting: stateOf(states, "recruiting") === "available" && isManager,
-    peopleAnalytics: widgetAvailable(states, "peopleAnalytics") && isManager,
-  };
+  // 代表（＝運営メンバー）だけ特殊枠。本部メンバー・社員は「わたしの人材力」をそのまま。
+  const isRep = await getIsPlatformAdmin(supabase);
+  const show = homeShowFor(states, level);
+  show.myPeoplePower = show.myPeoplePower && !isRep; // 代表のアカウントには「わたしの人材力」を出さない
+  const showHqPeoplePower = isRep && widgetAvailable(states, "myPeoplePower"); // 代表だけ：会社/個人の人材力＋見え方の確認
 
   // 「今日の日報」小窓：日報が使える＆本人が社員のときだけ用意
   let daily: Parameters<typeof HomeView>[0]["daily"] = null;
@@ -129,6 +119,7 @@ export default async function HomePage() {
         daily={daily}
         tasks={tasks}
         agenda={agenda}
+        showHqPeoplePower={showHqPeoplePower}
       />
     </div>
   );

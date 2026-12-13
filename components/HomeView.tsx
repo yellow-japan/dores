@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IconBell, IconCalendar, IconStore, IconClock, IconTask, IconReport, IconTarget, IconUser, IconChart } from "@/components/icons";
 import DailyReportForm from "@/components/daily/DailyReportForm";
+import HqPeoplePower from "@/components/HqPeoplePower";
 import type { DailyItem, DailyReport } from "@/lib/daily-report";
 
 export type NoticeLite = {
@@ -30,6 +31,7 @@ type Props = {
     today: { title: string; time: string; color: string; status: string }[];
     next: { title: string; date: string; time: string; color: string; status: string } | null;
   } | null;
+  showHqPeoplePower?: boolean; // 本部：会社/個人の人材力＋見え方の確認
 };
 
 function hm(time: string): string {
@@ -60,7 +62,7 @@ const DEFAULT_LAYOUT: HomeWidget[] = [
   { widget_key: "myPeoplePower", size: "large", enabled: true },
 ];
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, showHqPeoplePower }: Props) {
   // 立場の並び順で、使える＆ONの部品だけを集める。tile＝小窓 / block＝横いっぱい。
   const TILE = new Set(["calendar", "myStore", "shift", "task", "apps", "store", "people", "recruiting", "peopleAnalytics"]);
   const visible = (layout && layout.length > 0 ? layout : DEFAULT_LAYOUT)
@@ -158,6 +160,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         <p className="text-sm text-white/70">{dateStr}</p>
         <h1 className="mt-1 text-2xl font-bold text-white drop-shadow">おかえりなさい、{userName}さん</h1>
       </section>
+      {showHqPeoplePower && <HqPeoplePower />}
       {blocks}
       <p className="text-xs text-white/40">
         ホームに出す部品・大きさ・並びは、DO&rsquo;reS の運営が立場ごとに決めます。ほかの機能は下の「機能」から。
