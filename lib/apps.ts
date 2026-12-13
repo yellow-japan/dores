@@ -12,6 +12,7 @@ export const FEATURE_HREF: Record<string, string> = {
   people_analytics: "/people/analytics",
   recruiting: "/recruiting",
   notifications: "/notifications",
+  sales_overview: "/sales/overview",
   store_page: "/store",
   store_staff_list: "/store?tab=people",
   store_people_power: "/store?tab=people",
