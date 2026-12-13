@@ -61,7 +61,7 @@ export default async function HomePage() {
     // 追加の機能リンク（使える機能＋立場で出し分け）
     apps: true,
     store: widgetAvailable(states, "myStore") && isStaff,
-    people: widgetAvailable(states, "myPeoplePower") && isManager,
+    people: stateOf(states, "people") === "available" && isManager,
     recruiting: stateOf(states, "recruiting") === "available" && isManager,
     peopleAnalytics: widgetAvailable(states, "peopleAnalytics") && isManager,
   };

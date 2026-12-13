@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import { canUsePeopleTool, kindOfCode, loadPositionOptions, loadPersonPosition } from "@/lib/people";
-import { featureStates, widgetAvailable } from "@/lib/widgets";
+import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { getPersonDailySummary } from "@/lib/daily-report";
 import { getPersonTaskSummary } from "@/lib/tasks";
 import PersonView, { type HistoryRow } from "@/components/people/PersonView";
@@ -25,6 +25,16 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
   const { personId } = await params;
   const supabase = await createClient();
   const me = await getMe(supabase);
+
+  // 人材は「開発と反映」の出し分けに従う（出さない/準備中なら本部でも開けない）
+  if (stateOf(await featureStates(supabase), "people") !== "available") {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社では「人材」はまだ使えません。</p>
+      </div>
+    );
+  }
 
   const canUse = me ? await canUsePeopleTool(supabase, me.id) : false;
   if (!canUse) {

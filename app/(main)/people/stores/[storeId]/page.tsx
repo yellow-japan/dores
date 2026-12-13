@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { listStorePeople, activeInviteSet, canUsePeopleTool } from "@/lib/people";
+import { featureStates, stateOf } from "@/lib/widgets";
 import StorePeopleList from "@/components/people/StorePeopleList";
 
 // STEP3：店舗の中の一覧。パンくず・絞り込み・登録リンク・名前から個人ページへ。
@@ -14,6 +15,16 @@ export default async function StorePeoplePage({
   const { storeId } = await params;
   const supabase = await createClient();
   const me = await getMe(supabase);
+
+  // 人材は「開発と反映」の出し分けに従う（出さない/準備中なら本部でも開けない）
+  if (stateOf(await featureStates(supabase), "people") !== "available") {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社では「人材」はまだ使えません。</p>
+      </div>
+    );
+  }
 
   const canUse = me ? await canUsePeopleTool(supabase, me.id) : false;
   if (!canUse) {

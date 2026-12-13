@@ -54,19 +54,8 @@ export default async function AppsPage() {
       href: HREF[f.key] ?? null,
     }));
 
-  // 「人材」は本部の道具（Q1 代表決定）。people 機能の出し分けに関係なく、
-  //   本部・エリア長・店長にはいつでも出す（登録リンク・名簿・個人ページの入口）。
-  if (isManager && !items.some((it) => it.key === "people")) {
-    const pf = features.find((f) => f.key === "people");
-    items.push({
-      key: "people",
-      name: pf?.name ?? "人材",
-      description: "店舗→一覧→個人。登録リンク・名簿",
-      category: pf?.category ?? "people",
-      state: "available",
-      href: "/people",
-    });
-  }
+  // （人材 people は、ほかの機能と同じく「開発と反映」の出し分けに従う＝代表決定 2026-12-13。
+  //   「使える」のとき、見られる人は役職で決まる＝FEATURE_AUDIENCE の people='manager'。）
 
   // 売上の取り込み（本部の道具）。店舗ページの土台。本部だけに出す。
   if (isMas) {
