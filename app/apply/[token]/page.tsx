@@ -1,4 +1,14 @@
+import type { Metadata } from "next";
 import ApplyForm from "@/components/recruiting/ApplyForm";
+
+// 応募者は DO'reS を使わないので、この画面では DO'reS のPWA（manifest・アプリ名・アイコン）を出さない。
+//  ＝ホーム画面に追加しても DO'reS アプリとして残らない／目立たない。
+export const metadata: Metadata = {
+  title: "応募アンケート",
+  manifest: null,
+  appleWebApp: { capable: false },
+  icons: { icon: [], apple: [] },
+};
 
 // 公開の応募アンケート（ログインなし）。ドック等は出さない。
 export default async function ApplyPage({ params }: { params: Promise<{ token: string }> }) {

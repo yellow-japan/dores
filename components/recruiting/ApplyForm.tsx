@@ -88,7 +88,7 @@ export default function ApplyForm({ token }: { token: string }) {
   if (done) return (
     <div className="rounded-2xl border border-black/15 bg-amber-100/55 p-6 text-center">
       <p className="text-xl font-black text-black">ご回答ありがとうございました</p>
-      <p className="mt-2 text-sm text-black/70">面接でお会いできるのを楽しみにしています。</p>
+      <p className="mt-2 text-sm text-black/70">Zoomの画面をオンにしてお待ちください。</p>
     </div>
   );
 

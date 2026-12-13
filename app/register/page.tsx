@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import AuthShell from "@/components/AuthShell";
 import RegisterWizard from "./RegisterWizard";
+import LineBrowserNotice from "@/components/LineBrowserNotice";
 import { createClient } from "@/lib/supabase/server";
 import { resolveHost } from "@/lib/host";
 
@@ -26,6 +27,7 @@ export default async function RegisterPage() {
 
   return (
     <AuthShell title={info.displayName} subtitle="はじめての登録">
+      <LineBrowserNotice />
       <RegisterWizard />
     </AuthShell>
   );

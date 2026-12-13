@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import OpsBanner from "@/components/platform/OpsBanner";
+import LineBrowserNotice from "@/components/LineBrowserNotice";
 import { getMe, getBranding, getStoreName } from "@/lib/data";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { canUseTasks } from "@/lib/tasks";
@@ -49,6 +50,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
 
   return (
     <>
+      <LineBrowserNotice />
       {ops && (
         <OpsBanner
           companyName={ops.companyName}

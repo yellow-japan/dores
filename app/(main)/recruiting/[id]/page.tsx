@@ -28,6 +28,11 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
     return <div className="space-y-4"><Link href="/recruiting" className={rc.link}>← 採用</Link><p className={rc.item + " text-sm text-black/80"}>応募が見つかりません。</p></div>;
   }
   const { row, priv, hiredPersonId } = detail;
+  // 面接官の候補（休止は出さない）＋この応募の現在の面接官
+  const { data: ivList } = await supabase.rpc("list_interviewers", { p_include_inactive: false });
+  const interviewers = ((ivList ?? []) as { id: string; display_name: string }[]).map((r) => ({ id: r.id, name: r.display_name }));
+  const { data: appRow } = await supabase.from("applications").select("interviewer_id").eq("id", id).maybeSingle();
+  const currentInterviewerId = (appRow?.interviewer_id as string | null) ?? null;
   const answers = (priv && !priv.purged ? priv.answers : {}) as Record<string, unknown>;
   const notes = priv && !priv.purged
     ? { school: priv.school ?? "", school_year: priv.school_year ?? "", origin: priv.origin ?? "", residence: priv.residence ?? "", minutes: priv.minutes_to_store != null ? String(priv.minutes_to_store) : "", past_jobs: priv.past_jobs ?? "", impression: priv.impression ?? "", stars: priv.stars ?? 0 }
@@ -71,7 +76,7 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
       {/* 面接メモ（採用部・本部が打ち込む） */}
       {notes && <InterviewNotes applicationId={id} initial={notes} />}
 
-      <ApplicantDecision applicationId={id} status={row.status} hiredPersonId={hiredPersonId} />
+      <ApplicantDecision applicationId={id} status={row.status} hiredPersonId={hiredPersonId} interviewers={interviewers} currentInterviewerId={currentInterviewerId} />
     </div>
   );
 }

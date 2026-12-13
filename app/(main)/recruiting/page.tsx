@@ -23,7 +23,10 @@ export default async function RecruitingPage() {
     <div className={rc.screen + " space-y-4"}>
       <div className="flex items-center justify-between">
         <h1 className={rc.h1}>採用</h1>
-        <Link href="/recruiting/stats" className={rc.btnSub}>分析</Link>
+        <div className="flex gap-2">
+          <Link href="/recruiting/interviewers" className={rc.btnSub}>面接官</Link>
+          <Link href="/recruiting/stats" className={rc.btnSub}>分析</Link>
+        </div>
       </div>
 
       {options.isMas && <RecruitAdmin departments={options.departments} sources={options.sources} />}
