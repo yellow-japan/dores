@@ -51,9 +51,8 @@ export default function AppsLaunchpad({
   const total = groups.reduce((n, g) => n + g.items.length, 0);
 
   function open(it: AppItem) {
-    if (it.state !== "available") return;
-    if (it.href) router.push(it.href);
-    else alert(`「${it.name}」はまもなく使えます`);
+    // 使える＆行き先があるときだけ開く。準備中や行き先なしは何もしない（行き先の入れ忘れはテストで防ぐ）。
+    if (it.state === "available" && it.href) router.push(it.href);
   }
 
   return (
@@ -107,6 +106,7 @@ export default function AppsLaunchpad({
                     <Icon className="h-6 w-6" />
                   </span>
                   <span className="text-xs font-medium text-white/90">{it.name}</span>
+                  {preparing && <span className="text-[9px] text-white/45">まもなく使えます</span>}
                 </button>
               );
             })}

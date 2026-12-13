@@ -4,21 +4,10 @@ import { listFeatures, listFeatureCategories } from "@/lib/platform";
 import { featureStates, featureCatalog, audienceOf, canSeeFeature } from "@/lib/widgets";
 import { canUsePeopleTool, kindOfCode } from "@/lib/people";
 import AppsLaunchpad, { type AppItem } from "@/components/AppsLaunchpad";
+import { FEATURE_HREF as HREF } from "@/lib/apps";
 
 // 機能一覧（Launchpad）。並ぶのは、その会社で available / preparing の機能だけ。
-// 人の権限で見られない機能は出さない。hidden は出さない。
-const HREF: Record<string, string> = {
-  notices: "/notices",
-  notifications: "/notifications",
-  people: "/people",
-  calendar: "/calendar",
-  recruiting: "/recruiting",
-  store_page: "/store",
-  store_staff_list: "/store?tab=people",
-  store_people_power: "/store?tab=people",
-  meeting_notes: "/store?tab=meeting",
-  budget_admin: "/budget",
-};
+// 人の権限で見られない機能は出さない。hidden は出さない。行き先は lib/apps.ts（FEATURE_HREF）。
 
 export default async function AppsPage() {
   const supabase = await createClient();
