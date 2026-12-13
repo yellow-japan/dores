@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { deletePerson } from "@/app/(main)/store/actions";
+import ModalPortal from "@/components/ui/ModalPortal";
 
 // 登録前の人を「削除」する（本部だけ・まだログイン登録していない人だけ）。
 // データが何も無ければ完全に消える。あれば関数側で断られ、理由をそのまま表示する。
@@ -32,9 +33,8 @@ export default function DeletePersonButton({ personId, name }: { personId: strin
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4" onClick={() => !busy && setOpen(false)}>
-          <div className="absolute inset-0 bg-black/60" />
-          <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-neutral-900 p-4" onClick={(e) => e.stopPropagation()}>
+        <ModalPortal onClose={() => !busy && setOpen(false)}>
+          <div>
             <h3 className="text-base font-bold text-white">{name}さんを削除します</h3>
             <p className="mt-2 text-sm text-white/80">登録用のリンクも使えなくなります。</p>
             <p className="mt-1 text-[11px] text-white/45">
@@ -54,7 +54,7 @@ export default function DeletePersonButton({ personId, name }: { personId: strin
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

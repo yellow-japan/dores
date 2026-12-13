@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { resignStaff } from "@/app/(main)/store/actions";
+import ModalPortal from "@/components/ui/ModalPortal";
 
 const REASONS: { value: string; label: string }[] = [
   { value: "jiko", label: "自己都合" },
@@ -48,9 +49,8 @@ export default function RetireStaffButton({ personId, name, today, warnings }: {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4" onClick={reset}>
-          <div className="absolute inset-0 bg-black/60" />
-          <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-neutral-900 p-4" onClick={(e) => e.stopPropagation()}>
+        <ModalPortal onClose={reset}>
+          <div>
             {!confirming ? (
               <>
                 <h3 className="text-base font-bold text-white">{name}さんを退職にする</h3>
@@ -112,7 +112,7 @@ export default function RetireStaffButton({ personId, name, today, warnings }: {
               </>
             )}
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );
