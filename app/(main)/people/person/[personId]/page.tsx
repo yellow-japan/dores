@@ -135,6 +135,12 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       isMas={isMas}
       employmentStatus={person.employment_status}
       pendingResignation={(await supabase.rpc("pending_resignation", { p_person: personId })).data ?? null}
+      today={new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" })).toLocaleDateString("sv-SE")}
+      roleWarnings={
+        isMas && kind === "employee" && person.employment_status === "active"
+          ? ((await supabase.rpc("resign_role_warnings", { p_person: personId })).data ?? []) as string[]
+          : []
+      }
       show={show}
       history={history}
       dailyCard={show.dailyReport ? await getPersonDailySummary(supabase, personId) : null}

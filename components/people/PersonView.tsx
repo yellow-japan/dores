@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import InviteActions from "@/components/people/InviteActions";
 import PositionCard from "@/components/people/PositionCard";
 import CancelResignButton from "@/components/people/CancelResignButton";
+import RetireStaffButton from "@/components/people/RetireStaffButton";
 import type { PositionOptions, PersonPosition } from "@/lib/people";
 import { IconTarget, IconReport, IconStore, IconTask, IconStar, IconClock, IconChat, IconHistory, IconUser } from "@/components/icons";
 
@@ -31,6 +32,8 @@ type Props = {
   isMas?: boolean;
   employmentStatus?: string;
   pendingResignation?: string | null;
+  today?: string;
+  roleWarnings?: string[];
   show: {
     skillRadar: boolean; dailyReport: boolean; storePage: boolean; tasks: boolean;
     quests: boolean; shifts: boolean; interviewSheet: boolean; privateInfo: boolean; procedures: boolean;
@@ -288,6 +291,12 @@ export default function PersonView(props: Props) {
               <p className="text-sm text-white/55">この人は登録済みです。</p>
             )}
             <p className="text-xs text-white/45">区分・役職・ランク・所属（異動）は上の「立場」で設定します。アルバイトの退職は店舗ページから店長以上ができます。</p>
+            {p.isMas && p.kind === "employee" && p.employmentStatus === "active" && !p.pendingResignation && (
+              <div className="border-t border-white/10 pt-3">
+                <p className="mb-2 text-sm text-white/70">社員の退職（本部だけ）</p>
+                <RetireStaffButton personId={p.personId} name={p.nickname} today={p.today ?? ""} warnings={p.roleWarnings ?? []} />
+              </div>
+            )}
             {p.isMas && (p.employmentStatus === "resigned" || p.pendingResignation) && (
               <div className="border-t border-white/10 pt-3">
                 <p className="mb-2 text-sm text-white/70">
