@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { deletePerson } from "@/app/(main)/store/actions";
 import ModalPortal from "@/components/ui/ModalPortal";
 
 // 登録前の人を「削除」する（本部だけ・まだログイン登録していない人だけ）。
 // データが何も無ければ完全に消える。あれば関数側で断られ、理由をそのまま表示する。
 export default function DeletePersonButton({ personId, name }: { personId: string; name: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -16,11 +14,9 @@ export default function DeletePersonButton({ personId, name }: { personId: strin
   async function run() {
     setBusy(true); setErr("");
     const res = await deletePerson(personId);
-    setBusy(false);
-    if (!res.ok) { setErr(res.error ?? "削除できませんでした"); return; }
-    setOpen(false);
-    router.push("/people");
-    router.refresh();
+    if (!res.ok) { setBusy(false); setErr(res.error ?? "削除できませんでした"); return; }
+    // 確実に最新の一覧を出すため、人材トップへフルで移動（キャッシュを使わない）。
+    window.location.assign("/people");
   }
 
   return (

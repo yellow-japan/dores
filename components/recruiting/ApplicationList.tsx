@@ -12,7 +12,7 @@ const STATUS_ORDER: Record<AppStatus, number> = { applied: 0, hired: 1, rejected
 export default function ApplicationList({ apps }: { apps: ApplicationRow[] }) {
   const months = [...new Set(apps.map((a) => a.interview_on.slice(0, 7)))].sort().reverse();
   const [month, setMonth] = useState<string>("all");
-  const [status, setStatus] = useState<string>("all");
+  const [status, setStatus] = useState<string>("applied"); // 既定＝応募中
 
   const shown = apps
     .filter((a) => month === "all" || a.interview_on.slice(0, 7) === month)
@@ -44,7 +44,12 @@ export default function ApplicationList({ apps }: { apps: ApplicationRow[] }) {
       </div>
 
       {shown.length === 0 ? (
-        <p className={rc.item + " text-sm text-black/70"}>この条件の応募はありません。</p>
+        <div className={rc.item + " space-y-2 text-sm text-black/70"}>
+          <p>{status === "applied" && month === "all" ? "応募中の人はいません。" : "この条件の応募はありません。"}</p>
+          {status !== "all" && (
+            <button onClick={() => { setStatus("all"); setMonth("all"); }} className={rc.btnSub}>すべてを見る</button>
+          )}
+        </div>
       ) : (
         <ul className="space-y-2">
           {shown.map((a) => (

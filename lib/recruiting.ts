@@ -89,9 +89,12 @@ export async function getRecruitOptions(supabase: SupabaseClient): Promise<Recru
   };
 }
 
-export type SessionRow = { id: string; label: string; expires_at: string; used_count: number; revoked_at: string | null; is_open: boolean };
+export type SessionRow = { id: string; label: string; expires_at: string; used_count: number; revoked_at: string | null; is_open: boolean; url_token: string | null };
 export async function getSessions(supabase: SupabaseClient): Promise<SessionRow[]> {
-  const { data } = await supabase.from("interview_sessions").select("id, label, expires_at, used_count, revoked_at, is_open").order("created_at", { ascending: false });
+  const { data } = await supabase.from("interview_sessions")
+    .select("id, label, expires_at, used_count, revoked_at, is_open, url_token")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
   return (data ?? []) as SessionRow[];
 }
 
@@ -120,4 +123,26 @@ export async function getRetention(supabase: SupabaseClient): Promise<RetentionR
 export function pct(num: number, den: number): string {
   if (!den) return "—";
   return `${Math.round((num / den) * 100)}%`;
+}
+
+// ---- 分析v2（絞り込み×切り口） ----
+export type AnalyticsGroup = "month" | "area" | "store" | "interviewer" | "source";
+export type AnalyticsRow = {
+  gkey: string; label: string;
+  applied: number; hired: number; rejected: number; pending: number;
+  stay3_elig: number; stay3_stay: number;
+};
+export type AnalyticsFilters = { from: string; to: string; area: string | null; store: string | null; interviewer: string | null };
+
+export async function getAnalytics(
+  supabase: SupabaseClient, f: AnalyticsFilters, group: AnalyticsGroup,
+): Promise<AnalyticsRow[]> {
+  const { data } = await supabase.rpc("recruit_analytics", {
+    p_from: f.from, p_to: f.to, p_area: f.area, p_store: f.store, p_interviewer: f.interviewer, p_group: group,
+  });
+  return ((data ?? []) as Record<string, string>[]).map((r) => ({
+    gkey: r.gkey, label: r.label,
+    applied: Number(r.applied), hired: Number(r.hired), rejected: Number(r.rejected), pending: Number(r.pending),
+    stay3_elig: Number(r.stay3_elig), stay3_stay: Number(r.stay3_stay),
+  }));
 }

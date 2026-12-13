@@ -18,6 +18,8 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
   const [days, setDays] = useState("7");
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [delId, setDelId] = useState<string | null>(null);
 
   async function create() {
     setErr("");
@@ -34,7 +36,11 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
   }
   async function revoke(id: string) { setBusy(true); await sb.rpc("revoke_interview_session", { p_session: id }); setBusy(false); router.refresh(); }
   async function toggleOpen(id: string, open: boolean) { setBusy(true); await sb.rpc("set_interview_session_open", { p_session: id, p_open: open }); setBusy(false); router.refresh(); }
+  async function remove(id: string) { setBusy(true); await sb.rpc("delete_interview_session", { p_session: id }); setBusy(false); setDelId(null); router.refresh(); }
   async function copy() { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 手動 */ } }
+  async function copyRow(id: string, token: string) {
+    try { await navigator.clipboard.writeText(`${window.location.origin}/apply/${token}`); setCopiedId(id); setTimeout(() => setCopiedId(null), 1500); } catch { /* 手動 */ }
+  }
 
   return (
     <div className={`space-y-3 ${rc.card}`}>
@@ -85,11 +91,26 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
                     ・{s.used_count}人応募{!dead && `・期限 ${s.expires_at.slice(0, 10)}`}
                   </p>
                 </div>
-                {!dead && (
-                  <div className="flex shrink-0 gap-1.5">
+                {!dead ? (
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                    {s.url_token
+                      ? <button onClick={() => copyRow(s.id, s.url_token!)} disabled={busy} className={rc.btnSub}>{copiedId === s.id ? "コピー済" : "コピー"}</button>
+                      : <span className="self-center text-[11px] text-black/40">再コピー不可</span>}
                     <button onClick={() => toggleOpen(s.id, !s.is_open)} disabled={busy}
                       className={s.is_open ? rc.btnSub : rc.btn}>{s.is_open ? "受付を終了" : "受付を開始"}</button>
                     <button onClick={() => revoke(s.id)} disabled={busy} className={rc.btnSub}>止める</button>
+                  </div>
+                ) : delId === s.id ? (
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-[11px] text-black/60">一覧から消します。応募者のデータは消えません</span>
+                    <div className="flex gap-1.5">
+                      <button onClick={() => remove(s.id)} disabled={busy} className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-rose-500">消す</button>
+                      <button onClick={() => setDelId(null)} disabled={busy} className={rc.btnSub}>やめる</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 gap-1.5">
+                    <button onClick={() => setDelId(s.id)} disabled={busy} className={rc.btnSub}>削除</button>
                   </div>
                 )}
               </div>
