@@ -31,6 +31,35 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // 退職した人はログインできない：ログイン中でも在籍が「退職(resigned)」になっていたら
+  // 即サインアウトして /login?reason=resigned に戻す。
+  //  ・退職予定（未来日・まだ在籍 active）の間は今まで通り使える（resigned になるのは退職日以降）。
+  //  ・本部が「退職を取り消す」と在籍にもどるので、また入れるようになる。
+  //  ・運営（people に居ない）や未ログインは対象外。
+  if (user) {
+    const { data: me } = await supabase
+      .from("people")
+      .select("employment_status")
+      .eq("auth_user_id", user.id)
+      .maybeSingle();
+    if (me?.employment_status === "resigned") {
+      try { await supabase.auth.signOut(); } catch { /* 下でCookieを消すので続行 */ }
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = "reason=resigned";
+      const redirect = NextResponse.redirect(url);
+      // サインアウトで消したCookieをリダイレクトに引き継ぐ（ループ防止）
+      response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+      // 念のため、認証Cookie(sb-…-auth-token)は名前でも必ず消す（signOutが失敗してもループしない）
+      request.cookies.getAll().forEach((c) => {
+        if (c.name.startsWith("sb-") && c.name.includes("-auth-token")) {
+          redirect.cookies.set(c.name, "", { maxAge: 0, path: "/" });
+        }
+      });
+      return redirect;
+    }
+  }
+
   const path = request.nextUrl.pathname;
   const isPublic =
     path === "/login" ||

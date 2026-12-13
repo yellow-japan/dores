@@ -7,8 +7,9 @@ import { resolveHost } from "@/lib/host";
 
 // URL（ホスト名）で画面を分ける（追加7・データ化）：
 //   dores-home → DO'reS運営ログイン（黒）／会社URL → その会社のログイン／未登録 → 入口なし
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
   const h = await headers();
+  const { reason } = await searchParams;
   const supabase = await createClient();
   const info = await resolveHost(supabase, h.get("host"));
 
@@ -34,6 +35,11 @@ export default async function LoginPage() {
           </h1>
           <p className="mt-2 text-sm text-white/70">ログインしてください</p>
         </div>
+        {reason === "resigned" && (
+          <p className="mb-4 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 py-2 text-center text-sm text-amber-100">
+            退職の手続きが済んでいるため、ログインできません。
+          </p>
+        )}
         <LoginForm />
       </div>
     </div>
