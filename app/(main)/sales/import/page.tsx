@@ -66,6 +66,7 @@ export default async function SalesImportPage({ searchParams }: { searchParams: 
                   {l.period_from ?? "日付不明"}{l.period_from !== l.period_to ? `〜${l.period_to ?? ""}` : ""}
                   ・{IMPORT_SOURCE_LABEL[l.source] ?? l.source}・取り込み {l.imported_count}店
                   {l.held_rows.length > 0 && <>・保留 {l.held_rows.length}店</>}
+                  {l.moved_to && <>・<span className={l.moved_to === "要確認" ? "text-amber-300/90" : l.moved_to === "移動できませんでした" ? "text-rose-300/90" : "text-white/55"}>{l.moved_to === "移動できませんでした" ? "移動できず" : `→${l.moved_to}`}</span></>}
                 </p>
                 {l.held_rows.length > 0 && (
                   <p className="mt-0.5 text-xs text-amber-300/90">知らない店名：{l.held_rows.map((h) => h.name).join("、")}（対応表で決めてください）</p>

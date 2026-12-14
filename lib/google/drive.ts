@@ -7,7 +7,9 @@ import crypto from "node:crypto";
 //  共有：代表が、取り込みたいフォルダをこのサービスアカウントのメールに「閲覧者」で共有する。
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+// 取り込んだファイルを「処理済み」「要確認」へ移す（親の付け替え）ため、読み取り専用ではなく編集もできる範囲にする。
+// ※サービスアカウントは共有されたフォルダ/ファイルにしか触れない（全ドライブを触れるわけではない）。
+const SCOPE = "https://www.googleapis.com/auth/drive";
 
 export function driveConfigured(): boolean {
   return !!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL && !!process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
@@ -72,6 +74,8 @@ async function listCsvInFolder(folderId: string, token: string): Promise<DriveFi
       fields: "nextPageToken, files(id, name, modifiedTime)",
       orderBy: "name",
       pageSize: "1000",
+      // 他ユーザー(代表)のマイドライブ内で共有されたフォルダの中身も確実に見えるように allDrives で検索する。
+      corpora: "allDrives",
       supportsAllDrives: "true",
       includeItemsFromAllDrives: "true",
     });
@@ -87,15 +91,17 @@ async function listCsvInFolder(folderId: string, token: string): Promise<DriveFi
   return files;
 }
 
-// 1フォルダ直下のサブフォルダID（ゴミ箱は除く）
-async function listSubfolderIds(folderId: string, token: string): Promise<string[]> {
-  const ids: string[] = [];
+// 1フォルダ直下のサブフォルダ（id・名前。ゴミ箱は除く）
+export type DriveFolder = { id: string; name: string };
+async function listSubfolders(folderId: string, token: string): Promise<DriveFolder[]> {
+  const out: DriveFolder[] = [];
   let pageToken: string | undefined;
   do {
     const params = new URLSearchParams({
       q: `'${folderId}' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'`,
-      fields: "nextPageToken, files(id)",
+      fields: "nextPageToken, files(id, name)",
       pageSize: "1000",
+      corpora: "allDrives",
       supportsAllDrives: "true",
       includeItemsFromAllDrives: "true",
     });
@@ -104,11 +110,46 @@ async function listSubfolderIds(folderId: string, token: string): Promise<string
       headers: { authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw new Error(`ドライブのフォルダ一覧取得に失敗しました（${res.status}）。フォルダの共有をご確認ください。`);
-    const json = (await res.json()) as { files?: { id: string }[]; nextPageToken?: string };
-    ids.push(...(json.files ?? []).map((f) => f.id));
+    const json = (await res.json()) as { files?: DriveFolder[]; nextPageToken?: string };
+    out.push(...(json.files ?? []));
     pageToken = json.nextPageToken;
   } while (pageToken);
-  return ids;
+  return out;
+}
+
+// 取り込み後の移動先フォルダ名
+export const DONE_FOLDER = "処理済み";
+export const CHECK_FOLDER = "要確認";
+
+// サブフォルダを探す。無ければ作る（親の直下）。id を返す。
+export async function ensureSubfolder(parentId: string, name: string, token: string): Promise<string> {
+  const subs = await listSubfolders(parentId, token);
+  const found = subs.find((f) => f.name === name);
+  if (found) return found.id;
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ name, mimeType: "application/vnd.google-apps.folder", parents: [parentId] }),
+  });
+  if (!res.ok) throw new Error(`フォルダ「${name}」を作れませんでした（${res.status}）。`);
+  return ((await res.json()) as { id: string }).id;
+}
+
+// ファイルを別フォルダへ移す（親の付け替えだけ。削除はしない）。
+export async function moveFile(fileId: string, newParentId: string, token: string): Promise<void> {
+  const g = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=parents&supportsAllDrives=true`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!g.ok) throw new Error(`ファイルの親の取得に失敗（${g.status}）。`);
+  const cur = ((await g.json()) as { parents?: string[] }).parents ?? [];
+  if (cur.length === 1 && cur[0] === newParentId) return; // すでにそこにある
+  const params = new URLSearchParams({ addParents: newParentId, removeParents: cur.join(","), supportsAllDrives: "true", fields: "id, parents" });
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?${params}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: "{}",
+  });
+  if (!res.ok) throw new Error(`ファイルの移動に失敗（${res.status}）。`);
 }
 
 // 登録フォルダの直下 ＋ その直下のサブフォルダ（1階層下まで。例：「処理済み」）の CSV 一覧。
@@ -116,14 +157,14 @@ async function listSubfolderIds(folderId: string, token: string): Promise<string
 //  同じDriveファイルIDは1回だけ返す（二重取り込み防止は source_file_id 側でも効く）。
 //  ※サブフォルダのさらに下（2階層以上）は見ない。
 export async function listCsvFiles(folderId: string, token: string): Promise<DriveFile[]> {
-  const subIds = await listSubfolderIds(folderId, token);
-  const all: DriveFile[] = [];
-  for (const fid of [folderId, ...subIds]) {
-    all.push(...(await listCsvInFolder(fid, token)));
-  }
+  const subs = await listSubfolders(folderId, token);
+  // 直下は新しい順（自動取り込みを速くするため先に処理）。サブ（処理済み・要確認など）は後ろ。
+  const top = (await listCsvInFolder(folderId, token)).sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1));
+  const sub: DriveFile[] = [];
+  for (const s of subs) sub.push(...(await listCsvInFolder(s.id, token)));
   // 同じファイルIDは1回だけ（親とサブに同一IDが見えた場合などの保険）
   const seen = new Set<string>();
-  return all.filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true)));
+  return [...top, ...sub].filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true)));
 }
 
 // ファイルの中身（テキスト）

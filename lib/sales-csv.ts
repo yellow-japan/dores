@@ -12,10 +12,21 @@ export type SalesRow = {
 };
 
 export function parseFilenameDates(fileName: string): { from: string | null; to: string | null } {
+  const fmt8 = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  const fmtDash = (s: string) => s; // YYYY-MM-DD はそのまま
+  // ① 8桁-8桁（例 20261213-20261213 / 範囲 20261201-20261231）
   const m = fileName.match(/(\d{8})\s*-\s*(\d{8})/);
-  if (!m) return { from: null, to: null };
-  const fmt = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
-  return { from: fmt(m[1]), to: fmt(m[2]) };
+  if (m) return { from: fmt8(m[1]), to: fmt8(m[2]) };
+  // ② YYYY-MM-DD 〜 YYYY-MM-DD（ハイフン区切りの日付が2つ）
+  const m2 = fileName.match(/(20\d{2}-\d{2}-\d{2}).*?(20\d{2}-\d{2}-\d{2})/);
+  if (m2) return { from: fmtDash(m2[1]), to: fmtDash(m2[2]) };
+  // ③ 1つの日付しか無いとき＝その1日分として扱う（ダイニーの1日ダウンロード名に対応）。
+  //    20xx 年のみ採用（IDなどの誤検知を避ける）。
+  const one = fileName.match(/(20\d{6})/);
+  if (one) { const d = fmt8(one[1]); return { from: d, to: d }; }
+  const oneDash = fileName.match(/(20\d{2}-\d{2}-\d{2})/);
+  if (oneDash) return { from: oneDash[1], to: oneDash[1] };
+  return { from: null, to: null };
 }
 
 export function isOneDay(from: string | null, to: string | null): boolean {

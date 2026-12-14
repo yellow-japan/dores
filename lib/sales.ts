@@ -25,13 +25,14 @@ export type ImportLogRow = {
   held_rows: HeldRow[];
   note: string | null;
   source: string;
+  moved_to: string | null;
   created_at: string;
 };
 
 export async function getImportLogs(supabase: SupabaseClient, limit = 60): Promise<ImportLogRow[]> {
   const { data } = await supabase
     .from("sales_import_log")
-    .select("id, source_file, period_from, period_to, status, imported_count, held_rows, note, source, created_at")
+    .select("id, source_file, period_from, period_to, status, imported_count, held_rows, note, source, moved_to, created_at")
     .order("created_at", { ascending: false })
     .limit(limit);
   return (data ?? []) as ImportLogRow[];
