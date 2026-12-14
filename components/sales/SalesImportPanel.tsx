@@ -21,12 +21,21 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
   const [from, setFrom] = useState(""); const [bfMsg, setBfMsg] = useState(""); const [bfErr, setBfErr] = useState(""); const [bfBusy, setBfBusy] = useState(false);
   const [bfDiag, setBfDiag] = useState<{ listed: number; matched: number; sampleNames: string[] } | null>(null);
 
+  // ドライブのフォルダURL（リンク）を貼ってもOK。フォルダIDを自動で取り出す。
+  function extractFolderId(input: string): string {
+    const s = input.trim();
+    const m = s.match(/\/folders\/([A-Za-z0-9_-]{10,})/) ?? s.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+    return m ? m[1] : s;
+  }
+
   async function saveConfig() {
     setCfgMsg(""); setCfgErr(""); setCfgBusy(true);
-    const { error } = await sb.rpc("set_sales_import_config", { p_folder: folder.trim() || null, p_enabled: enabled });
+    const id = extractFolderId(folder);
+    const { error } = await sb.rpc("set_sales_import_config", { p_folder: id || null, p_enabled: enabled });
     setCfgBusy(false);
     if (error) { setCfgErr(error.message.replace(/^.*:\s*/, "")); return; }
-    setCfgMsg("保存しました。"); router.refresh();
+    setFolder(id);
+    setCfgMsg("保存しました。" + (id && id !== folder.trim() ? "（リンクからフォルダIDを取り出しました）" : "")); router.refresh();
   }
 
   async function uploadFiles(files: FileList | File[]) {
@@ -70,8 +79,8 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
         <h2 className={sc.h2}>自動取り込みの設定</h2>
         <p className="text-xs text-white/55">DO&rsquo;reS 専用の Google サービスアカウントに、CSV の入ったドライブのフォルダを「閲覧者」で共有してください。そのフォルダの ID をここに入れます（2時間おきに自動で読み込みます）。</p>
         <label className="block space-y-1">
-          <span className="text-xs text-white/55">ドライブのフォルダ ID</span>
-          <input value={folder} onChange={(e) => setFolder(e.target.value)} className={`${sc.field} w-full`} placeholder="例）1AbCdEf…（フォルダURLの最後の部分）" />
+          <span className="text-xs text-white/55">ドライブのフォルダ ID（フォルダのリンクを貼ってもOK）</span>
+          <input value={folder} onChange={(e) => setFolder(e.target.value)} className={`${sc.field} w-full`} placeholder="フォルダのリンクを貼り付け（またはID）" />
         </label>
         <label className="flex items-center gap-2 text-sm text-white/80">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> 自動取り込みを有効にする
