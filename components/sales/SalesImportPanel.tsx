@@ -19,7 +19,7 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
   const [drag, setDrag] = useState(false);
 
   const [from, setFrom] = useState(""); const [bfMsg, setBfMsg] = useState(""); const [bfErr, setBfErr] = useState(""); const [bfBusy, setBfBusy] = useState(false);
-  const [bfDiag, setBfDiag] = useState<{ listed: number; matched: number; sampleNames: string[]; folderId?: string; folderVisible?: boolean; folderName?: string | null; serviceAccount?: string | null } | null>(null);
+  const [bfDiag, setBfDiag] = useState<{ listed: number; matched: number; sampleNames: string[]; folderId?: string; folderVisible?: boolean; folderName?: string | null; serviceAccount?: string | null; tokenEmail?: string | null; folderError?: string | null } | null>(null);
 
   // ドライブのフォルダURL（リンク）を貼ってもOK。フォルダIDを自動で取り出す。
   function extractFolderId(input: string): string {
@@ -125,8 +125,10 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
         {bfMsg && <p className={sc.okMsg}>{bfMsg}</p>}
         {bfDiag && (
           <div className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs text-white/70">
-            {bfDiag.serviceAccount && <p className="break-all">使用中のサービスアカウント：<b className="text-white">{bfDiag.serviceAccount}</b><br /><span className="text-white/45">（このメールに、フォルダを「編集者」で共有してください）</span></p>}
+            {bfDiag.serviceAccount && <p className="break-all">設定のサービスアカウント：<b className="text-white">{bfDiag.serviceAccount}</b></p>}
+            {bfDiag.tokenEmail && <p className="break-all">実際のアカウント(Google)：<b className="text-white">{bfDiag.tokenEmail}</b><br /><span className="text-white/45">（このメールに、フォルダを「編集者」で共有してください）</span></p>}
             <p className="mt-1">読み込み中のフォルダ：<b className="text-white">{bfDiag.folderVisible ? (bfDiag.folderName ?? "（名前不明）") : "見えていません"}</b></p>
+            {bfDiag.folderError && <p className="break-all text-rose-300/90">フォルダ取得エラー：{bfDiag.folderError}</p>}
             {bfDiag.folderId && <p className="break-all text-white/40">ID: {bfDiag.folderId}</p>}
             <p className="mt-1">フォルダで見えたCSV：<b className="text-white">{bfDiag.listed}</b> 件／取り込み対象（1日分）：<b className="text-white">{bfDiag.matched}</b> 件</p>
             {bfDiag.folderVisible === false && <p className="mt-1 text-rose-300/90">このフォルダがサービスアカウントから見えていません。フォルダIDが違うか、共有がまだです。</p>}

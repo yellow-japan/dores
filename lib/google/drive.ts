@@ -166,14 +166,36 @@ export async function listCsvFiles(folderId: string, token: string): Promise<Dri
   return [...top, ...sub].filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true)));
 }
 
-// サービスアカウントがそのフォルダを見えているか（名前が取れるか）。診断用。
-export async function getFolderMeta(folderId: string, token: string): Promise<{ id: string; name: string } | null> {
+// このトークンが実際にどのアカウントか（Google が見ている本人）。診断用。
+export async function getTokenEmail(token: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { user?: { emailAddress?: string } };
+    return j.user?.emailAddress ?? null;
+  } catch { return null; }
+}
+
+// サービスアカウントがそのフォルダを見えているか（files.get）。診断用。失敗時は Google のエラーをそのまま返す。
+export type FolderProbe =
+  | { ok: true; id: string; name: string }
+  | { ok: false; status: number; message: string };
+export async function getFolderMeta(folderId: string, token: string): Promise<FolderProbe> {
   const res = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,name,mimeType&supportsAllDrives=true`, {
     headers: { authorization: `Bearer ${token}` },
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    let msg = res.statusText;
+    try {
+      const body = (await res.json()) as { error?: { message?: string } };
+      if (body?.error?.message) msg = body.error.message;
+    } catch { /* テキストが取れなければステータスだけ */ }
+    return { ok: false, status: res.status, message: msg };
+  }
   const j = (await res.json()) as { id: string; name: string };
-  return { id: j.id, name: j.name };
+  return { ok: true, id: j.id, name: j.name };
 }
 
 // ファイルの中身（テキスト）
