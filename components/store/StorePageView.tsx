@@ -118,7 +118,7 @@ function StoreTurnoverCard({ turnover }: { turnover: { series: TurnoverRow[]; re
 
 // 着地予想カード（今のペース）。過去の月は確定の実績。
 function ForecastCard({ fc, label }: { fc: Forecast; label: string }) {
-  const isForecast = fc.remainingDays > 0; // 残りの営業日がある＝今のペースの予想
+  const isForecast = !fc.isClosed; // 過ぎた月だけ「確定」。今月は残り0日でも着地予想。
   return (
     <div className="mb-4 rounded-2xl bg-amber-400 p-4 text-black">
       <div className="text-sm font-semibold">{label}の{isForecast ? "着地予想（今のペース）" : "実績（確定）"}</div>
@@ -146,7 +146,7 @@ function ForecastCard({ fc, label }: { fc: Forecast; label: string }) {
         {fc.forecastAov != null && <span>客単価 {yen(fc.forecastAov)}</span>}
       </div>
       {isForecast && fc.method !== "recent" && (
-        <div className="mt-1 text-[11px] text-black/60">※一部の日は{fc.method === "prevyear" ? "前年同月" : "日割り予算"}で予想</div>
+        <div className="mt-1 text-[11px] text-black/60">※一部の日は{fc.method === "prevyear" ? "前年同月" : "今月の平均"}で予想</div>
       )}
     </div>
   );
@@ -155,9 +155,9 @@ function ForecastCard({ fc, label }: { fc: Forecast; label: string }) {
 export default function StorePageView(props: {
   storeName: string; stores: { id: string; name: string; area_id?: string | null }[];
   areas: { id: string; name: string }[]; isMas: boolean; primaryStoreId: string | null; selectedId: string;
-  isStaffView: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; canRetire?: boolean; today?: string; selectedMonth?: string; data: Data;
+  isStaffView: boolean; showOverviewLink?: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; canRetire?: boolean; today?: string; selectedMonth?: string; data: Data;
 }) {
-  const { storeName, stores, areas, isMas, primaryStoreId, selectedId, isStaffView, show, canBudget, canTarget, data } = props;
+  const { storeName, stores, areas, isMas, primaryStoreId, selectedId, isStaffView, showOverviewLink, show, canBudget, canTarget, data } = props;
   const router = useRouter();
   const [tab, setTab] = useState(props.tab);
   const selectedStore = stores.find((s) => s.id === selectedId);
@@ -183,6 +183,9 @@ export default function StorePageView(props: {
 
   const header = (
     <div className="mb-4">
+      {showOverviewLink && (
+        <Link href="/store" className="mb-1 inline-block text-sm text-white/70 hover:text-white">← 全店一覧</Link>
+      )}
       {isMas ? (
         <>
           <div className="text-sm text-white/55">店舗一覧</div>
