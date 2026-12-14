@@ -66,10 +66,10 @@ export async function getStoreMap(supabase: SupabaseClient): Promise<StoreMapRow
   }));
 }
 
-export type StoreOption = { id: string; name: string };
+export type StoreOption = { id: string; name: string; status?: string };
 export async function getStoreOptions(supabase: SupabaseClient): Promise<StoreOption[]> {
   const { data } = await supabase.from("stores").select("id, name, status").neq("status", "closed").order("name");
-  return ((data ?? []) as { id: string; name: string }[]).map((s) => ({ id: s.id, name: s.name }));
+  return ((data ?? []) as { id: string; name: string; status: string }[]).map((s) => ({ id: s.id, name: s.name, status: s.status }));
 }
 
 // 対応表に無いダイニー店名（記録の保留行から集めて、似た店を候補に）

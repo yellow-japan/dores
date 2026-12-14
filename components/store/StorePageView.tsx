@@ -153,7 +153,7 @@ function ForecastCard({ fc, label }: { fc: Forecast; label: string }) {
 }
 
 export default function StorePageView(props: {
-  storeName: string; stores: { id: string; name: string; area_id?: string | null }[];
+  storeName: string; stores: { id: string; name: string; area_id?: string | null; status?: string }[];
   areas: { id: string; name: string }[]; isMas: boolean; primaryStoreId: string | null; selectedId: string;
   isStaffView: boolean; showOverviewLink?: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; canRetire?: boolean; today?: string; selectedMonth?: string; data: Data;
 }) {
@@ -197,7 +197,7 @@ export default function StorePageView(props: {
             <select value={storesInArea.some((s) => s.id === selectedId) ? selectedId : ""}
               onChange={(e) => e.target.value && router.push(`/store?s=${e.target.value}`)} className={selClass}>
               {!storesInArea.some((s) => s.id === selectedId) && <option value="">店舗を選ぶ</option>}
-              {storesInArea.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {storesInArea.map((s) => <option key={s.id} value={s.id}>{s.name}{s.status === "preparing" ? "（オープン前）" : ""}</option>)}
             </select>
           </div>
           <h1 className="mt-2 text-2xl font-bold text-white">{storeName}</h1>
@@ -208,7 +208,7 @@ export default function StorePageView(props: {
             <span>{isPrimary ? "担当店舗" : "店舗"}</span>
             {stores.length > 1 && (
               <select value={selectedId} onChange={(e) => router.push(`/store?s=${e.target.value}`)} className={selClass}>
-                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.id === primaryStoreId ? "（担当）" : ""}</option>)}
+                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.id === primaryStoreId ? "（担当）" : ""}{s.status === "preparing" ? "（オープン前）" : ""}</option>)}
               </select>
             )}
           </div>

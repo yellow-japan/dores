@@ -18,9 +18,14 @@ function rateColor(r: number | null, t: OverviewThresholds): string {
   return "text-amber-200";
 }
 
-export default function StoreOverview({ rows, thresholds, date }: { rows: OverviewRow[]; thresholds: OverviewThresholds; date: string }) {
+export default function StoreOverview({ rows: allRows, thresholds, date, isMas }: { rows: OverviewRow[]; thresholds: OverviewThresholds; date: string; isMas?: boolean }) {
   const [sort, setSort] = useState<SortKey>("order");
   const [desc, setDesc] = useState(true);
+  const [preOpen, setPreOpen] = useState(false);
+
+  // 準備中（オープン前）は通常の行・合計から外し、下にまとめる
+  const prep = useMemo(() => allRows.filter((r) => r.store_status === "preparing"), [allRows]);
+  const rows = useMemo(() => allRows.filter((r) => r.store_status !== "preparing"), [allRows]);
 
   // エリアごとにまとめる（並びは渡された順＝店舗の並び順）
   const areas = useMemo(() => {
@@ -65,9 +70,12 @@ export default function StoreOverview({ rows, thresholds, date }: { rows: Overvi
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-black text-white">店舗（全店一覧）</h1>
-        <p className="mt-1 text-xs text-white/55">前日＝{date.replaceAll("-", "/")}。店名を押すとその店の店舗ページへ。見出しを押すと並べ替え。</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-black text-white">店舗（全店一覧）</h1>
+          <p className="mt-1 text-xs text-white/55">前日＝{date.replaceAll("-", "/")}。店名を押すとその店の店舗ページへ。見出しを押すと並べ替え。</p>
+        </div>
+        {isMas && <Link href="/store/status" className="shrink-0 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">店の状態・オープン日</Link>}
       </div>
 
       {/* PC：表 */}
@@ -170,7 +178,33 @@ export default function StoreOverview({ rows, thresholds, date }: { rows: Overvi
         </div>
       </div>
 
-      <p className="text-[11px] text-white/40">人時売上・仕入れ原価率は準備中です。見られる店だけを集計しています。</p>
+      {/* オープン前（準備中）＝合計に入れない。店名だけ、たたんで出す。 */}
+      {prep.length > 0 && (
+        <section>
+          <button
+            type="button"
+            onClick={() => setPreOpen((v) => !v)}
+            className="flex w-full items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-4 py-3 text-left backdrop-blur-md hover:bg-black/35"
+          >
+            <span className="font-bold text-white/85">🚧 オープン前 <span className="text-sm font-normal text-white/50">（{prep.length}店）</span></span>
+            <span className="text-white/40">{preOpen ? "▲" : "▼"}</span>
+          </button>
+          {preOpen && (
+            <ul className="mt-2 space-y-2">
+              {prep.map((r) => (
+                <li key={r.store_id}>
+                  <Link href={`/store?s=${r.store_id}`} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 hover:bg-white/10">
+                    <span className="font-bold text-white/85">{r.store_name}</span>
+                    <span className="text-[11px] text-amber-200/80">オープン前</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <p className="text-[11px] text-white/40">人時売上・仕入れ原価率は準備中です。見られる店だけを集計しています。オープン前の店は合計に入れていません。</p>
     </div>
   );
 }

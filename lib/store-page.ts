@@ -35,7 +35,7 @@ const sumBy = <T>(rows: T[], f: (r: T) => number | null | undefined): number =>
 const ratio = (a: number | null, b: number | null): number | null =>
   a == null || !b || b === 0 ? null : a / b;
 
-export type StoreRef = { id: string; name: string; area_id: string | null };
+export type StoreRef = { id: string; name: string; area_id: string | null; status?: string };
 
 // 見てよい店（can_see_sales が通る直営・FC）。切り替え用。
 export async function getViewableStores(supabase: SupabaseClient): Promise<StoreRef[]> {
@@ -45,7 +45,7 @@ export async function getViewableStores(supabase: SupabaseClient): Promise<Store
   for (const s of stores) {
     if (s.status === "closed") continue;
     const { data: ok } = await supabase.rpc("can_see_sales", { p_store_id: s.id });
-    if (ok === true) out.push({ id: s.id, name: s.name, area_id: s.area_id });
+    if (ok === true) out.push({ id: s.id, name: s.name, area_id: s.area_id, status: s.status });
   }
   return out;
 }

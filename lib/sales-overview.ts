@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type OverviewRow = {
-  store_id: string; store_name: string; area_id: string | null; area_name: string | null;
+  store_id: string; store_name: string; area_id: string | null; area_name: string | null; store_status?: string;
   day_sales: number | null; day_budget: number | null; day_budget_rate: number | null; day_prevyear: number | null; day_prevyear_rate: number | null;
   mtd_sales: number | null; mtd_budget: number | null; mtd_budget_rate: number | null;
   forecast_sales: number | null; forecast_budget_rate: number | null; forecast_target_rate: number | null; month_budget: number | null; month_target: number | null;

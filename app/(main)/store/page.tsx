@@ -39,7 +39,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     const { rows, thresholds } = await loadSalesOverview(supabase, yday);
     return (
       <div className="mx-auto w-full max-w-4xl">
-        <StoreOverview rows={rows} thresholds={thresholds} date={yday} />
+        <StoreOverview rows={rows} thresholds={thresholds} date={yday} isMas={isMas} />
       </div>
     );
   }

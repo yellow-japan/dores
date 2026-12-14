@@ -49,7 +49,7 @@ export default function StoreMapEditor({ maps, stores, suggestions }: {
           <input value={newName} onChange={(e) => setNewName(e.target.value)} className={`${sc.field} min-w-[12rem] flex-1`} placeholder="ダイニーの店名（CSVの表記）" />
           <select value={newStore} onChange={(e) => setNewStore(e.target.value)} className={sc.field}>
             <option value="">店を選ぶ…</option>
-            {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.status === "preparing" ? "（オープン前）" : ""}</option>)}
           </select>
           <button onClick={() => save(newName, newStore)} disabled={busy === newName} className={sc.btn}>足す</button>
         </div>
@@ -88,7 +88,7 @@ function SuggestRow({ s, stores, busy, onSave }: {
       <span className="min-w-[10rem] flex-1 text-sm text-white">{s.dinii_name}</span>
       <select value={store} onChange={(e) => setStore(e.target.value)} className={sc.field}>
         <option value="">店を選ぶ…</option>
-        {stores.map((o) => <option key={o.id} value={o.id}>{o.name}{s.candidate_store_id === o.id ? "（候補）" : ""}</option>)}
+        {stores.map((o) => <option key={o.id} value={o.id}>{o.name}{s.candidate_store_id === o.id ? "（候補）" : ""}{o.status === "preparing" ? "（オープン前）" : ""}</option>)}
       </select>
       <button onClick={() => onSave(s.dinii_name, store)} disabled={busy === s.dinii_name || !store} className={sc.btn}>この店に決める</button>
     </div>
