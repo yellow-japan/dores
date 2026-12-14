@@ -6,6 +6,8 @@ import {
   loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate, monthStart, monthEnd, shiftMonth,
 } from "@/lib/store-page";
 import StorePageView from "@/components/store/StorePageView";
+import StoreOverview from "@/components/store/StoreOverview";
+import { loadSalesOverview } from "@/lib/sales-overview";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,21 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   if (stores.length === 0) {
     return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
   }
+
+  // 全店一覧を出す人：本部（常に）／スーパーバイザー・マネージャー（担当2店以上）。店長・社員・アルバイトは自分の店へ直接。
+  const { data: level } = await supabase.rpc("my_access_level"); // 1..6（5=SV/MGR, 6=本部）
+  const overviewEligible = isMas || Number(level) === 5;
+  const showOverview = !sp.s && overviewEligible && (isMas || stores.length >= 2);
+  if (showOverview) {
+    const yday = jstDate(-1);
+    const { rows, thresholds } = await loadSalesOverview(supabase, yday);
+    return (
+      <div className="mx-auto w-full max-w-4xl">
+        <StoreOverview rows={rows} thresholds={thresholds} date={yday} />
+      </div>
+    );
+  }
+
   // 既定の店：指定があればそれ、無ければ 個人＝担当店舗 / 本部＝一覧の先頭
   const primaryStoreId = me ? await getPrimaryStoreId(supabase, me.id) : null;
   const selected = stores.find((s) => s.id === sp.s)
@@ -129,6 +146,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       primaryStoreId={primaryStoreId}
       selectedId={storeId}
       isStaffView={true}
+      showOverviewLink={overviewEligible}
       tab={tab}
       show={show}
       canBudget={canBudget === true}
