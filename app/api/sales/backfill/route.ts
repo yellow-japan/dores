@@ -71,6 +71,7 @@ export async function POST(req: NextRequest) {
   // total:0 の切り分け用：どのフォルダを見ているか・SAがそのフォルダを見えているか・見えたCSV数・対象数・先頭の名前。
   const meta = await getFolderMeta(folder, token).catch(() => null);
   const diag = {
+    serviceAccount: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? null, // 共有先と一致しているか確認用（秘密ではない）
     folderId: folder,
     folderVisible: !!meta,
     folderName: meta?.name ?? null,
