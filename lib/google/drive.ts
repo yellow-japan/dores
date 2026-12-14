@@ -74,8 +74,8 @@ async function listCsvInFolder(folderId: string, token: string): Promise<DriveFi
       fields: "nextPageToken, files(id, name, modifiedTime)",
       orderBy: "name",
       pageSize: "1000",
-      // 他ユーザー(代表)のマイドライブ内で共有されたフォルダの中身も確実に見えるように allDrives で検索する。
-      corpora: "allDrives",
+      // 既定(corpora=user)は「共有されたフォルダ/ファイル」も含む。個人ドライブ共有はこれが確実
+      // （corpora=allDrives だと共有ドライブ向けで、個人共有フォルダの中身を返さないことがある）。
       supportsAllDrives: "true",
       includeItemsFromAllDrives: "true",
     });
@@ -101,7 +101,6 @@ async function listSubfolders(folderId: string, token: string): Promise<DriveFol
       q: `'${folderId}' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'`,
       fields: "nextPageToken, files(id, name)",
       pageSize: "1000",
-      corpora: "allDrives",
       supportsAllDrives: "true",
       includeItemsFromAllDrives: "true",
     });
@@ -165,6 +164,16 @@ export async function listCsvFiles(folderId: string, token: string): Promise<Dri
   // 同じファイルIDは1回だけ（親とサブに同一IDが見えた場合などの保険）
   const seen = new Set<string>();
   return [...top, ...sub].filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true)));
+}
+
+// サービスアカウントがそのフォルダを見えているか（名前が取れるか）。診断用。
+export async function getFolderMeta(folderId: string, token: string): Promise<{ id: string; name: string } | null> {
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,name,mimeType&supportsAllDrives=true`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return null;
+  const j = (await res.json()) as { id: string; name: string };
+  return { id: j.id, name: j.name };
 }
 
 // ファイルの中身（テキスト）

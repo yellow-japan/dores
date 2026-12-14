@@ -19,7 +19,7 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
   const [drag, setDrag] = useState(false);
 
   const [from, setFrom] = useState(""); const [bfMsg, setBfMsg] = useState(""); const [bfErr, setBfErr] = useState(""); const [bfBusy, setBfBusy] = useState(false);
-  const [bfDiag, setBfDiag] = useState<{ listed: number; matched: number; sampleNames: string[] } | null>(null);
+  const [bfDiag, setBfDiag] = useState<{ listed: number; matched: number; sampleNames: string[]; folderId?: string; folderVisible?: boolean; folderName?: string | null } | null>(null);
 
   // ドライブのフォルダURL（リンク）を貼ってもOK。フォルダIDを自動で取り出す。
   function extractFolderId(input: string): string {
@@ -125,8 +125,11 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
         {bfMsg && <p className={sc.okMsg}>{bfMsg}</p>}
         {bfDiag && (
           <div className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs text-white/70">
-            <p>フォルダで見えたCSV：<b className="text-white">{bfDiag.listed}</b> 件／取り込み対象（1日分）：<b className="text-white">{bfDiag.matched}</b> 件</p>
-            {bfDiag.listed === 0 && <p className="mt-1 text-amber-300/90">0件＝まだファイルが見えていません（共有の反映待ち/権限）。少し待って再実行してください。</p>}
+            <p>読み込み中のフォルダ：<b className="text-white">{bfDiag.folderVisible ? (bfDiag.folderName ?? "（名前不明）") : "見えていません"}</b></p>
+            {bfDiag.folderId && <p className="break-all text-white/40">ID: {bfDiag.folderId}</p>}
+            <p className="mt-1">フォルダで見えたCSV：<b className="text-white">{bfDiag.listed}</b> 件／取り込み対象（1日分）：<b className="text-white">{bfDiag.matched}</b> 件</p>
+            {bfDiag.folderVisible === false && <p className="mt-1 text-rose-300/90">このフォルダがサービスアカウントから見えていません。フォルダIDが違うか、共有がまだです。</p>}
+            {bfDiag.folderVisible && bfDiag.listed === 0 && <p className="mt-1 text-amber-300/90">フォルダは見えていますが中身が0件です（共有の反映待ちのことがあります。少し待って再実行）。</p>}
             {bfDiag.listed > 0 && bfDiag.matched === 0 && (
               <p className="mt-1 text-amber-300/90">ファイルは見えていますが、名前から日付が読めていません。下の名前を代表にご相談ください。</p>
             )}

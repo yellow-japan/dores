@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { driveConfigured, getAccessToken, listCsvFiles, downloadFile, ensureSubfolder, moveFile, DONE_FOLDER, CHECK_FOLDER } from "@/lib/google/drive";
+import { driveConfigured, getAccessToken, listCsvFiles, downloadFile, ensureSubfolder, moveFile, getFolderMeta, DONE_FOLDER, CHECK_FOLDER } from "@/lib/google/drive";
 import { parseFilenameDates, parseDiniiCsv } from "@/lib/sales-csv";
 
 async function sortImportedFile(
@@ -68,7 +68,15 @@ export async function POST(req: NextRequest) {
   }
 
   const remaining = Math.max(0, targets.length - processed);
-  // total:0 の切り分け用：フォルダで見えたCSV数・日付で絞ったあとの数・先頭の名前を返す（個人情報なし）。
-  const diag = { listed: files.length, matched: targets.length, sampleNames: files.slice(0, 5).map((f) => f.name) };
+  // total:0 の切り分け用：どのフォルダを見ているか・SAがそのフォルダを見えているか・見えたCSV数・対象数・先頭の名前。
+  const meta = await getFolderMeta(folder, token).catch(() => null);
+  const diag = {
+    folderId: folder,
+    folderVisible: !!meta,
+    folderName: meta?.name ?? null,
+    listed: files.length,
+    matched: targets.length,
+    sampleNames: files.slice(0, 5).map((f) => f.name),
+  };
   return NextResponse.json({ ok: true, imported, failed, processed, remaining, total: targets.length, diag });
 }
