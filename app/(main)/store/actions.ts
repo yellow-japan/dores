@@ -81,27 +81,41 @@ export async function setPlStatus(storeId: string, month: string, status: "draft
   return { ok: !error, error: err(error) };
 }
 
-// ミーティングシートを保存
+// ミーティングシートを保存（自動の数字 metrics も一緒に残す。参加者は使わない）
 export async function saveMeeting(input: {
   id: string | null; typeId: string; storeId: string; title: string; heldAt: string;
-  status: "draft" | "final"; answers: Record<string, string>; decisions: string; participants: string[];
+  status: "draft" | "final"; answers: Record<string, string>; decisions: string; metrics?: Record<string, unknown>;
 }) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_meeting_note", {
     p_id: input.id, p_type: input.typeId, p_store: input.storeId, p_dept: null,
     p_title: input.title, p_held_at: input.heldAt, p_status: input.status,
-    p_answers: input.answers, p_decisions: input.decisions, p_participants: input.participants,
+    p_answers: input.answers, p_decisions: input.decisions, p_participants: [], p_metrics: input.metrics ?? {},
   });
   return { ok: !error, error: err(error), id: data as string | null };
 }
 
-// ミーティングから店舗タスクを作る
-export async function addMeetingTask(storeId: string, meetingId: string, title: string, due: string | null) {
+// ミーティングの「やること」→店舗タスク（担当・期限つき）。ミーティングを書ける人が作れる。
+export async function addMeetingTodo(meetingId: string, text: string, assignee: string | null, due: string | null) {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_task", {
-    p_kind: "store", p_title: title, p_store: storeId, p_due: due || null, p_source_meeting: meetingId,
+  const { data, error } = await supabase.rpc("add_meeting_todo", {
+    p_note: meetingId, p_text: text, p_assignee: assignee || null, p_due: due || null,
   });
   return { ok: !error, error: err(error), id: data as string | null };
+}
+
+// シートにコメント（本部・SV・マネージャー）→書いた人に通知
+export async function addMeetingComment(meetingId: string, body: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_meeting_comment", { p_note: meetingId, p_body: body });
+  return { ok: !error, error: err(error) };
+}
+
+// 既定のひな形に入れ直す（本部）
+export async function resetMeetingTemplates() {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reset_meeting_templates");
+  return { ok: !error, error: err(error) };
 }
 
 // アルバイトを退職にする（店長以上）。未来日は退職予定。

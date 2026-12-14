@@ -36,10 +36,18 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const showOverview = !sp.s && overviewEligible && (isMas || stores.length >= 2);
   if (showOverview) {
     const yday = jstDate(-1);
-    const { rows, thresholds } = await loadSalesOverview(supabase, yday);
+    const todayJst = jstDate();
+    const [{ rows, thresholds }, { data: mstatus }] = await Promise.all([
+      loadSalesOverview(supabase, yday),
+      supabase.rpc("store_meeting_status", { p_date: todayJst }),
+    ]);
+    const meetingStatus: Record<string, { pre: boolean; post: boolean; month: boolean }> = {};
+    for (const m of (mstatus ?? []) as { store_id: string; pre_done: boolean; post_done: boolean; month_store_done: boolean }[]) {
+      meetingStatus[m.store_id] = { pre: m.pre_done, post: m.post_done, month: m.month_store_done };
+    }
     return (
       <div className="mx-auto w-full max-w-4xl">
-        <StoreOverview rows={rows} thresholds={thresholds} date={yday} isMas={isMas} />
+        <StoreOverview rows={rows} thresholds={thresholds} date={yday} isMas={isMas} meetingStatus={meetingStatus} />
       </div>
     );
   }

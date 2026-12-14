@@ -18,7 +18,9 @@ function rateColor(r: number | null, t: OverviewThresholds): string {
   return "text-amber-200";
 }
 
-export default function StoreOverview({ rows: allRows, thresholds, date, isMas }: { rows: OverviewRow[]; thresholds: OverviewThresholds; date: string; isMas?: boolean }) {
+type MeetingStatus = Record<string, { pre: boolean; post: boolean; month: boolean }>;
+
+export default function StoreOverview({ rows: allRows, thresholds, date, isMas, meetingStatus }: { rows: OverviewRow[]; thresholds: OverviewThresholds; date: string; isMas?: boolean; meetingStatus?: MeetingStatus }) {
   const [sort, setSort] = useState<SortKey>("order");
   const [desc, setDesc] = useState(true);
   const [preOpen, setPreOpen] = useState(false);
@@ -49,6 +51,16 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas }
     const mb = sum((r) => r.month_budget), g = sum((r) => r.mtd_guests);
     return { day, mtd, fore, rate: mb > 0 ? fore / mb : null, guests: g, aov: g > 0 ? mtd / g : null };
   }, [rows]);
+
+  // ミーティングの記入状況の印（今日の営業前・営業後、今月の店舗ミーティング）
+  const meetBadge = (storeId: string) => {
+    const s = meetingStatus?.[storeId];
+    if (!s) return null;
+    const dot = (on: boolean, label: string) => (
+      <span className={`ml-1 rounded px-1 text-[10px] font-bold ${on ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-white/45"}`}>{label}{on ? "✓" : "—"}</span>
+    );
+    return <span className="whitespace-nowrap">{dot(s.pre, "前")}{dot(s.post, "後")}{dot(s.month, "月")}</span>;
+  };
 
   function clickSort(k: SortKey) {
     if (k === sort) setDesc((d) => !d);
@@ -100,7 +112,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas }
                   <tr className="bg-white/[0.03]"><td colSpan={7} className="px-2 py-1 text-[11px] font-bold text-white/60">{g.name}</td></tr>
                   {g.rows.map((r) => (
                     <tr key={r.store_id} className="border-t border-white/5 hover:bg-white/5">
-                      <td className="px-2 py-1.5"><Link href={`/store?s=${r.store_id}`} className="font-bold text-white hover:underline">{r.store_name}</Link></td>
+                      <td className="px-2 py-1.5"><Link href={`/store?s=${r.store_id}`} className="font-bold text-white hover:underline">{r.store_name}</Link>{meetBadge(r.store_id)}</td>
                       <td className="px-2 py-1.5 text-right text-white/85">{yen(r.day_sales)}</td>
                       <td className="px-2 py-1.5 text-right text-white/85">{yen(r.mtd_sales)}</td>
                       <td className="px-2 py-1.5 text-right font-bold text-amber-200">{yen(r.forecast_sales)}</td>
@@ -157,7 +169,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas }
                   {g.rows.map((r) => (
                     <Link key={r.store_id} href={`/store?s=${r.store_id}`} className="block rounded-xl border border-white/10 bg-white/5 p-3 hover:bg-white/10">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-white">{r.store_name}</span>
+                        <span className="font-bold text-white">{r.store_name}{meetBadge(r.store_id)}</span>
                         <span className={`text-sm font-bold ${rateColor(r.forecast_budget_rate, thresholds)}`}>予算比 {pct(r.forecast_budget_rate)}</span>
                       </div>
                       <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-white/70">

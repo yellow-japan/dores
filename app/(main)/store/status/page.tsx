@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getIsMas } from "@/lib/data";
 import { featureStates, stateOf } from "@/lib/widgets";
 import StoreStatusAdmin, { type StoreStatusRow } from "@/components/store/StoreStatusAdmin";
+import MeetingTemplateReset from "@/components/store/MeetingTemplateReset";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,9 @@ export default async function StoreStatusPage() {
     .map((r) => ({ store_id: r.store_id, store_name: r.store_name, area_name: r.area_name, status: r.status, opened_on: r.opened_on })) as StoreStatusRow[];
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
       <StoreStatusAdmin initial={rows} today={jstToday()} />
+      <MeetingTemplateReset />
     </div>
   );
 }

@@ -564,7 +564,6 @@ function MeetingTab({ data, storeId }: { data: Data; storeId: string; canWrite: 
               <li key={r.id} className="py-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-white">{md(r.held_at.slice(0, 10))}・{r.typeName}</span>
-                  <span className="text-sm text-white/55">{r.participants}人</span>
                 </div>
                 {r.decisions && <div className="text-sm text-white/80">決まったこと：{r.decisions}</div>}
                 {r.taskTotal > 0 && <div className="text-xs text-amber-300">タスク {r.taskTotal}件（完了{r.taskDone}）</div>}
