@@ -82,8 +82,9 @@ export type Forecast = {
   prevYearRate: number | null;   // 着地予想/前年
   remainingDays: number;         // 残りの営業日数
   neededDaily: number | null;    // 予算に届く必要日販
-  method: "recent" | "prevyear" | "budget"; // 予想に使った主なもと
-  throughDate: string;           // 昨日
+  method: "recent" | "prevyear" | "monthavg"; // 予想に使った主なもと（③＝今月の平均）
+  throughDate: string;           // 実績が入っている最後の日
+  isClosed: boolean;             // 過ぎた月＝確定（今月は残り0日でも着地予想）
 };
 
 export async function loadForecast(supabase: SupabaseClient, storeId: string, ms = monthStart(jstDate())): Promise<Forecast> {
@@ -93,7 +94,7 @@ export async function loadForecast(supabase: SupabaseClient, storeId: string, ms
     actual_sales: number | null; actual_guests: number | null; budget_to_date: number | null; through_date: string;
     forecast_sales: number | null; forecast_guests: number | null; forecast_aov: number | null;
     budget_forecast: number | null; prev_year_sales: number | null;
-    remaining_days: number | null; needed_daily: number | null; method: string;
+    remaining_days: number | null; needed_daily: number | null; method: string; is_closed: boolean | null;
   } | null;
   const num = (x: number | null | undefined) => (x == null ? null : Number(x));
   const forecast = num(r?.forecast_sales);
@@ -117,8 +118,9 @@ export async function loadForecast(supabase: SupabaseClient, storeId: string, ms
     prevYearRate: ratio(forecast, prevY),
     remainingDays: Number(r?.remaining_days ?? 0),
     neededDaily: num(r?.needed_daily),
-    method: (r?.method as "recent" | "prevyear" | "budget") ?? "recent",
+    method: (r?.method as "recent" | "prevyear" | "monthavg") ?? "recent",
     throughDate: r?.through_date ?? jstDate(-1),
+    isClosed: r?.is_closed === true,
   };
 }
 
