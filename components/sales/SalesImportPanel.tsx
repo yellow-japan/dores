@@ -19,6 +19,7 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
   const [drag, setDrag] = useState(false);
 
   const [from, setFrom] = useState(""); const [bfMsg, setBfMsg] = useState(""); const [bfErr, setBfErr] = useState(""); const [bfBusy, setBfBusy] = useState(false);
+  const [bfDiag, setBfDiag] = useState<{ listed: number; matched: number; sampleNames: string[] } | null>(null);
 
   async function saveConfig() {
     setCfgMsg(""); setCfgErr(""); setCfgBusy(true);
@@ -50,7 +51,7 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
   }
 
   async function runBackfill() {
-    setBfMsg(""); setBfErr(""); setBfBusy(true);
+    setBfMsg(""); setBfErr(""); setBfDiag(null); setBfBusy(true);
     const res = await fetch("/api/sales/backfill", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from }),
     });
@@ -58,6 +59,7 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
     setBfBusy(false);
     if (!res.ok) { setBfErr(json?.error || "できませんでした。"); return; }
     setBfMsg(`取り込み ${json.imported}件${json.failed ? `・失敗 ${json.failed}件` : ""}${json.remaining ? `・残り ${json.remaining}件（「もう一度」で続けられます）` : "・完了"}`);
+    if (json.diag) setBfDiag(json.diag);
     router.refresh();
   }
 
@@ -112,6 +114,18 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
         </div>
         {bfErr && <p className={sc.err}>{bfErr}</p>}
         {bfMsg && <p className={sc.okMsg}>{bfMsg}</p>}
+        {bfDiag && (
+          <div className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs text-white/70">
+            <p>フォルダで見えたCSV：<b className="text-white">{bfDiag.listed}</b> 件／取り込み対象（1日分）：<b className="text-white">{bfDiag.matched}</b> 件</p>
+            {bfDiag.listed === 0 && <p className="mt-1 text-amber-300/90">0件＝まだファイルが見えていません（共有の反映待ち/権限）。少し待って再実行してください。</p>}
+            {bfDiag.listed > 0 && bfDiag.matched === 0 && (
+              <p className="mt-1 text-amber-300/90">ファイルは見えていますが、名前から日付が読めていません。下の名前を代表にご相談ください。</p>
+            )}
+            {bfDiag.sampleNames?.length > 0 && (
+              <p className="mt-1 break-all text-white/50">ファイル名の例：{bfDiag.sampleNames.join(" ／ ")}</p>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );
