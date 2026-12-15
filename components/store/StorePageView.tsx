@@ -265,6 +265,14 @@ export default function StorePageView(props: {
         ))}
       </div>
 
+      {/* 人時売上シミュレーター（今日・今月タブに入口） */}
+      {show.laborSim && ["today", "month"].includes(curTab) && (
+        <Link href={`/labor?s=${selectedId}`} className="mb-3 flex items-center justify-between rounded-2xl border border-amber-300/40 bg-amber-400/15 px-4 py-3 hover:bg-amber-400/25">
+          <span className="font-bold text-amber-100">🕒 人時売上シミュレーター</span>
+          <span className="text-amber-200/70">›</span>
+        </Link>
+      )}
+
       {/* 最上部：今月の着地予想（今日/今週で出す。今月タブは選んだ月のバナーを中で出す） */}
       {show.forecast && fc && ["today", "week"].includes(curTab) && <ForecastCard fc={fc} label="今月" />}
 

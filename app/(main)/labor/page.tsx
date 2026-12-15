@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { getViewableStores, jstDate } from "@/lib/store-page";
+import { featureStates, stateOf } from "@/lib/widgets";
+import { DEFAULT_SETTING, type LaborSetting, type LaborLine } from "@/lib/labor";
+import LaborSim from "@/components/store/LaborSim";
+
+export const dynamic = "force-dynamic";
+
+export default async function LaborPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+  const sp = await searchParams;
+  const supabase = await createClient();
+
+  if (stateOf(await featureStates(supabase), "labor_sim") !== "available") {
+    return <div className="mx-auto max-w-md p-6 text-white/80">人時売上シミュレーターはまだ使えません。</div>;
+  }
+  const stores = await getViewableStores(supabase); // can_see_sales が通る店だけ
+  if (stores.length === 0) return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+  const selected = stores.find((s) => s.id === sp.s) ?? stores[0];
+  const storeId = selected.id;
+
+  const today = jstDate();
+  const [{ data: setRow }, { data: planRow }, { data: dsRow }, { data: asg }, { data: hol }] = await Promise.all([
+    supabase.from("labor_store_setting").select("*").eq("store_id", storeId).maybeSingle(),
+    supabase.from("labor_plan").select("lines, sales_mode, manual_sales, input_method").eq("store_id", storeId).eq("business_date", today).maybeSingle(),
+    supabase.rpc("labor_day_sales", { p_store: storeId, p_date: today }),
+    supabase.from("assignments").select("person_id, people(display_name)").eq("store_id", storeId).is("end_on", null),
+    supabase.from("holidays").select("holiday_date").gte("holiday_date", today.slice(0, 4) + "-01-01").lte("holiday_date", (Number(today.slice(0, 4)) + 1) + "-12-31"),
+  ]);
+  const setting: LaborSetting = setRow ? {
+    part_wage_weekday: Number(setRow.part_wage_weekday), part_wage_weekend: Number(setRow.part_wage_weekend), night_mult: Number(setRow.night_mult),
+    staff_monthly: setRow.staff_monthly != null ? Number(setRow.staff_monthly) : null, staff_count: setRow.staff_count,
+    staff_coef: Number(setRow.staff_coef), part_coef: Number(setRow.part_coef),
+    break_threshold_h: Number(setRow.break_threshold_h), break_minutes: setRow.break_minutes,
+    open_min: setRow.open_min, close_min: setRow.close_min, biz_days: setRow.biz_days,
+  } : DEFAULT_SETTING;
+  const members = ((asg ?? []) as unknown as { person_id: string; people: { display_name: string } | null }[])
+    .map((a) => ({ id: a.person_id, name: a.people?.display_name ?? "（名前なし）" }));
+  const holidays = ((hol ?? []) as { holiday_date: string }[]).map((h) => h.holiday_date);
+
+  const { data: canEdit } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
+  const { data: isMas } = await supabase.rpc("is_mas");
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 pb-28 pt-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
+        <h1 className="text-xl font-bold text-white">人時売上シミュレーター</h1>
+      </div>
+      {stores.length > 1 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {stores.map((s) => (
+            <Link key={s.id} href={`/labor?s=${s.id}`}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${s.id === storeId ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/75"}`}>
+              {s.name}
+            </Link>
+          ))}
+        </div>
+      )}
+      <LaborSim
+        storeId={storeId} storeName={selected.name} date={today}
+        setting={setting} members={members} holidays={holidays}
+        initialLines={(planRow?.lines ?? []) as LaborLine[]}
+        initialSalesMode={(planRow?.sales_mode ?? "target") as "target"}
+        initialManualSales={planRow?.manual_sales ?? null}
+        daySales={(dsRow ?? { visible: true }) as Record<string, number | null | boolean>}
+        canEdit={canEdit === true} isMas={isMas === true}
+      />
+    </div>
+  );
+}

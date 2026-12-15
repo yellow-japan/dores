@@ -88,6 +88,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     staffList: avail("store_staff_list"),
     peoplePower: avail("store_people_power"),
     turnover: avail("store_turnover"),
+    laborSim: avail("labor_sim"),
     meeting: avail("meeting_notes"),
     tasksFeature: stateOf(states, "tasks") === "available",
     calendarFeature: stateOf(states, "calendar") === "available",
