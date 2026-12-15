@@ -74,9 +74,9 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
         <Link href={`/labor/month?s=${storeId}&m=${shiftMonth(ms, 1).slice(0, 7)}`} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</Link>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-white/5">
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl shadow-lg shadow-black/40">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-white/10 text-xs text-white/75">
+          <thead className="bg-white/12 text-xs text-white/80">
             <tr>
               <th className="px-2 py-2 text-left">日</th><th className="px-2 py-2 text-right">人数</th>
               <th className="px-2 py-2 text-right">総労働</th><th className="px-2 py-2 text-right">人件費</th>

@@ -13,12 +13,14 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
   if (stateOf(await featureStates(supabase), "labor_sim") !== "available") {
     return <div className="mx-auto max-w-md p-6 text-white/80">人時売上シミュレーターはまだ使えません。</div>;
   }
-  const { data: canEdit } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
-  if (canEdit !== true) return <div className="mx-auto max-w-md p-6 text-white/80">設定を直せるのは店長以上・SV・本部だけです。</div>;
+  // 見るのは数字が見える人（店長・SV・本部）。直せるのは本部だけ。
+  const { data: canSee } = await supabase.rpc("can_see_sales", { p_store_id: storeId });
+  if (canSee !== true) return <div className="mx-auto max-w-md p-6 text-white/80">この店の数字は見られません。</div>;
 
-  const [{ data: store }, { data: setRow }] = await Promise.all([
+  const [{ data: store }, { data: setRow }, { data: isMas }] = await Promise.all([
     supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
     supabase.from("labor_store_setting").select("*").eq("store_id", storeId).maybeSingle(),
+    supabase.rpc("is_mas"),
   ]);
   const setting: LaborSetting = setRow ? {
     part_wage_weekday: Number(setRow.part_wage_weekday), part_wage_weekend: Number(setRow.part_wage_weekend), night_mult: Number(setRow.night_mult),
@@ -28,5 +30,5 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
     open_min: setRow.open_min, close_min: setRow.close_min, biz_days: setRow.biz_days,
   } : DEFAULT_SETTING;
 
-  return <LaborSettingForm storeId={storeId} storeName={store?.name ?? "店舗"} setting={setting} />;
+  return <LaborSettingForm storeId={storeId} storeName={store?.name ?? "店舗"} setting={setting} canEdit={isMas === true} />;
 }
