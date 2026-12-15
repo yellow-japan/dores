@@ -113,6 +113,7 @@ export const FEATURE_AUDIENCE: Record<string, Audience> = {
   store_page: "staff",
   store_staff_list: "staff",
   store_people_power: "staff",
+  labor_sim: "staff",
   meeting_notes: "staff",
   budget_admin: "manager",
   timecard: "staff",

@@ -9,7 +9,7 @@ alter table store_labor_daily add column if not exists labor_cost numeric;
 
 -- 1) 機能を登録（お店と数字・段階=開発中。新機能トリガで全社 hidden＝yellowも出さない）
 insert into features (key, name, description, stage, layer, current_version, sort_order, category, parent_key, requires_key) values
-  ('labor_sim','人時売上シミュレーター','シフトと売上から人時売上・総労働時間・人件費・人件費率を出す','developing','FUTURE','v1.0',240,'store','store_page',null)
+  ('labor_sim','人時売上シミュレーター','シフトと売上から人時売上・総労働時間・人件費・人件費率を出す','developing','FUTURE','v1.0',240,'store',null,null)
 on conflict (key) do update set name=excluded.name, description=excluded.description, category=excluded.category,
   layer=excluded.layer, parent_key=excluded.parent_key, requires_key=excluded.requires_key, sort_order=excluded.sort_order;
 
