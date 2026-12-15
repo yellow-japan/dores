@@ -12,20 +12,22 @@ type Props = {
   showCalendar?: boolean;
   showPrivate?: boolean;
   showBell?: boolean;
+  bgDim?: boolean;
   children: React.ReactNode;
 };
 
-// 全画面共通の枠：背景イラスト＋薄い暗い膜／上部「DO'reS｜会社名＋店舗名」／下部ドック
-export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showPrivate, showBell, children }: Props) {
+// 全画面共通の枠：背景イラスト＋暗い膜／上部「DO'reS｜会社名＋店舗名」／下部ドック
+// bgDim（本人設定「背景を薄くする」）がオンのときは、背景をぼかして暗い膜を濃くする。
+export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showPrivate, showBell, bgDim, children }: Props) {
   return (
     <div className="relative min-h-dvh overflow-x-hidden">
-      {/* 背景イラスト */}
+      {/* 背景イラスト（薄くする設定のときは少し拡大してぼかす） */}
       <div
-        className="fixed inset-0 -z-10 bg-cover bg-center"
+        className={`fixed inset-0 -z-10 bg-cover bg-center ${bgDim ? "scale-105 blur-md" : ""}`}
         style={{ backgroundImage: `url(${backgroundUrl})` }}
       />
-      {/* 文字が読めるよう薄い暗い膜（背景を明るく：膜を薄め） */}
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/40 via-black/25 to-black/50" />
+      {/* 文字が読めるよう暗い膜。薄くする設定のときは濃いめ */}
+      <div className={`fixed inset-0 -z-10 ${bgDim ? "bg-black/75" : "bg-gradient-to-b from-black/40 via-black/25 to-black/50"}`} />
 
       {/* 上部バー */}
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2">

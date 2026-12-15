@@ -1,5 +1,6 @@
 "use server";
 import webpush from "web-push";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 
@@ -16,6 +17,15 @@ export async function deletePushSubscription(endpoint: string) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_push_subscription", { p_endpoint: endpoint });
   return error ? { ok: false as const, error: error.message } : { ok: true as const };
+}
+
+// 「背景のイラストを薄くする」のオン/オフを保存（本人のみ）
+export async function setBgDim(on: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_bg_dim", { p_on: on });
+  if (error) return { ok: false as const, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true as const };
 }
 
 // 自分の端末に「テスト通知」を1通送る（自分の購読だけ・秘密鍵はサーバー環境変数のみ）

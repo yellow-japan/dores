@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import type { OverviewRow, OverviewThresholds } from "@/lib/sales-overview";
+import { panel, tableWrap, seg } from "@/components/ui/surface";
 
 const yen = (n: number | null | undefined) => (n == null ? "—" : "¥" + Math.round(n).toLocaleString());
 const pct = (n: number | null | undefined) => (n == null ? "—" : `${Math.round(n * 100)}%`);
@@ -12,7 +13,7 @@ type SortKey = "order" | "day_sales" | "mtd_sales" | "forecast_sales" | "forecas
 
 // 予算比の色（本部が決めたしきい値）
 function rateColor(r: number | null, t: OverviewThresholds): string {
-  if (r == null) return "text-white/50";
+  if (r == null) return "text-white/75";
   if (r >= t.budget_good) return "text-emerald-300";
   if (r < t.budget_bad) return "text-rose-300";
   return "text-amber-200";
@@ -57,7 +58,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
     const s = meetingStatus?.[storeId];
     if (!s) return null;
     const dot = (on: boolean, label: string) => (
-      <span className={`ml-1 rounded px-1 text-[10px] font-bold ${on ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-white/45"}`}>{label}{on ? "✓" : "—"}</span>
+      <span className={`ml-1 rounded px-1 text-xs font-bold ${on ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-white/70"}`}>{label}{on ? "✓" : "—"}</span>
     );
     return <span className="whitespace-nowrap">{dot(s.pre, "前")}{dot(s.post, "後")}{dot(s.month, "月")}</span>;
   };
@@ -68,7 +69,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
   }
   const Th = ({ k, label }: { k: SortKey; label: string }) => (
     <th className="px-2 py-1.5 text-right font-medium">
-      <button onClick={() => clickSort(k)} className={`hover:underline ${sort === k ? "text-white" : "text-white/55"}`}>
+      <button onClick={() => clickSort(k)} className={`hover:underline ${sort === k ? "text-white" : "text-white/75"}`}>
         {label}{sort === k ? (desc ? " ↓" : " ↑") : ""}
       </button>
     </th>
@@ -85,15 +86,15 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
       <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-black text-white">店舗（全店一覧）</h1>
-          <p className="mt-1 text-xs text-white/55">前日＝{date.replaceAll("-", "/")}。店名を押すとその店の店舗ページへ。見出しを押すと並べ替え。</p>
+          <p className="mt-1 text-xs text-white/75">前日＝{date.replaceAll("-", "/")}。店名を押すとその店の店舗ページへ。見出しを押すと並べ替え。</p>
         </div>
         {isMas && <Link href="/store/status" className="shrink-0 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">店の状態・オープン日</Link>}
       </div>
 
       {/* PC：表 */}
-      <div className="hidden overflow-hidden rounded-2xl border border-white/10 bg-black/25 sm:block">
+      <div className={`hidden overflow-hidden ${tableWrap} sm:block`}>
         <table className="w-full text-sm">
-          <thead className="bg-white/5 text-xs text-white/55">
+          <thead className="bg-white/12 text-xs text-white/80">
             <tr>
               <th className="px-2 py-1.5 text-left font-medium">店舗</th>
               <Th k="day_sales" label="前日" />
@@ -109,7 +110,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
               const st = subtotal(g.rows);
               return (
                 <Fragment key={gi}>
-                  <tr className="bg-white/[0.03]"><td colSpan={7} className="px-2 py-1 text-[11px] font-bold text-white/60">{g.name}</td></tr>
+                  <tr className="bg-white/[0.03]"><td colSpan={7} className="px-2 py-1 text-xs font-bold text-white/80">{g.name}</td></tr>
                   {g.rows.map((r) => (
                     <tr key={r.store_id} className="border-t border-white/5 hover:bg-white/5">
                       <td className="px-2 py-1.5"><Link href={`/store?s=${r.store_id}`} className="font-bold text-white hover:underline">{r.store_name}</Link>{meetBadge(r.store_id)}</td>
@@ -122,13 +123,13 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
                     </tr>
                   ))}
                   <tr className="border-t border-white/10 bg-white/[0.04] text-xs">
-                    <td className="px-2 py-1 font-bold text-white/60">{g.name} 小計</td>
+                    <td className="px-2 py-1 font-bold text-white/80">{g.name} 小計</td>
                     <td className="px-2 py-1 text-right text-white/70">{yen(st.day)}</td>
                     <td className="px-2 py-1 text-right text-white/70">{yen(st.mtd)}</td>
                     <td className="px-2 py-1 text-right font-bold text-amber-200/90">{yen(st.fore)}</td>
                     <td className={`px-2 py-1 text-right font-bold ${rateColor(st.rate, thresholds)}`}>{pct(st.rate)}</td>
-                    <td className="px-2 py-1 text-right text-white/60">{num(st.guests)}</td>
-                    <td className="px-2 py-1 text-right text-white/60">{yen(st.aov)}</td>
+                    <td className="px-2 py-1 text-right text-white/80">{num(st.guests)}</td>
+                    <td className="px-2 py-1 text-right text-white/80">{yen(st.aov)}</td>
                   </tr>
                 </Fragment>
               );
@@ -150,8 +151,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
       <div className="sm:hidden">
         <div className="mb-2 flex flex-wrap gap-1.5">
           {([["order", "店舗順"], ["forecast_sales", "着地予想"], ["forecast_budget_rate", "予算比"], ["mtd_sales", "今月実績"], ["day_sales", "前日"]] as [SortKey, string][]).map(([k, l]) => (
-            <button key={k} onClick={() => clickSort(k)}
-              className={`rounded-full px-3 py-1 text-xs font-bold ${sort === k ? "bg-white text-black" : "border border-white/20 bg-white/10 text-white/70"}`}>
+            <button key={k} onClick={() => clickSort(k)} className={seg(sort === k)}>
               {l}{sort === k && k !== "order" ? (desc ? " ↓" : " ↑") : ""}
             </button>
           ))}
@@ -163,11 +163,11 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
               <div key={gi}>
                 <div className="mb-1 flex items-center justify-between">
                   <h2 className="text-xs font-bold text-white/70">{g.name}</h2>
-                  <span className="text-[11px] text-white/45">小計 着地 {yen(st.fore)}・予算比 {pct(st.rate)}</span>
+                  <span className="text-xs text-white/70">小計 着地 {yen(st.fore)}・予算比 {pct(st.rate)}</span>
                 </div>
                 <div className="space-y-2">
                   {g.rows.map((r) => (
-                    <Link key={r.store_id} href={`/store?s=${r.store_id}`} className="block rounded-xl border border-white/10 bg-white/5 p-3 hover:bg-white/10">
+                    <Link key={r.store_id} href={`/store?s=${r.store_id}`} className="block rounded-xl border border-white/12 bg-neutral-900/85 p-3 backdrop-blur-lg hover:bg-neutral-800/85">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-white">{r.store_name}{meetBadge(r.store_id)}</span>
                         <span className={`text-sm font-bold ${rateColor(r.forecast_budget_rate, thresholds)}`}>予算比 {pct(r.forecast_budget_rate)}</span>
@@ -184,7 +184,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
               </div>
             );
           })}
-          <div className="rounded-xl border border-white/20 bg-white/[0.06] p-3 text-sm font-bold text-white">
+          <div className="rounded-xl border border-white/20 bg-neutral-900/90 p-3 text-sm font-bold text-white backdrop-blur-lg">
             全店合計：着地 <span className="text-amber-200">{yen(total.fore)}</span>・予算比 <span className={rateColor(total.rate, thresholds)}>{pct(total.rate)}</span>・今月 {yen(total.mtd)}
           </div>
         </div>
@@ -196,18 +196,18 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
           <button
             type="button"
             onClick={() => setPreOpen((v) => !v)}
-            className="flex w-full items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-4 py-3 text-left backdrop-blur-md hover:bg-black/35"
+            className={`flex w-full items-center justify-between ${panel} px-4 py-3 text-left hover:bg-neutral-800/90`}
           >
-            <span className="font-bold text-white/85">🚧 オープン前 <span className="text-sm font-normal text-white/50">（{prep.length}店）</span></span>
-            <span className="text-white/40">{preOpen ? "▲" : "▼"}</span>
+            <span className="font-bold text-white/85">🚧 オープン前 <span className="text-sm font-normal text-white/75">（{prep.length}店）</span></span>
+            <span className="text-white/70">{preOpen ? "▲" : "▼"}</span>
           </button>
           {preOpen && (
             <ul className="mt-2 space-y-2">
               {prep.map((r) => (
                 <li key={r.store_id}>
-                  <Link href={`/store?s=${r.store_id}`} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 hover:bg-white/10">
+                  <Link href={`/store?s=${r.store_id}`} className="flex items-center justify-between rounded-xl border border-white/12 bg-neutral-900/85 px-3 py-2.5 backdrop-blur-lg hover:bg-neutral-800/85">
                     <span className="font-bold text-white/85">{r.store_name}</span>
-                    <span className="text-[11px] text-amber-200/80">オープン前</span>
+                    <span className="text-xs text-amber-200/80">オープン前</span>
                   </Link>
                 </li>
               ))}
@@ -216,7 +216,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
         </section>
       )}
 
-      <p className="text-[11px] text-white/40">人時売上・仕入れ原価率は準備中です。見られる店だけを集計しています。オープン前の店は合計に入れていません。</p>
+      <p className="text-xs text-white/70">人時売上・仕入れ原価率は準備中です。見られる店だけを集計しています。オープン前の店は合計に入れていません。</p>
     </div>
   );
 }

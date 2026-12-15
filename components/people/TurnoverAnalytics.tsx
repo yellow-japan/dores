@@ -46,39 +46,39 @@ export default function TurnoverAnalytics({
       </div>
 
       {/* 推移 */}
-      <section className="rounded-2xl border border-white/12 bg-black/25 p-4">
+      <section className="rounded-2xl border border-white/15 bg-neutral-900/90 p-4 backdrop-blur-xl shadow-lg shadow-black/40">
         <div className="flex items-baseline justify-between">
           <h2 className="font-bold text-white">退職率の推移（12か月）</h2>
-          <span className="text-sm text-white/60">今月 {last?.rate != null ? `${last.rate}%` : "—"}（{last ? `${last.leavers}/${last.denom}人` : ""}）</span>
+          <span className="text-sm text-white/80">今月 {last?.rate != null ? `${last.rate}%` : "—"}（{last ? `${last.leavers}/${last.denom}人` : ""}）</span>
         </div>
-        <div className="mt-3 flex items-end gap-1" style={{ height: 90 }}>
+        <div className="mt-3 flex items-end gap-1 border-b border-white/25" style={{ height: 90 }}>
           {rows.map((r) => (
             <div key={r.month} className="flex flex-1 flex-col items-center justify-end" title={`${ym(r.month)} ${r.rate ?? 0}% (${r.leavers}/${r.denom})`}>
-              <span className="text-[9px] text-white/50">{r.rate != null ? `${r.rate}` : ""}</span>
+              <span className="text-xs text-white/75">{r.rate != null ? `${r.rate}` : ""}</span>
               <div className="w-full rounded-t bg-amber-400" style={{ height: `${Math.round(((r.rate ?? 0) / maxRate) * 60)}px`, minHeight: r.rate ? 2 : 0 }} />
-              <span className="mt-0.5 text-[9px] text-white/40">{ym(r.month).replace("月", "")}</span>
+              <span className="mt-0.5 text-xs text-white/70">{ym(r.month).replace("月", "")}</span>
             </div>
           ))}
         </div>
       </section>
 
       {/* 店の並び（高い順） */}
-      <section className="rounded-2xl border border-white/12 bg-black/25 p-4">
+      <section className="rounded-2xl border border-white/15 bg-neutral-900/90 p-4 backdrop-blur-xl shadow-lg shadow-black/40">
         <h2 className="font-bold text-white">店の並び（今月・高い順）</h2>
         {rank.length === 0 ? (
-          <p className="mt-2 text-sm text-white/45">対象の店がありません。</p>
+          <p className="mt-2 text-sm text-white/70">対象の店がありません。</p>
         ) : (
           <ul className="mt-2 divide-y divide-white/10">
             {rank.map((r) => (
               <li key={r.store_id} className="flex items-center justify-between py-2">
                 <span className="text-white/90">{r.store_name}</span>
-                <span className="text-sm"><b className="text-amber-300">{r.rate}%</b> <span className="text-white/45">（{r.leavers}/{r.denom}人）</span></span>
+                <span className="text-sm"><b className="text-amber-300">{r.rate}%</b> <span className="text-white/70">（{r.leavers}/{r.denom}人）</span></span>
               </li>
             ))}
           </ul>
         )}
       </section>
-      <p className="text-[11px] text-white/40">辞めた人の名前は出していません（数だけ）。退職日が分からない人は率に入れていません。</p>
+      <p className="text-xs text-white/70">辞めた人の名前は出していません（数だけ）。退職日が分からない人は率に入れていません。</p>
     </div>
   );
 }

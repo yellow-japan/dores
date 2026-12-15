@@ -105,7 +105,7 @@ export default function RecruitStats({ options }: { options: Options }) {
     return r;
   }, [rows, tab]);
 
-  const arrow = (d: number) => d > 0 ? <span className="text-emerald-700">↑{d}</span> : d < 0 ? <span className="text-rose-700">↓{-d}</span> : <span className="text-black/40">±0</span>;
+  const arrow = (d: number) => d > 0 ? <span className="text-emerald-700">↑{d}</span> : d < 0 ? <span className="text-rose-700">↓{-d}</span> : <span className="text-black/65">±0</span>;
   const monthLabel = (k: string) => /^\d{4}-\d{2}$/.test(k) ? `${Number(k.slice(0, 4))}年${Number(k.slice(5, 7))}月` : k;
 
   return (
@@ -147,19 +147,19 @@ export default function RecruitStats({ options }: { options: Options }) {
       {/* 今月のまとめ */}
       <section className="grid grid-cols-3 gap-2">
         <div className={`${rc.item} text-center`}>
-          <p className="text-[11px] text-black/55">今月の応募</p>
+          <p className="text-xs text-black/70">今月の応募</p>
           <p className="text-xl font-black text-black">{summary.applied}</p>
-          <p className="text-[11px]">{arrow(summary.dApplied)} <span className="text-black/40">先月比</span></p>
+          <p className="text-xs">{arrow(summary.dApplied)} <span className="text-black/65">先月比</span></p>
         </div>
         <div className={`${rc.item} text-center`}>
-          <p className="text-[11px] text-black/55">今月の採用</p>
+          <p className="text-xs text-black/70">今月の採用</p>
           <p className="text-xl font-black text-black">{summary.hired}</p>
-          <p className="text-[11px]">{arrow(summary.dHired)} <span className="text-black/40">先月比</span></p>
+          <p className="text-xs">{arrow(summary.dHired)} <span className="text-black/65">先月比</span></p>
         </div>
         <div className={`${rc.item} text-center`}>
-          <p className="text-[11px] text-black/55">採用率</p>
+          <p className="text-xs text-black/70">採用率</p>
           <p className="text-xl font-black text-black">{summary.rate}</p>
-          <p className="text-[11px] text-black/40">今月</p>
+          <p className="text-xs text-black/65">今月</p>
         </div>
       </section>
 
@@ -184,7 +184,7 @@ export default function RecruitStats({ options }: { options: Options }) {
                   <div className="w-2 rounded-t bg-black/70" style={{ height: `${(d.applied / bars.max) * 100}%` }} title={`応募 ${d.applied}`} />
                   <div className="w-2 rounded-t bg-emerald-600" style={{ height: `${(d.hired / bars.max) * 100}%` }} title={`採用 ${d.hired}`} />
                 </div>
-                <span className="text-[9px] text-black/50">{Number(d.m.slice(5, 7))}月</span>
+                <span className="text-xs text-black/65">{Number(d.m.slice(5, 7))}月</span>
               </div>
             ))}
           </div>
@@ -201,7 +201,7 @@ export default function RecruitStats({ options }: { options: Options }) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[460px] text-sm">
               <thead>
-                <tr className="text-black/50">
+                <tr className="text-black/65">
                   <th className="py-1 text-left font-medium">{TABS.find((t) => t.key === tab)?.label.replace("ごと", "")}</th>
                   <th className="text-right font-medium">応募</th>
                   <th className="text-right font-medium">合格</th>

@@ -111,7 +111,7 @@ export default function BudgetAdminView(props: {
     if (res.saved > 0) router.refresh();
   }
 
-  const statusCls: Record<string, string> = { "未設定": "text-white/40", "設定済み": "text-emerald-300", "手直しあり": "text-amber-300" };
+  const statusCls: Record<string, string> = { "未設定": "text-white/70", "設定済み": "text-emerald-300", "手直しあり": "text-amber-300" };
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-28 pt-4">
@@ -158,9 +158,9 @@ export default function BudgetAdminView(props: {
             <div className="flex items-center gap-1">
               <button onClick={draftLastYear} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">前年実績 ×</button>
               <input value={pctInput} onChange={(e) => setPctInput(e.target.value)} className="w-14 rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-right text-white" />
-              <span className="text-sm text-white/60">%</span>
+              <span className="text-sm text-white/80">%</span>
             </div>
-            <label className="flex items-center gap-1 text-xs text-white/60">
+            <label className="flex items-center gap-1 text-xs text-white/80">
               <input type="checkbox" checked={fullRebuild} onChange={(e) => setFullRebuild(e.target.checked)} />日割りを全部作り直す
             </label>
             <button onClick={saveAll} disabled={busy} className="ml-auto rounded-xl bg-amber-400 px-4 py-2 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "まとめて保存"}</button>
@@ -168,10 +168,10 @@ export default function BudgetAdminView(props: {
           <p className="mt-2 text-xs text-amber-300/80">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。<b>客単価を入れると客数が自動</b>・<b>客数を入れると客単価が自動</b>（黄色枠＝手で入れた方）。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
           {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
 
-          <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
             <table className="w-full min-w-[940px] text-sm">
               <thead>
-                <tr className="bg-white/15 text-xs text-white/55">
+                <tr className="bg-white/15 text-xs text-white/75">
                   <th className="px-3 py-2 text-left">店</th>
                   <th className="px-2 py-2 text-right">売上予算</th>
                   <th className="px-2 py-2 text-right">原価率(%)</th>
@@ -187,35 +187,35 @@ export default function BudgetAdminView(props: {
               <tbody>
                 {shown.map((r) => {
                   const v = vals[r.store_id];
-                  const inp = "w-24 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40";
+                  const inp = "w-24 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-50";
                   return (
                     <tr key={r.store_id} className="border-t border-white/8">
                       <td className="px-3 py-2 font-medium text-white">{r.name}</td>
                       <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.sales} onChange={(e) => setCalc(r.store_id, "sales", e.target.value)} className={inp} /></td>
-                      <td className="px-2 py-2 text-right"><input inputMode="decimal" disabled={!r.canEdit} value={v.costPct} onChange={(e) => setV(r.store_id, "costPct", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40" /></td>
-                      <td className="px-2 py-2 text-right"><input inputMode="decimal" disabled={!r.canEdit} value={v.laborPct} onChange={(e) => setV(r.store_id, "laborPct", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40" /></td>
+                      <td className="px-2 py-2 text-right"><input inputMode="decimal" disabled={!r.canEdit} value={v.costPct} onChange={(e) => setV(r.store_id, "costPct", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-50" /></td>
+                      <td className="px-2 py-2 text-right"><input inputMode="decimal" disabled={!r.canEdit} value={v.laborPct} onChange={(e) => setV(r.store_id, "laborPct", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-50" /></td>
                       <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.profit} onChange={(e) => setV(r.store_id, "profit", e.target.value)} className={inp} /></td>
-                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.avgSpend} onChange={(e) => setCalc(r.store_id, "avgSpend", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-40 ${v.mode === "by_aov" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
-                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.guests} onChange={(e) => setCalc(r.store_id, "guests", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-40 ${v.mode === "by_guests" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
+                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.avgSpend} onChange={(e) => setCalc(r.store_id, "avgSpend", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-50 ${v.mode === "by_aov" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
+                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.guests} onChange={(e) => setCalc(r.store_id, "guests", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-50 ${v.mode === "by_guests" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
                       <td className={`px-2 py-2 text-center text-xs ${statusCls[r.dailyStatus]}`}>{r.dailyStatus}</td>
-                      <td className="px-2 py-2 text-right text-white/50">{yen(r.lastYearSales)}</td>
-                      <td className="px-2 py-2 text-right">{props.storeBudgetAvailable && <Link href={`/store/budget?s=${r.store_id}&m=${props.month}`} className="text-xs text-white/50 underline">日割り</Link>}</td>
+                      <td className="px-2 py-2 text-right text-white/75">{yen(r.lastYearSales)}</td>
+                      <td className="px-2 py-2 text-right">{props.storeBudgetAvailable && <Link href={`/store/budget?s=${r.store_id}&m=${props.month}`} className="text-xs text-white/75 underline">日割り</Link>}</td>
                     </tr>
                   );
                 })}
-                {shown.length === 0 && <tr><td colSpan={10} className="px-3 py-4 text-center text-white/45">店がありません</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={10} className="px-3 py-4 text-center text-white/70">店がありません</td></tr>}
               </tbody>
             </table>
           </div>
 
-          <button onClick={() => setShowLog((v) => !v)} className="mt-4 text-sm text-white/60 underline">{showLog ? "変更の記録を閉じる" : "変更の記録を見る"}</button>
+          <button onClick={() => setShowLog((v) => !v)} className="mt-4 text-sm text-white/80 underline">{showLog ? "変更の記録を閉じる" : "変更の記録を見る"}</button>
           {showLog && (
             <div className="mt-2 space-y-1 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md text-xs text-white/75">
-              {props.log.length === 0 ? <p className="text-white/45">記録はまだありません</p> : props.log.map((l, i) => (
+              {props.log.length === 0 ? <p className="text-white/70">記録はまだありません</p> : props.log.map((l, i) => (
                 <div key={i} className="flex flex-wrap gap-x-2">
-                  <span className="text-white/45">{l.changed_at.slice(0, 10)}</span><span className="text-white">{l.storeName}</span>
-                  <span className="text-white/60">{l.month.slice(0, 7)}</span><span>{l.field}</span>
-                  <span className="text-white/50">{yen(l.old_value)}→{yen(l.new_value)}</span>
+                  <span className="text-white/70">{l.changed_at.slice(0, 10)}</span><span className="text-white">{l.storeName}</span>
+                  <span className="text-white/80">{l.month.slice(0, 7)}</span><span>{l.field}</span>
+                  <span className="text-white/75">{yen(l.old_value)}→{yen(l.new_value)}</span>
                 </div>
               ))}
             </div>
@@ -249,12 +249,12 @@ function YearView({ yearData, month }: { yearData: BudgetYear; month: string }) 
         <select value={metric} onChange={(e) => setMetric(e.target.value as "sales")} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
           {(["sales", "cost", "labor", "profit"] as const).map((k) => <option key={k} value={k}>{labels[k]}</option>)}
         </select>
-        <span className="text-xs text-white/50">縦＝店舗・横＝月。セルを押すとその月の入力へ。</span>
+        <span className="text-xs text-white/75">縦＝店舗・横＝月。セルを押すとその月の入力へ。</span>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
+      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
         <table className="min-w-[900px] text-sm">
           <thead>
-            <tr className="bg-white/[0.06] text-xs text-white/60">
+            <tr className="bg-white/[0.06] text-xs text-white/80">
               <th className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 text-left">店 ＼ 月</th>
               {months.map((m) => <th key={m} className="cursor-pointer px-2 py-2 text-right hover:text-white" onClick={() => jump(m)}>{m}月</th>)}
               <th className="px-3 py-2 text-right">年計</th>
@@ -266,7 +266,7 @@ function YearView({ yearData, month }: { yearData: BudgetYear; month: string }) 
                 <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-medium text-white">{st.name}</td>
                 {months.map((m) => {
                   const v = yearData.data[st.id]?.[m]?.[metric] ?? null;
-                  return <td key={m} className={`cursor-pointer px-2 py-2 text-right ${v == null ? "text-white/25" : "text-white/85"} hover:bg-white/10`} onClick={() => jump(m)}>{v == null ? "—" : yen(v)}</td>;
+                  return <td key={m} className={`cursor-pointer px-2 py-2 text-right ${v == null ? "text-white/65" : "text-white/85"} hover:bg-white/10`} onClick={() => jump(m)}>{v == null ? "—" : yen(v)}</td>;
                 })}
                 <td className="px-3 py-2 text-right font-bold text-white">{yen(storeTotal(st.id))}</td>
               </tr>
@@ -296,10 +296,10 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
   ];
   return (
     <div className="mt-3 space-y-4">
-      <p className="text-xs text-white/50">{month.slice(0, 7)} の会社全体（直営の合計）。実績：売上＝ダイニー、原価・人件費・利益＝PL（未入力の店は実績に入りません）。</p>
-      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
+      <p className="text-xs text-white/75">{month.slice(0, 7)} の会社全体（直営の合計）。実績：売上＝ダイニー、原価・人件費・利益＝PL（未入力の店は実績に入りません）。</p>
+      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
         <table className="w-full min-w-[520px] text-sm">
-          <thead><tr className="bg-white/15 text-xs text-white/55"><th className="px-3 py-2 text-left">項目</th><th className="px-2 py-2 text-right">予算</th><th className="px-2 py-2 text-right">実績</th><th className="px-2 py-2 text-right">差</th><th className="px-2 py-2 text-right">達成率</th></tr></thead>
+          <thead><tr className="bg-white/15 text-xs text-white/75"><th className="px-3 py-2 text-left">項目</th><th className="px-2 py-2 text-right">予算</th><th className="px-2 py-2 text-right">実績</th><th className="px-2 py-2 text-right">差</th><th className="px-2 py-2 text-right">達成率</th></tr></thead>
           <tbody>
             {items.map((it) => {
               const d = diff(it.p), rr = rate(it.p);
@@ -309,7 +309,7 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
                   <td className="px-3 py-2 font-medium text-white">{it.label}</td>
                   <td className="px-2 py-2 text-right text-white/80">{yen(it.p.budget)}</td>
                   <td className="px-2 py-2 text-right text-white">{yen(it.p.actual)}</td>
-                  <td className={`px-2 py-2 text-right ${d == null ? "text-white/40" : d >= 0 ? "text-emerald-300" : "text-amber-300"}`}>{d == null ? "—" : (d >= 0 ? "+" : "") + yen(d)}</td>
+                  <td className={`px-2 py-2 text-right ${d == null ? "text-white/70" : d >= 0 ? "text-emerald-300" : "text-amber-300"}`}>{d == null ? "—" : (d >= 0 ? "+" : "") + yen(d)}</td>
                   <td className={`px-2 py-2 text-right font-bold ${good}`}>{pct(rr)}</td>
                 </tr>
               );
@@ -320,19 +320,19 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
 
       <div>
         <h2 className="mb-2 text-sm font-bold text-white/85">店別（売上・営業利益の予実）</h2>
-        <div className="overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
+        <div className="overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
           <table className="w-full min-w-[640px] text-sm">
-            <thead><tr className="bg-white/15 text-xs text-white/55"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
+            <thead><tr className="bg-white/15 text-xs text-white/75"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
             <tbody>
               {pva.stores.map((s) => (
                 <tr key={s.store_id} className="border-t border-white/8">
-                  <td className="px-3 py-2 font-medium text-white">{s.name}{!s.hasPl && <span className="ml-1 text-[10px] text-white/35">PL無</span>}</td>
+                  <td className="px-3 py-2 font-medium text-white">{s.name}{!s.hasPl && <span className="ml-1 text-xs text-white/70">PL無</span>}</td>
                   <td className="px-2 py-2 text-right text-white/70">{yen(s.sales.budget)}</td>
                   <td className="px-2 py-2 text-right text-white">{yen(s.sales.actual)}</td>
-                  <td className={`px-2 py-2 text-right ${rate(s.sales) == null ? "text-white/40" : rate(s.sales)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.sales))}</td>
+                  <td className={`px-2 py-2 text-right ${rate(s.sales) == null ? "text-white/70" : rate(s.sales)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.sales))}</td>
                   <td className="px-2 py-2 text-right text-white/70">{yen(s.profit.budget)}</td>
                   <td className="px-2 py-2 text-right text-white">{yen(s.profit.actual)}</td>
-                  <td className={`px-2 py-2 text-right ${rate(s.profit) == null ? "text-white/40" : rate(s.profit)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.profit))}</td>
+                  <td className={`px-2 py-2 text-right ${rate(s.profit) == null ? "text-white/70" : rate(s.profit)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.profit))}</td>
                 </tr>
               ))}
             </tbody>

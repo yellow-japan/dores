@@ -5,6 +5,7 @@ import { IconUser } from "@/components/icons";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import { getIcalActive } from "@/lib/calendar";
 import IcalPanel from "@/components/calendar/IcalPanel";
+import BgDimToggle from "@/components/BgDimToggle";
 
 // 「わたし」：本人のかんたんなページ。くわしい成長ページ（わたしの成長）は次回。
 export default async function MePage() {
@@ -14,6 +15,7 @@ export default async function MePage() {
   let code = "";
   let storeName: string | null = null;
   let nickname: string | null = null;
+  let bgDim = false;
   if (me) {
     const { data: p } = await supabase
       .from("people")
@@ -22,6 +24,9 @@ export default async function MePage() {
       .maybeSingle();
     code = p?.employee_code ?? "";
     nickname = (p?.nickname as string | null) ?? null;
+    // 背景設定は別クエリ（カラム追加前でもプロフィール表示が壊れないように）
+    const { data: pref } = await supabase.from("people").select("bg_dim").eq("id", me.id).maybeSingle();
+    bgDim = (pref?.bg_dim as boolean | null) ?? false;
     const a = ((p?.assignments ?? []) as unknown as {
       store_id: string | null; end_on: string | null; assignment_type: string; stores: { name: string } | null;
     }[]).filter((x) => x.end_on === null && x.store_id)[0];
@@ -56,7 +61,7 @@ export default async function MePage() {
       {!isMas && (
         <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
           <h2 className="text-base font-bold text-white">わたしの成長</h2>
-          <p className="mt-1 text-sm text-white/60">
+          <p className="mt-1 text-sm text-white/75">
             ランクやクエストの達成、能力のバランスがここに出ます。くわしいページは準備中です。
           </p>
         </section>
@@ -69,7 +74,12 @@ export default async function MePage() {
         </section>
       )}
 
-      <p className="text-xs text-white/40">ログアウトは画面右上から。設定は準備中です。</p>
+      <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+        <h2 className="mb-2 text-base font-bold text-white">見やすさの設定</h2>
+        <BgDimToggle initial={bgDim} />
+      </section>
+
+      <p className="text-sm text-white/70">ログアウトは画面右上から。</p>
     </div>
   );
 }

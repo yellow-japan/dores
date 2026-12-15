@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, type LaborLine, type LaborSetting, type ParsedShift } from "@/lib/labor";
 import { saveLaborPlan } from "@/app/(main)/labor/actions";
+import { panel, seg } from "@/components/ui/surface";
 
 type Member = { id: string; name: string };
 type Row = { key: string; name: string; kind: "part" | "staff" | "helpin"; personId: string | null; cells: number[] };
@@ -152,24 +153,27 @@ export default function LaborSim(props: {
   return (
     <div className="mt-3 space-y-4">
       {/* 上：数字 */}
-      <section className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
+      <section className={`${panel} p-3`}>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-sm text-white/80">日付 <input type="date" value={date} onChange={(e) => changeDate(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-white" /></label>
-          <span className="text-xs text-white/70">{weekendOrHoliday ? "土日祝" : "平日"}の時給で計算</span>
+          <label className="text-sm text-white">日付 <input type="date" value={date} onChange={(e) => changeDate(e.target.value)} className="rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-white" /></label>
+          <span className="text-xs text-white/75">{weekendOrHoliday ? "土日祝" : "平日"}の時給で計算</span>
         </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {SALES.map((x) => {
             const v = x.k === "manual" ? null : sales[x.k];
             const disabled = x.k !== "manual" && (v == null);
             return (
-              <button key={x.k} disabled={disabled} onClick={() => setSalesMode(x.k)}
-                className={`rounded-full px-3 py-1 text-xs font-bold disabled:opacity-30 ${salesMode === x.k ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/75"}`}>
+              <button key={x.k} disabled={disabled} onClick={() => setSalesMode(x.k)} className={seg(salesMode === x.k, disabled)}>
                 {x.label}{x.k !== "manual" && typeof v === "number" ? ` ${yen(v)}` : ""}
+                {disabled && <span className="ml-1 font-normal text-white/55">（未入力）</span>}
               </button>
             );
           })}
-          {salesMode === "manual" && <input type="number" value={manualSales} onChange={(e) => setManualSales(e.target.value)} placeholder="売上" className="w-28 rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-right text-white" />}
+          {salesMode === "manual" && <input type="number" value={manualSales} onChange={(e) => setManualSales(e.target.value)} placeholder="売上" className="w-28 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-right text-white" />}
         </div>
+        {SALES.some((x) => x.k !== "manual" && sales[x.k] == null) && (
+          <p className="mt-1 text-xs text-white/75">「（未入力）」は、その売上がまだ無いので選べません。予算は予算管理、目標は店舗ページの今月タブで入れられます。</p>
+        )}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="人時売上" value={sph != null ? yen(sph) : "—"} big />
           <Stat label="総労働時間" value={`${calc.totalHours} h`} />
@@ -179,27 +183,43 @@ export default function LaborSim(props: {
       </section>
 
       {/* 人の山 */}
-      <section className="rounded-2xl border border-white/10 bg-black/20 p-3">
-        <p className="mb-1 text-xs text-white/75">時間帯ごとの人数</p>
-        <div className="flex items-end gap-px overflow-x-auto" style={{ minHeight: 44 }}>
+      <section className={`${panel} p-3`}>
+        <div className="mb-1 flex items-center justify-between">
+          <p className="text-xs font-bold text-white/85">時間帯ごとの人数</p>
+          <p className="text-xs text-white/75">最大 {maxHc}人</p>
+        </div>
+        <div className="flex items-end gap-px overflow-x-auto border-b border-white/25 pb-0" style={{ minHeight: 52 }}>
           {cols.map((m, i) => (
-            <div key={m} className="flex min-w-[14px] flex-1 flex-col items-center">
-              <div className="w-full rounded-t bg-amber-400/70" style={{ height: `${(headcount[i] / maxHc) * 36}px` }} title={`${hhmm(m % 1440)} ${headcount[i]}人`} />
-              {m % 120 === 0 && <span className="mt-0.5 text-[9px] text-white/65">{Math.floor(m / 60)}</span>}
+            <div key={m} className="flex min-w-[14px] flex-1 flex-col items-center justify-end">
+              <span className="mb-0.5 text-xs font-bold text-amber-100">{headcount[i] > 0 ? headcount[i] : ""}</span>
+              <div className="w-full rounded-t bg-amber-400" style={{ height: `${Math.max(headcount[i] > 0 ? 3 : 0, (headcount[i] / maxHc) * 40)}px` }} title={`${hhmm(m % 1440)} ${headcount[i]}人`} />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-px overflow-x-auto">
+          {cols.map((m) => (
+            <div key={m} className="min-w-[14px] flex-1 text-center">
+              {m % 120 === 0 ? <span className="text-xs text-white/80">{Math.floor((m % 1440) / 60)}</span> : ""}
             </div>
           ))}
         </div>
       </section>
 
       {/* 塗るグリッド */}
-      <section className="rounded-2xl border border-white/15 bg-white/5 p-2">
+      <section className={`${panel} p-2`}>
+        <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-white/80">
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-amber-400" />アルバイト</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-sky-400" />社員</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-emerald-400" />ヘルプ受入</span>
+          <span className="text-white/70">マスを押す／なぞると塗れます</span>
+        </div>
         <div className="overflow-x-auto" onPointerUp={() => (painting.current = null)} onPointerLeave={() => (painting.current = null)}>
           <table className="border-separate" style={{ borderSpacing: 0 }}>
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 bg-[#201f16] px-2 py-1 text-left text-[10px] text-white/75">人</th>
-                {cols.map((m) => <th key={m} className="px-0 py-1 text-[9px] text-white/60" style={{ minWidth: 16 }}>{m % 60 === 0 ? Math.floor((m % 1440) / 60) : ""}</th>)}
-                <th className="px-2 text-[10px] text-white/75">時間</th>
+                <th className="sticky left-0 z-10 bg-neutral-900 px-2 py-1 text-left text-xs text-white/85">人</th>
+                {cols.map((m) => <th key={m} className={`px-0 py-1 text-xs text-white/80 ${m % 60 === 0 ? "border-l border-white/25" : ""}`} style={{ minWidth: 16 }}>{m % 120 === 0 ? Math.floor((m % 1440) / 60) : ""}</th>)}
+                <th className="px-2 text-xs text-white/85">時間</th>
               </tr>
             </thead>
             <tbody>
@@ -209,13 +229,13 @@ export default function LaborSim(props: {
                 const w = warnByPerson(r.name);
                 return (
                   <tr key={r.key}>
-                    <td className="sticky left-0 z-10 bg-[#201f16] px-2 py-1 text-[11px] text-white/90">
+                    <td className="sticky left-0 z-10 bg-neutral-900 px-2 py-1 text-xs text-white">
                       <span className={r.kind === "staff" ? "text-sky-300" : r.kind === "helpin" ? "text-emerald-300" : ""}>{r.name}</span>
-                      {r.kind === "staff" && <span className="ml-1 text-[9px] text-white/65">社員</span>}
-                      {r.kind === "helpin" && <span className="ml-1 text-[9px] text-white/65">ヘルプ</span>}
-                      {w.includes("break") && <span className="ml-1 text-[9px] text-rose-300">休憩?</span>}
-                      {w.includes("overlap") && <span className="ml-1 text-[9px] text-amber-300">重なり</span>}
-                      <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} className="ml-1 text-[9px] text-white/55">×</button>
+                      {r.kind === "staff" && <span className="ml-1 text-xs text-white/65">社員</span>}
+                      {r.kind === "helpin" && <span className="ml-1 text-xs text-white/65">ヘルプ</span>}
+                      {w.includes("break") && <span className="ml-1 text-xs text-rose-300">休憩?</span>}
+                      {w.includes("overlap") && <span className="ml-1 text-xs text-amber-300">重なり</span>}
+                      <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} className="ml-1 text-xs text-white/55">×</button>
                     </td>
                     {cols.map((m) => {
                       const on = r.cells.includes(m);
@@ -224,13 +244,13 @@ export default function LaborSim(props: {
                           <div
                             onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; toggle(ri, m, !on); }}
                             onPointerEnter={() => { if (painting.current != null && props.canEdit) toggle(ri, m, painting.current); }}
-                            className={`h-6 border-r border-white/5 ${on ? (r.kind === "staff" ? "bg-sky-400/70" : r.kind === "helpin" ? "bg-emerald-400/70" : "bg-amber-400/70") : "bg-white/[0.03]"} ${m % 60 === 0 ? "border-l border-white/10" : ""}`}
+                            className={`h-6 border-r border-white/10 ${on ? (r.kind === "staff" ? "bg-sky-400" : r.kind === "helpin" ? "bg-emerald-400" : "bg-amber-400") : "bg-white/[0.05]"} ${m % 60 === 0 ? "border-l border-white/25" : ""}`}
                             style={{ minWidth: 16, touchAction: "none" }}
                           />
                         </td>
                       );
                     })}
-                    <td className="px-2 text-right text-[11px] text-white/80">{hrs ? `${hrs}h` : ""}</td>
+                    <td className="px-2 text-right text-xs text-white/80">{hrs ? `${hrs}h` : ""}</td>
                   </tr>
                 );
               })}
@@ -279,7 +299,7 @@ export default function LaborSim(props: {
                 <ul className="mt-2 max-h-[40vh] space-y-1.5 overflow-y-auto">
                   {parsed.map((p) => (
                     <li key={p.name} className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm text-white/85">{p.name} <span className="text-[11px] text-white/65">{p.segments.map((s) => `${hhmm(s.start % 1440)}-${hhmm(s.end % 1440)}`).join(" ")}</span></span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-white/85">{p.name} <span className="text-xs text-white/65">{p.segments.map((s) => `${hhmm(s.start % 1440)}-${hhmm(s.end % 1440)}`).join(" ")}</span></span>
                       <select value={mapName[p.name] ?? ""} onChange={(e) => setMapName({ ...mapName, [p.name]: e.target.value })} className="shrink-0 rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-xs text-white">
                         <option value="">選ぶ…</option>
                         <option value="helpin">ヘルプ受入</option>
@@ -288,7 +308,7 @@ export default function LaborSim(props: {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[11px] text-amber-200/80">取り込むと、この日のシフトは上書きになります。</p>
+                <p className="mt-2 text-xs text-amber-200/80">取り込むと、この日のシフトは上書きになります。</p>
                 <div className="mt-2 flex justify-end gap-2">
                   <button onClick={() => setParsed(null)} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">もどる</button>
                   <button onClick={applyPaste} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">取り込む</button>
@@ -307,7 +327,7 @@ export default function LaborSim(props: {
           {msg && <span className="text-sm text-amber-300">{msg}</span>}
         </div>
       )}
-      <p className="text-[11px] text-white/65">休憩は6時間超で自動（中抜けの空きが足りれば引きません）。深夜（22-5時）は×{s.night_mult}。保存すると全店一覧の人時売上に反映されます。</p>
+      <p className="text-xs text-white/65">休憩は6時間超で自動（中抜けの空きが足りれば引きません）。深夜（22-5時）は×{s.night_mult}。保存すると全店一覧の人時売上に反映されます。</p>
     </div>
   );
 }
@@ -315,9 +335,9 @@ export default function LaborSim(props: {
 function Stat({ label, value, sub, big }: { label: string; value: string; sub?: string; big?: boolean }) {
   return (
     <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-center">
-      <p className="text-[11px] text-white/75">{label}</p>
+      <p className="text-xs text-white/75">{label}</p>
       <p className={`font-black text-white ${big ? "text-2xl" : "text-lg"}`}>{value}</p>
-      {sub && <p className="text-[10px] text-white/70">{sub}</p>}
+      {sub && <p className="text-xs text-white/70">{sub}</p>}
     </div>
   );
 }

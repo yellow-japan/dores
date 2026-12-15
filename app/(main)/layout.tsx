@@ -18,6 +18,10 @@ export default async function MainLayout({ children }: { children: React.ReactNo
     featureStates(supabase),
   ]);
   const storeName = me ? await getStoreName(supabase, me.id) : null;
+  // 本人設定「背景を薄くする」
+  const bgDim = me
+    ? ((await supabase.from("people").select("bg_dim").eq("id", me.id).maybeSingle()).data?.bg_dim ?? false)
+    : false;
   const showReport = widgetAvailable(states, "dailyReport");
   // タスクのドックは、会社で使える＆本人が社員のときだけ
   const showTasks = widgetAvailable(states, "task") && (me ? await canUseTasks(supabase) : false);
@@ -67,6 +71,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         showCalendar={showCalendar}
         showPrivate={showPrivate}
         showBell={showBell}
+        bgDim={bgDim}
       >
         {children}
       </AppShell>
