@@ -104,50 +104,82 @@ export function parseRakushifuDay(text: string): ParsedShift[] {
 
 const ymd = (y: number, mo: number, d: number) => `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
-// 複数日の表（らくしふ「Excel出力」）：ヘッダー行の日付→列。各行は 名前＋日ごとのセル。
-// baseDate（画面の日付）から年を決める。1〜2月で baseが年末なら翌年扱い。タブ区切り優先、無ければ2スペース/カンマ。
-export function parseRakushifuTable(text: string, baseDate: string): ParsedDay[] {
-  const baseYear = Number(baseDate.slice(0, 4));
-  const baseMonth = Number(baseDate.slice(5, 7));
-  const rows = text.split(/\r?\n/).map((r) => r.replace(/　/g, " "));
-  const hasTab = text.includes("\t");
-  const cells = (row: string) => (hasTab ? row.split("\t") : row.split(/ {2,}|,/)).map((c) => c.trim());
-  const dateRe = /(\d{1,2})\s*[\/月]\s*(\d{1,2})/;
-  const yearFor = (mo: number) => (baseMonth >= 11 && mo <= 2 ? baseYear + 1 : baseMonth <= 2 && mo >= 11 ? baseYear - 1 : baseYear);
+// らくしふ表記を正規化：全角数字→半角、全角コロン/読点→半角、各種チルダ/ハイフン→~、全角空白→空白。
+// （ポータルGAS labor_rkNormalize_ と同じ）
+function rkNormalize(s: string): string {
+  s = String(s ?? "");
+  s = s.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  s = s.replace(/[：]/g, ":").replace(/[，]/g, ",");
+  s = s.replace(/[〜～~−–—\-]/g, "~");
+  return s.replace(/　/g, " ").trim();
+}
+// 1セルを解釈：null=勤務なし / "off"=休みのみ / {shifts(分), off}（ポータルGAS labor_rkParseCell_ と同じ）。
+// 「休み/休/公休」は休み扱い。カンマ区切りの複数時間（中抜け）対応。連続・重なりは1本に結合。
+function rkParseCell(raw: string): null | "off" | { shifts: { start: number; end: number }[]; off: boolean } {
+  const s = rkNormalize(raw);
+  if (!s) return null;
+  const parts = s.split(",").map((x) => x.trim()).filter(Boolean);
+  const shifts: [number, number][] = [];
+  let hadOff = false;
+  for (const p of parts) {
+    if (p === "休み" || p === "休" || p === "公休") { hadOff = true; continue; }
+    const m = p.match(/^(\d{1,2}):(\d{2})~(\d{1,2}):(\d{2})$/);
+    if (m) { const a = +m[1] * 60 + +m[2]; let b = +m[3] * 60 + +m[4]; if (b <= a) b += 1440; shifts.push([a, b]); }
+  }
+  if (!shifts.length) return hadOff ? "off" : null;
+  shifts.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [[shifts[0][0], shifts[0][1]]];
+  for (let i = 1; i < shifts.length; i++) {
+    const last = merged[merged.length - 1];
+    if (shifts[i][0] <= last[1]) last[1] = Math.max(last[1], shifts[i][1]);
+    else merged.push([shifts[i][0], shifts[i][1]]);
+  }
+  return { shifts: merged.map(([a, b]) => ({ start: a, end: b })), off: hadOff };
+}
 
-  // 日付が2つ以上並ぶ行＝ヘッダー
+// 複数日の表（らくしふ「Excel出力」。前ポータル指示書STEP2の形式）。ポータルGAS labor_parseRakushifuPaste と同じロジック。
+//  見出し＝「日(曜)」（例 1(日)）が複数並ぶ最初の行。月・年は無いので baseDate（画面の日付）の年月から決める。
+//  データ行＝[グループ番号(先頭行だけ)] 名前 日ごとのセル…。名前＝数字だけでない最初の空でないセル。日セルはその直後から見出し順。
+//  休み・空は勤務なし＝入れない。日が小さくなったら翌月（年またぎも）。
+export function parseRakushifuTable(text: string, baseDate: string): ParsedDay[] {
+  const lines = String(text ?? "").replace(/\r/g, "").split("\n");
+  let y = Number(baseDate.slice(0, 4)) || new Date().getFullYear();
+  let mo = Number(baseDate.slice(5, 7)) || 1;
+
+  // 見出し行＝「数字(」が複数（全体の6割以上かつ2つ以上）ある最初の行
   let headerIdx = -1;
-  const colDate: Record<number, string> = {};
-  for (let i = 0; i < rows.length; i++) {
-    const cs = cells(rows[i]);
-    const found: Record<number, string> = {};
-    let cnt = 0;
-    cs.forEach((c, ci) => { const mm = c.match(dateRe); if (mm) { const mo = Number(mm[1]), d = Number(mm[2]); if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) { found[ci] = ymd(yearFor(mo), mo, d); cnt++; } } });
-    if (cnt >= 2) { headerIdx = i; Object.assign(colDate, found); break; }
+  for (let i = 0; i < lines.length; i++) {
+    const cs = lines[i].split("\t");
+    let ok = 0, tot = 0;
+    for (let c of cs) { c = c.trim(); if (!c) continue; tot++; if (/^\d{1,2}\s*[(（]/.test(c)) ok++; }
+    if (tot > 0 && ok >= Math.max(2, Math.floor(tot * 0.6))) { headerIdx = i; break; }
   }
   if (headerIdx < 0) return []; // 複数日の表として読めない
 
-  const dateCols = Object.keys(colDate).map(Number).sort((a, b) => a - b);
-  const firstDateCol = dateCols[0];
-  const days = new Map<string, ParsedShift[]>();
-  for (const d of dateCols) days.set(colDate[d], []);
+  const dates: string[] = [];
+  let prevDay = 0;
+  for (const c of lines[headerIdx].split("\t")) {
+    const m = c.trim().match(/^(\d{1,2})\s*[(（]/); if (!m) continue;
+    const d = +m[1]; if (prevDay && d < prevDay) { mo++; if (mo > 12) { mo = 1; y++; } } prevDay = d;
+    dates.push(ymd(y, mo, d));
+  }
+  if (!dates.length) return [];
 
-  for (let i = headerIdx + 1; i < rows.length; i++) {
-    const cs = cells(rows[i]);
-    if (cs.every((c) => !c)) continue;
-    // 名前＝日付列より前の、最初の中身のあるセル（無ければ先頭）
-    let name = "";
-    for (let ci = 0; ci < firstDateCol; ci++) { if (cs[ci]) { name = cs[ci]; break; } }
-    if (!name) name = cs[0] || "";
-    // この行自体が日付っぽい（別のヘッダー）なら飛ばす
-    if (dateRe.test(name) && parseTimeSegments(cs.join(" ")).length === 0) continue;
-    for (const ci of dateCols) {
-      const cell = cs[ci] || "";
-      const segs = parseTimeSegments(cell);
-      if (segs.length) days.get(colDate[ci])!.push({ name: name || "（名前なし）", segments: segs, raw: cell });
+  const byDate = new Map<string, ParsedShift[]>();
+  for (const d of dates) byDate.set(d, []);
+  for (let r = headerIdx + 1; r < lines.length; r++) {
+    const cells = lines[r].split("\t");
+    // 名前列＝数字だけではない最初の空でないセル（先頭のグループ番号は飛ばす）
+    let ni = -1;
+    for (let k = 0; k < cells.length; k++) { const t = cells[k].trim(); if (!t) continue; if (/^\d+$/.test(t)) continue; ni = k; break; }
+    if (ni < 0) continue; // 名前なし（シフト無し行）は無視
+    const name = cells[ni].trim();
+    const dayCells = cells.slice(ni + 1); // 見出しは名前列ぶん左にずれている＝名前の次からが日セル
+    for (let di = 0; di < dates.length; di++) {
+      const pr = rkParseCell(di < dayCells.length ? dayCells[di] : "");
+      if (pr === null || pr === "off") continue; // 空・休みは勤務なし
+      byDate.get(dates[di])!.push({ name, segments: pr.shifts, raw: (dayCells[di] ?? "").trim() });
     }
   }
-  return dateCols.map((ci) => colDate[ci]).filter((d, idx, a) => a.indexOf(d) === idx)
-    .map((date) => ({ date, shifts: days.get(date) ?? [] }))
-    .filter((d) => d.shifts.length > 0);
+  return dates.map((d) => ({ date: d, shifts: byDate.get(d) ?? [] })).filter((x) => x.shifts.length > 0);
 }

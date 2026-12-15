@@ -51,6 +51,7 @@ export default function LaborSim(props: {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const painting = useRef<null | boolean>(null);
+  const lastCell = useRef<null | { ri: number; m: number }>(null); // 直前に塗ったマス（間を全部塗るため）
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [parsed, setParsed] = useState<ParsedShift[] | null>(null);
@@ -87,8 +88,18 @@ export default function LaborSim(props: {
       return { ...r, cells: want ? [...r.cells, m] : r.cells.filter((c) => c !== m) };
     }));
   }
+  // 同じ行の m1〜m2 の間のマスを、まとめて to に塗る（なぞりで途中を飛ばさない）
+  function paintRange(rowIdx: number, m1: number, m2: number, to: boolean) {
+    const lo = Math.min(m1, m2), hi = Math.max(m1, m2);
+    setRows((rs) => rs.map((r, i) => {
+      if (i !== rowIdx) return r;
+      const set = new Set(r.cells);
+      for (let m = lo; m <= hi; m += CELL) { if (to) set.add(m); else set.delete(m); }
+      return { ...r, cells: [...set] };
+    }));
+  }
   // 指/マウスの座標の下にあるマスを塗る（pointerenterはスマホで最初のマスに捕まって動かないため、
-  // pointermove＋elementFromPointで“今どのマスの上か”を毎回調べて塗る）
+  // pointermove＋elementFromPointで“今どのマスの上か”を毎回調べる）。前のマスから今のマスまで間も全部塗る。
   function paintAt(x: number, y: number) {
     if (painting.current == null || !props.canEdit) return;
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
@@ -96,7 +107,10 @@ export default function LaborSim(props: {
     if (!cell) return;
     const ri = Number(cell.dataset.ri), m = Number(cell.dataset.m);
     if (Number.isNaN(ri) || Number.isNaN(m)) return;
-    toggle(ri, m, painting.current);
+    const prev = lastCell.current;
+    if (prev && prev.ri === ri && prev.m !== m) paintRange(ri, prev.m, m, painting.current); // 同じ行なら間も塗る
+    else toggle(ri, m, painting.current);
+    lastCell.current = { ri, m };
   }
   function addPerson() {
     const uid = () => Math.random().toString(36).slice(2);
@@ -163,13 +177,10 @@ export default function LaborSim(props: {
     setMapName(await buildMap(ps.map((p) => p.name)));
     setParsedDays(null); setPickedDate(date); setExcluded(new Set()); setParsed(ps);
   }
-  // 複数日から1日を選ぶ
+  // 複数日から1日を選ぶ（既定は全員取り込み。他店ヘルプは「外す」で手動除外）
   function pickDay(d: ParsedDay) {
     setPickedDate(d.date);
-    // 時刻のほかに文字がある＝他店ヘルプ等の可能性→初期で外す候補に
-    const ex = new Set<number>();
-    d.shifts.forEach((s, i) => { const only = (s.raw ?? "").replace(/(\d{1,2}):(\d{2})\s*[-~〜ー－]\s*(\d{1,2}):(\d{2})/g, "").replace(/[\s　]/g, ""); if (only.length >= 2) ex.add(i); });
-    setExcluded(ex);
+    setExcluded(new Set());
     setParsed(d.shifts);
   }
   async function applyPaste() {
@@ -277,9 +288,9 @@ export default function LaborSim(props: {
         </div>
         <div className="overflow-x-auto"
           onPointerMove={(e) => { if (painting.current != null) { e.preventDefault(); paintAt(e.clientX, e.clientY); } }}
-          onPointerUp={() => (painting.current = null)}
-          onPointerCancel={() => (painting.current = null)}
-          onPointerLeave={() => (painting.current = null)}>
+          onPointerUp={() => { painting.current = null; lastCell.current = null; }}
+          onPointerCancel={() => { painting.current = null; lastCell.current = null; }}
+          onPointerLeave={() => { painting.current = null; lastCell.current = null; }}>
           <table className="border-separate" style={{ borderSpacing: 0 }}>
             <thead>
               <tr>
@@ -309,7 +320,7 @@ export default function LaborSim(props: {
                         <td key={m} className="p-0">
                           <div
                             data-cell data-ri={ri} data-m={m}
-                            onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; toggle(ri, m, !on); }}
+                            onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggle(ri, m, !on); }}
                             className={`h-6 border-r border-white/10 ${on ? (r.kind === "staff" ? "bg-sky-400" : r.kind === "helpin" ? "bg-emerald-400" : "bg-amber-400") : "bg-white/[0.05]"} ${m % 60 === 0 ? "border-l border-white/25" : ""}`}
                             style={{ minWidth: 16, touchAction: "none" }}
                           />
