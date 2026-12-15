@@ -161,9 +161,9 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
             const st = subtotal(g.rows);
             return (
               <div key={gi}>
-                <div className="mb-1 flex items-center justify-between">
-                  <h2 className="text-xs font-bold text-white/70">{g.name}</h2>
-                  <span className="text-xs text-white/70">小計 着地 {yen(st.fore)}・予算比 {pct(st.rate)}</span>
+                <div className="mb-1 flex items-center justify-between gap-2 rounded-lg border border-white/12 bg-neutral-900/80 px-3 py-1.5 backdrop-blur-lg">
+                  <h2 className="text-sm font-bold text-white">{g.name}</h2>
+                  <span className="text-xs text-white/80">小計 着地 {yen(st.fore)}・予算比 {pct(st.rate)}</span>
                 </div>
                 <div className="space-y-2">
                   {g.rows.map((r) => (

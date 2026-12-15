@@ -81,9 +81,21 @@ export default function LaborSim(props: {
     }));
   }
   function addPerson() {
-    if (addKind === "helpin") { if (!addName.trim()) return; setRows((rs) => [...rs, { key: "h:" + addName + Date.now(), name: addName.trim(), kind: "helpin", personId: null, cells: [] }]); setAddName(""); return; }
-    const m = props.members.find((x) => x.id === addName); if (!m) return;
-    setRows((rs) => [...rs, { key: addKind + ":" + m.id, name: m.name, kind: addKind, personId: m.id, cells: [] }]);
+    const uid = () => Math.random().toString(36).slice(2);
+    // ヘルプ受入：名前が無くても足せる（「（名前なし）」で追加）
+    if (addKind === "helpin") {
+      const nm = addName.trim() || "（名前なし）";
+      setRows((rs) => [...rs, { key: "h:" + uid(), name: nm, kind: "helpin", personId: null, cells: [] }]);
+      setAddName(""); return;
+    }
+    // アルバイト・社員：名簿から選べば本人、選ばなくても「（名前なし）」で足せる
+    const m = addName ? props.members.find((x) => x.id === addName) : null;
+    if (m) {
+      if (rows.some((r) => r.personId === m.id)) { setAddName(""); return; } // 同じ人は二重に足さない
+      setRows((rs) => [...rs, { key: addKind + ":" + m.id, name: m.name, kind: addKind, personId: m.id, cells: [] }]);
+    } else {
+      setRows((rs) => [...rs, { key: addKind + ":noname:" + uid(), name: "（名前なし）", kind: addKind, personId: null, cells: [] }]);
+    }
     setAddName("");
   }
   async function changeDate(d: string) {
@@ -235,7 +247,7 @@ export default function LaborSim(props: {
                       {r.kind === "helpin" && <span className="ml-1 text-xs text-white/65">ヘルプ</span>}
                       {w.includes("break") && <span className="ml-1 text-xs text-rose-300">休憩?</span>}
                       {w.includes("overlap") && <span className="ml-1 text-xs text-amber-300">重なり</span>}
-                      <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} className="ml-1 text-xs text-white/55">×</button>
+                      {props.canEdit && <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} title="この人を消す" className="ml-1 rounded border border-rose-300/50 px-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">× 消す</button>}
                     </td>
                     {cols.map((m) => {
                       const on = r.cells.includes(m);
@@ -266,9 +278,9 @@ export default function LaborSim(props: {
               <option value="part">アルバイト</option><option value="staff">社員</option><option value="helpin">ヘルプ受入</option>
             </select>
             {addKind === "helpin"
-              ? <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="ヘルプの名前" className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white" />
+              ? <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="ヘルプの名前（無くてもOK）" className="rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" />
               : <select value={addName} onChange={(e) => setAddName(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white">
-                  <option value="">名簿から選ぶ…</option>
+                  <option value="">名簿から選ぶ…（選ばなくてもOK）</option>
                   {props.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 </select>}
             <button onClick={addPerson} className="rounded-lg bg-white/15 px-3 py-1 text-sm font-bold text-white">＋ 足す</button>
