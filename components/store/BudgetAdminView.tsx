@@ -13,7 +13,28 @@ function shiftMonth(ms: string, n: number): string {
 }
 const num = (s: string): number | null => (s.trim() === "" ? null : Number(s.replace(/,/g, "")));
 
-type Vals = Record<string, { sales: string; costPct: string; laborPct: string; profit: string; guests: string }>;
+type Vals = Record<string, { sales: string; costPct: string; laborPct: string; profit: string; guests: string; avgSpend: string; mode: "by_aov" | "by_guests" }>;
+
+// 売上・客単価・客数のどれかが変わったら、もう片方（客数 or 客単価）を計算し直す。
+function recompute(v: Vals[string], changed: "sales" | "avgSpend" | "guests"): Vals[string] {
+  const toNum = (s: string): number | null => (s.trim() === "" ? null : Number(s.replace(/,/g, "")));
+  const sales = toNum(v.sales);
+  if (changed === "guests") {
+    v.mode = "by_guests";
+    const g = toNum(v.guests);
+    v.avgSpend = sales != null && g != null && g > 0 ? String(Math.round(sales / g)) : v.avgSpend;
+    return v;
+  }
+  if (changed === "avgSpend") v.mode = "by_aov";
+  if (v.mode === "by_aov") {
+    const a = toNum(v.avgSpend);
+    v.guests = sales != null && a != null && a > 0 ? String(Math.round(sales / a)) : v.guests;
+  } else {
+    const g = toNum(v.guests);
+    v.avgSpend = sales != null && g != null && g > 0 ? String(Math.round(sales / g)) : v.avgSpend;
+  }
+  return v;
+}
 
 export default function BudgetAdminView(props: {
   month: string; rows: BudgetRow[]; areas: { id: string; name: string }[]; log: BudgetChange[]; pva: CompanyPva; yearData: BudgetYear; storeBudgetAvailable: boolean;
@@ -31,6 +52,7 @@ export default function BudgetAdminView(props: {
   for (const r of props.rows) init[r.store_id] = {
     sales: r.sales?.toString() ?? "", costPct: r1(r.costRate), laborPct: r1(r.laborRate),
     profit: r.profit?.toString() ?? "", guests: r.guests?.toString() ?? "",
+    avgSpend: r.avgSpend?.toString() ?? "", mode: r.guestsMode,
   };
   const [vals, setVals] = useState<Vals>(init);
 
@@ -38,26 +60,36 @@ export default function BudgetAdminView(props: {
   const areaOptions = props.areas.filter((a) => areasWithStores.has(a.id));
   const shown = props.rows.filter((r) => areaFilter === "all" || r.area_id === areaFilter);
   const setV = (id: string, k: keyof Vals[string], v: string) => setVals((p) => ({ ...p, [id]: { ...p[id], [k]: v } }));
+  // 売上・客単価・客数は、入れたら相手を自動計算
+  const setCalc = (id: string, k: "sales" | "avgSpend" | "guests", v: string) =>
+    setVals((p) => ({ ...p, [id]: recompute({ ...p[id], [k]: v }, k) }));
 
   function copyPrev() {
     setVals((p) => {
       const next = { ...p };
-      for (const r of shown) if (r.canEdit) next[r.store_id] = {
+      for (const r of shown) if (r.canEdit) next[r.store_id] = recompute({
         sales: r.prevSales?.toString() ?? "", costPct: r1(r.prevCostRate), laborPct: r1(r.prevLaborRate),
         profit: r.prevProfit?.toString() ?? "", guests: r.prevGuests?.toString() ?? "",
-      };
+        avgSpend: r.prevAvgSpend?.toString() ?? "", mode: "by_aov",
+      }, "avgSpend");
       return next;
     });
-    setMsg("前月の予算を下書きに入れました（保存するまで決まりません）");
+    setMsg("前月の予算（客単価もいっしょに）を下書きに入れました（保存するまで決まりません）");
   }
   function draftLastYear() {
     const f = Number(pctInput) / 100;
     setVals((p) => {
       const next = { ...p };
-      for (const r of shown) if (r.canEdit && r.lastYearSales != null) next[r.store_id] = { ...next[r.store_id], sales: String(Math.round(r.lastYearSales * f)) };
+      for (const r of shown) if (r.canEdit && r.lastYearSales != null) {
+        // 売上＝前年×%、客単価＝前年実績の客単価、客数は自動
+        next[r.store_id] = recompute({
+          ...next[r.store_id], sales: String(Math.round(r.lastYearSales * f)),
+          avgSpend: r.lastYearAvgSpend != null ? String(r.lastYearAvgSpend) : next[r.store_id].avgSpend, mode: "by_aov",
+        }, "avgSpend");
+      }
       return next;
     });
-    setMsg(`前年同月の実績 ×${pctInput}% を売上予算の下書きに入れました`);
+    setMsg(`前年同月の実績 ×${pctInput}%（客単価は前年実績）を下書きに入れました`);
   }
 
   async function saveAll() {
@@ -66,8 +98,8 @@ export default function BudgetAdminView(props: {
     for (const r of props.rows) {
       if (!r.canEdit) continue;
       const v = vals[r.store_id];
-      const cur = { sales: num(v.sales), costPct: v.costPct.trim() === "" ? null : Number(v.costPct), laborPct: v.laborPct.trim() === "" ? null : Number(v.laborPct), profit: num(v.profit), guests: v.guests.trim() === "" ? null : Math.round(Number(v.guests)) };
-      const same = cur.sales === r.sales && cur.profit === r.profit && cur.guests === r.guests
+      const cur = { sales: num(v.sales), costPct: v.costPct.trim() === "" ? null : Number(v.costPct), laborPct: v.laborPct.trim() === "" ? null : Number(v.laborPct), profit: num(v.profit), guests: v.guests.trim() === "" ? null : Math.round(Number(v.guests)), avgSpend: num(v.avgSpend), guestsMode: v.mode };
+      const same = cur.sales === r.sales && cur.profit === r.profit && cur.guests === r.guests && cur.avgSpend === r.avgSpend
         && (cur.costPct ?? null) === (r.costRate == null ? null : Math.round(r.costRate * 10) / 10)
         && (cur.laborPct ?? null) === (r.laborRate == null ? null : Math.round(r.laborRate * 10) / 10);
       if (!same) changed.push({ store_id: r.store_id, ...cur });
@@ -133,11 +165,11 @@ export default function BudgetAdminView(props: {
             </label>
             <button onClick={saveAll} disabled={busy} className="ml-auto rounded-xl bg-amber-400 px-4 py-2 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "まとめて保存"}</button>
           </div>
-          <p className="mt-2 text-xs text-amber-300/80">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
+          <p className="mt-2 text-xs text-amber-300/80">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。<b>客単価を入れると客数が自動</b>・<b>客数を入れると客単価が自動</b>（黄色枠＝手で入れた方）。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
           {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
 
           <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
-            <table className="w-full min-w-[820px] text-sm">
+            <table className="w-full min-w-[940px] text-sm">
               <thead>
                 <tr className="bg-white/15 text-xs text-white/55">
                   <th className="px-3 py-2 text-left">店</th>
@@ -145,7 +177,8 @@ export default function BudgetAdminView(props: {
                   <th className="px-2 py-2 text-right">原価率(%)</th>
                   <th className="px-2 py-2 text-right">人件費率(%)</th>
                   <th className="px-2 py-2 text-right">営業利益予算</th>
-                  <th className="px-2 py-2 text-right">客数</th>
+                  <th className="px-2 py-2 text-right">客単価</th>
+                  <th className="px-2 py-2 text-right">客数(自動)</th>
                   <th className="px-2 py-2 text-center">日割り</th>
                   <th className="px-2 py-2 text-right">前年売上</th>
                   <th className="px-2 py-2"></th>
@@ -158,18 +191,19 @@ export default function BudgetAdminView(props: {
                   return (
                     <tr key={r.store_id} className="border-t border-white/8">
                       <td className="px-3 py-2 font-medium text-white">{r.name}</td>
-                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.sales} onChange={(e) => setV(r.store_id, "sales", e.target.value)} className={inp} /></td>
+                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.sales} onChange={(e) => setCalc(r.store_id, "sales", e.target.value)} className={inp} /></td>
                       <td className="px-2 py-2 text-right"><input inputMode="decimal" disabled={!r.canEdit} value={v.costPct} onChange={(e) => setV(r.store_id, "costPct", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40" /></td>
                       <td className="px-2 py-2 text-right"><input inputMode="decimal" disabled={!r.canEdit} value={v.laborPct} onChange={(e) => setV(r.store_id, "laborPct", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40" /></td>
                       <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.profit} onChange={(e) => setV(r.store_id, "profit", e.target.value)} className={inp} /></td>
-                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.guests} onChange={(e) => setV(r.store_id, "guests", e.target.value)} className="w-16 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-right text-white disabled:opacity-40" /></td>
+                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.avgSpend} onChange={(e) => setCalc(r.store_id, "avgSpend", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-40 ${v.mode === "by_aov" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
+                      <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.guests} onChange={(e) => setCalc(r.store_id, "guests", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-40 ${v.mode === "by_guests" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
                       <td className={`px-2 py-2 text-center text-xs ${statusCls[r.dailyStatus]}`}>{r.dailyStatus}</td>
                       <td className="px-2 py-2 text-right text-white/50">{yen(r.lastYearSales)}</td>
                       <td className="px-2 py-2 text-right">{props.storeBudgetAvailable && <Link href={`/store/budget?s=${r.store_id}&m=${props.month}`} className="text-xs text-white/50 underline">日割り</Link>}</td>
                     </tr>
                   );
                 })}
-                {shown.length === 0 && <tr><td colSpan={9} className="px-3 py-4 text-center text-white/45">店がありません</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={10} className="px-3 py-4 text-center text-white/45">店がありません</td></tr>}
               </tbody>
             </table>
           </div>

@@ -85,10 +85,17 @@ export type Forecast = {
   method: "recent" | "prevyear" | "monthavg"; // 予想に使った主なもと（③＝今月の平均）
   throughDate: string;           // 実績が入っている最後の日
   isClosed: boolean;             // 過ぎた月＝確定（今月は残り0日でも着地予想）
+  guestBudgetRate: number | null; // 着地客数 / 客数予算
+  aovBudgetRate: number | null;   // 着地客単価 / 客単価予算
 };
 
 export async function loadForecast(supabase: SupabaseClient, storeId: string, ms = monthStart(jstDate())): Promise<Forecast> {
-  const { data } = await supabase.rpc("store_sales_forecast", { p_store: storeId, p_month: ms });
+  const [{ data }, { data: bRow }] = await Promise.all([
+    supabase.rpc("store_sales_forecast", { p_store: storeId, p_month: ms }),
+    supabase.from("store_budget").select("guests_budget, avg_spend_budget").eq("store_id", storeId).eq("month", ms).maybeSingle(),
+  ]);
+  const gBudget = (bRow as { guests_budget: number | null } | null)?.guests_budget ?? null;
+  const aBudget = (bRow as { avg_spend_budget: number | null } | null)?.avg_spend_budget ?? null;
   const r = (Array.isArray(data) ? data[0] : null) as {
     month: string; budget: number | null; target: number | null;
     actual_sales: number | null; actual_guests: number | null; budget_to_date: number | null; through_date: string;
@@ -121,6 +128,8 @@ export async function loadForecast(supabase: SupabaseClient, storeId: string, ms
     method: (r?.method as "recent" | "prevyear" | "monthavg") ?? "recent",
     throughDate: r?.through_date ?? jstDate(-1),
     isClosed: r?.is_closed === true,
+    guestBudgetRate: ratio(num(r?.forecast_guests), gBudget != null ? Number(gBudget) : null),
+    aovBudgetRate: ratio(num(r?.forecast_aov), aBudget != null ? Number(aBudget) : null),
   };
 }
 

@@ -142,8 +142,8 @@ function ForecastCard({ fc, label }: { fc: Forecast; label: string }) {
         {isForecast && fc.neededDaily != null && fc.neededDaily > 0 && <span>必要日販 {yen(fc.neededDaily)}</span>}
       </div>
       <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-black/70">
-        <span>客数 {fc.forecastGuests != null ? `${fc.forecastGuests}人` : "—"}{isForecast ? "（予想）" : ""}</span>
-        {fc.forecastAov != null && <span>客単価 {yen(fc.forecastAov)}</span>}
+        <span>客数 {fc.forecastGuests != null ? `${fc.forecastGuests}人` : "—"}{isForecast ? "（予想）" : ""}{fc.guestBudgetRate != null && <> ・予算比 <b>{pct(fc.guestBudgetRate)}</b></>}</span>
+        {fc.forecastAov != null && <span>客単価 {yen(fc.forecastAov)}{fc.aovBudgetRate != null && <> ・予算比 <b>{pct(fc.aovBudgetRate)}</b></>}</span>}
       </div>
       {isForecast && fc.method !== "recent" && (
         <div className="mt-1 text-[11px] text-black/60">※一部の日は{fc.method === "prevyear" ? "前年同月" : "今月の平均"}で予想</div>

@@ -8,20 +8,20 @@ function addMonth(ms: string, n: number): string {
 }
 function monthRangeEnd(ms: string): string { return addMonth(ms, 1); }
 
-type BudgetDb = { store_id: string; sales_budget: number | null; operating_profit_budget: number | null; cost_budget: number | null; labor_budget: number | null; budget_cost_rate: number | null; guests_budget: number | null };
+type BudgetDb = { store_id: string; sales_budget: number | null; operating_profit_budget: number | null; cost_budget: number | null; labor_budget: number | null; budget_cost_rate: number | null; guests_budget: number | null; avg_spend_budget: number | null; guests_mode: string | null };
 export type BudgetRow = {
   store_id: string; name: string; area_id: string | null; canEdit: boolean;
-  sales: number | null; profit: number | null; guests: number | null;
+  sales: number | null; profit: number | null; guests: number | null; avgSpend: number | null; guestsMode: "by_aov" | "by_guests";
   costRate: number | null; laborRate: number | null; // ％（0〜100）で入力
   dailyStatus: "未設定" | "設定済み" | "手直しあり";
-  lastYearSales: number | null;
-  prevSales: number | null; prevProfit: number | null; prevGuests: number | null;
+  lastYearSales: number | null; lastYearAvgSpend: number | null;
+  prevSales: number | null; prevProfit: number | null; prevGuests: number | null; prevAvgSpend: number | null;
   prevCostRate: number | null; prevLaborRate: number | null;
 };
 const ratePct = (amt: number | null | undefined, sales: number | null | undefined) =>
   amt != null && sales != null && sales !== 0 ? (Number(amt) / Number(sales)) * 100 : null;
 
-const SEL = "store_id, sales_budget, operating_profit_budget, cost_budget, labor_budget, budget_cost_rate, guests_budget";
+const SEL = "store_id, sales_budget, operating_profit_budget, cost_budget, labor_budget, budget_cost_rate, guests_budget, avg_spend_budget, guests_mode";
 
 export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): Promise<{ rows: BudgetRow[]; areas: { id: string; name: string }[] }> {
   const ms = monthStart(month);
@@ -33,7 +33,7 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     supabase.from("store_budget").select(SEL).eq("month", ms),
     supabase.from("store_budget").select(SEL).eq("month", prev),
     supabase.from("store_budget_daily").select("store_id, is_edited").gte("business_date", ms).lt("business_date", monthRangeEnd(ms)),
-    supabase.from("store_daily_sales").select("store_id, net_sales").gte("business_date", lyMs).lt("business_date", monthRangeEnd(lyMs)),
+    supabase.from("store_daily_sales").select("store_id, net_sales, guests").gte("business_date", lyMs).lt("business_date", monthRangeEnd(lyMs)),
   ]);
   const stores = (storesData ?? []) as { id: string; name: string; area_id: string | null; status: string }[];
   const budMap = new Map(((bud ?? []) as BudgetDb[]).map((b) => [b.store_id, b]));
@@ -44,8 +44,10 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     e.any = true; if (d.is_edited) e.edited = true; dailyByStore.set(d.store_id, e);
   }
   const lyByStore = new Map<string, number>();
-  for (const r of (ly ?? []) as { store_id: string; net_sales: number }[]) {
+  const lyGuestsByStore = new Map<string, number>();
+  for (const r of (ly ?? []) as { store_id: string; net_sales: number; guests: number | null }[]) {
     lyByStore.set(r.store_id, (lyByStore.get(r.store_id) ?? 0) + (Number(r.net_sales) || 0));
+    lyGuestsByStore.set(r.store_id, (lyGuestsByStore.get(r.store_id) ?? 0) + (Number(r.guests) || 0));
   }
 
   const rows: BudgetRow[] = [];
@@ -55,14 +57,19 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     const b = budMap.get(s.id);
     const pb = prevMap.get(s.id);
     const dl = dailyByStore.get(s.id);
+    const lyS = lyByStore.has(s.id) ? lyByStore.get(s.id)! : null;
+    const lyG = lyGuestsByStore.get(s.id) ?? 0;
     rows.push({
       store_id: s.id, name: s.name, area_id: s.area_id, canEdit: canEdit === true,
       sales: b?.sales_budget ?? null, profit: b?.operating_profit_budget ?? null, guests: b?.guests_budget ?? null,
+      avgSpend: b?.avg_spend_budget != null ? Number(b.avg_spend_budget) : null,
+      guestsMode: b?.guests_mode === "by_guests" ? "by_guests" : "by_aov",
       costRate: b?.budget_cost_rate != null ? Number(b.budget_cost_rate) * 100 : null,
       laborRate: ratePct(b?.labor_budget, b?.sales_budget),
       dailyStatus: !dl?.any ? "未設定" : dl.edited ? "手直しあり" : "設定済み",
-      lastYearSales: lyByStore.has(s.id) ? lyByStore.get(s.id)! : null,
+      lastYearSales: lyS, lastYearAvgSpend: lyS != null && lyG > 0 ? Math.round(lyS / lyG) : null,
       prevSales: pb?.sales_budget ?? null, prevProfit: pb?.operating_profit_budget ?? null, prevGuests: pb?.guests_budget ?? null,
+      prevAvgSpend: pb?.avg_spend_budget != null ? Number(pb.avg_spend_budget) : null,
       prevCostRate: pb?.budget_cost_rate != null ? Number(pb.budget_cost_rate) * 100 : null,
       prevLaborRate: ratePct(pb?.labor_budget, pb?.sales_budget),
     });

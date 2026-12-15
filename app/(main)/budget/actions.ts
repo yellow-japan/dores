@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { monthStart } from "@/lib/store-page";
 
 // 原価・人件費は％（0〜100）で受け取り、DB側で 売上×率 の金額にする。
-export type BudgetInput = { store_id: string; sales: number | null; costPct: number | null; laborPct: number | null; profit: number | null; guests: number | null };
+export type BudgetInput = { store_id: string; sales: number | null; costPct: number | null; laborPct: number | null; profit: number | null; guests: number | null; avgSpend: number | null; guestsMode: "by_aov" | "by_guests" };
 
 export async function saveBudgetAdminBatch(month: string, rows: BudgetInput[], fullRebuild: boolean) {
   const supabase = await createClient();
@@ -16,7 +16,7 @@ export async function saveBudgetAdminBatch(month: string, rows: BudgetInput[], f
       p_sales: r.sales, p_profit: r.profit,
       p_cost_rate: r.costPct == null ? null : r.costPct / 100,
       p_labor_rate: r.laborPct == null ? null : r.laborPct / 100,
-      p_guests: r.guests, p_full_rebuild: fullRebuild,
+      p_guests: r.guests, p_avg_spend: r.avgSpend, p_guests_mode: r.guestsMode, p_full_rebuild: fullRebuild,
     });
     if (error) errors.push({ store_id: r.store_id, error: error.message.replace(/^.*:\s*/, "") });
     else { saved++; changed += (data as { changed?: number } | null)?.changed ?? 0; }
