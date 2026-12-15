@@ -1,7 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { featureStates, stateOf } from "@/lib/widgets";
+import { jstDate } from "@/lib/store-page";
 import { DEFAULT_SETTING, type LaborSetting } from "@/lib/labor";
 import LaborSettingForm from "@/components/store/LaborSettingForm";
+import LaborWageHistory, { type WageRow } from "@/components/store/LaborWageHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -30,5 +32,27 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
     open_min: setRow.open_min, close_min: setRow.close_min, biz_days: setRow.biz_days,
   } : DEFAULT_SETTING;
 
-  return <LaborSettingForm storeId={storeId} storeName={store?.name ?? "店舗"} setting={setting} canEdit={isMas === true} />;
+  // 時給の履歴（本部は編集、店長/SVは閲覧）
+  const { data: wageRows } = await supabase
+    .from("labor_wage")
+    .select("effective_from, part_wage_weekday, part_wage_weekend, updated_at, updated_by")
+    .eq("store_id", storeId)
+    .order("effective_from", { ascending: false });
+  const rows = (wageRows ?? []) as { effective_from: string; part_wage_weekday: number; part_wage_weekend: number; updated_at: string | null; updated_by: string | null }[];
+  const ids = [...new Set(rows.map((w) => w.updated_by).filter(Boolean) as string[])];
+  const { data: ppl } = ids.length ? await supabase.from("people").select("id, display_name").in("id", ids) : { data: [] as { id: string; display_name: string }[] };
+  const nameById = new Map(((ppl ?? []) as { id: string; display_name: string }[]).map((p) => [p.id, p.display_name]));
+  const wages: WageRow[] = rows.map((w) => ({
+    effective_from: w.effective_from, part_wage_weekday: Number(w.part_wage_weekday), part_wage_weekend: Number(w.part_wage_weekend),
+    registrant: w.updated_by ? nameById.get(w.updated_by) ?? null : null, updated_at: w.updated_at,
+  }));
+
+  return (
+    <div>
+      <LaborSettingForm storeId={storeId} storeName={store?.name ?? "店舗"} setting={setting} canEdit={isMas === true} />
+      <div className="mx-auto w-full max-w-md px-4 pb-24">
+        <LaborWageHistory storeId={storeId} wages={wages} canEdit={isMas === true} today={jstDate()} />
+      </div>
+    </div>
+  );
 }

@@ -26,8 +26,8 @@ function Field({ label, value, set, suffix, w = "w-24", disabled }: { label: str
 export default function LaborSettingForm({ storeId, storeName, setting, canEdit }: { storeId: string; storeName: string; setting: LaborSetting; canEdit: boolean }) {
   const router = useRouter();
   const s = setting;
-  const [wd, setWd] = useState(String(s.part_wage_weekday));
-  const [we, setWe] = useState(String(s.part_wage_weekend));
+  const wd = String(s.part_wage_weekday); // 時給は履歴(labor_wage)で管理。ここはフォールバック値として送るだけ。
+  const we = String(s.part_wage_weekend);
   const [night, setNight] = useState(String(s.night_mult));
   const [staffMonthly, setStaffMonthly] = useState(s.staff_monthly?.toString() ?? "");
   const [staffCount, setStaffCount] = useState(s.staff_count?.toString() ?? "");
@@ -60,9 +60,8 @@ export default function LaborSettingForm({ storeId, storeName, setting, canEdit 
         <h1 className="text-xl font-bold text-white">店の設定 — {storeName}</h1>
       </div>
       {ro && <p className="mt-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white/85">この設定を変えられるのは本部だけです。ここでは今の内容を見るだけです。</p>}
-      <div className={`mt-3 divide-y divide-white/10 ${panel} p-4`}>
-        <Field label="アルバイト時給（平日）" value={wd} set={setWd} suffix="円" disabled={ro} />
-        <Field label="アルバイト時給（土日祝）" value={we} set={setWe} suffix="円" disabled={ro} />
+      <p className="mt-2 text-xs text-white/75">アルバイトの平均時給は、下の「アルバイトの平均時給（履歴）」で開始日つきに管理します。</p>
+      <div className={`mt-2 divide-y divide-white/10 ${panel} p-4`}>
         <Field label="深夜割増（22-5時）" value={night} set={setNight} suffix="×" w="w-16" disabled={ro} />
         <Field label="社員の平均月給" value={staffMonthly} set={setStaffMonthly} suffix="円" disabled={ro} />
         <Field label="社員の人数" value={staffCount} set={setStaffCount} suffix="人" w="w-16" disabled={ro} />

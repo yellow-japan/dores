@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getViewableStores, jstDate } from "@/lib/store-page";
 import { featureStates, stateOf } from "@/lib/widgets";
-import { DEFAULT_SETTING, type LaborSetting, type LaborLine } from "@/lib/labor";
+import { DEFAULT_SETTING, type LaborSetting, type LaborLine, type LaborWage } from "@/lib/labor";
 import LaborSim from "@/components/store/LaborSim";
 
 export const dynamic = "force-dynamic";
@@ -20,13 +20,15 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
   const storeId = selected.id;
 
   const today = jstDate();
-  const [{ data: setRow }, { data: planRow }, { data: dsRow }, { data: asg }, { data: hol }] = await Promise.all([
+  const [{ data: setRow }, { data: planRow }, { data: dsRow }, { data: asg }, { data: hol }, { data: wageRows }] = await Promise.all([
     supabase.from("labor_store_setting").select("*").eq("store_id", storeId).maybeSingle(),
     supabase.from("labor_plan").select("lines, sales_mode, manual_sales, input_method").eq("store_id", storeId).eq("business_date", today).maybeSingle(),
     supabase.rpc("labor_day_sales", { p_store: storeId, p_date: today }),
     supabase.from("assignments").select("person_id, people(display_name)").eq("store_id", storeId).is("end_on", null),
     supabase.from("holidays").select("holiday_date").gte("holiday_date", today.slice(0, 4) + "-01-01").lte("holiday_date", (Number(today.slice(0, 4)) + 1) + "-12-31"),
+    supabase.from("labor_wage").select("effective_from, part_wage_weekday, part_wage_weekend").eq("store_id", storeId).order("effective_from", { ascending: true }),
   ]);
+  const wages = ((wageRows ?? []) as LaborWage[]).map((w) => ({ effective_from: w.effective_from, part_wage_weekday: Number(w.part_wage_weekday), part_wage_weekend: Number(w.part_wage_weekend) }));
   const setting: LaborSetting = setRow ? {
     part_wage_weekday: Number(setRow.part_wage_weekday), part_wage_weekend: Number(setRow.part_wage_weekend), night_mult: Number(setRow.night_mult),
     staff_monthly: setRow.staff_monthly != null ? Number(setRow.staff_monthly) : null, staff_count: setRow.staff_count,
@@ -59,7 +61,7 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
       )}
       <LaborSim
         storeId={storeId} storeName={selected.name} date={today}
-        setting={setting} members={members} holidays={holidays}
+        setting={setting} members={members} holidays={holidays} wages={wages}
         initialLines={(planRow?.lines ?? []) as LaborLine[]}
         initialSalesMode={(planRow?.sales_mode ?? "target") as "target"}
         initialManualSales={planRow?.manual_sales ?? null}

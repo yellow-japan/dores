@@ -3,8 +3,8 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay } from "@/lib/labor";
-import { saveLaborPlan } from "@/app/(main)/labor/actions";
+import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, effectiveWage, nextWage, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay, type LaborWage } from "@/lib/labor";
+import { saveLaborPlan, saveLaborPlanMany } from "@/app/(main)/labor/actions";
 import { panel, seg } from "@/components/ui/surface";
 
 type Member = { id: string; name: string };
@@ -35,7 +35,7 @@ function rowsToLines(rows: Row[]): LaborLine[] {
 }
 
 export default function LaborSim(props: {
-  storeId: string; storeName: string; date: string; setting: LaborSetting; members: Member[]; holidays: string[];
+  storeId: string; storeName: string; date: string; setting: LaborSetting; members: Member[]; holidays: string[]; wages: LaborWage[];
   initialLines: LaborLine[]; initialSalesMode: "target" | "budget" | "recent" | "actual" | "manual"; initialManualSales: number | null;
   daySales: Sales; canEdit: boolean; isMas: boolean;
 }) {
@@ -60,10 +60,14 @@ export default function LaborSim(props: {
   const [pickedDate, setPickedDate] = useState<string | null>(null);     // 取り込む日
   const [excluded, setExcluded] = useState<Set<number>>(new Set());      // 外すシフト（他店ヘルプ等・parsedの添字）
 
-  const s = props.setting;
+  // その日に有効な時給（履歴）。無ければ設定の既定。計算はこの時給を使う。
+  const eff = useMemo(() => effectiveWage(props.wages, date, { weekday: props.setting.part_wage_weekday, weekend: props.setting.part_wage_weekend }), [props.wages, date, props.setting.part_wage_weekday, props.setting.part_wage_weekend]);
+  const upcoming = useMemo(() => nextWage(props.wages, date), [props.wages, date]);
+  const s = useMemo(() => ({ ...props.setting, part_wage_weekday: eff.weekday, part_wage_weekend: eff.weekend }), [props.setting, eff]);
   const cols = useMemo(() => { const a: number[] = []; for (let m = s.open_min; m < s.close_min; m += CELL) a.push(m); return a; }, [s.open_min, s.close_min]);
   const holidaySet = useMemo(() => new Set(props.holidays), [props.holidays]);
   const weekendOrHoliday = useMemo(() => { const d = new Date(date + "T00:00:00+09:00"); return d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(date); }, [date, holidaySet]);
+  const usedWage = weekendOrHoliday ? eff.weekend : eff.weekday; // いま計算に使っている時給
 
   const lines = useMemo(() => rowsToLines(rows), [rows]);
   const calc = useMemo(() => computeLabor(lines, s, weekendOrHoliday), [lines, s, weekendOrHoliday]);
@@ -202,6 +206,31 @@ export default function LaborSim(props: {
     setPasteOpen(false); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setPasteText("");
     setMsg(`らくしふ（${pickedDate.replaceAll("-", "/")}）を取り込みました。上書きになります。保存で確定。`);
   }
+  // ParsedDay → 保存用の lines（名寄せ適用）。gid＝人IDor「rk:名前」。
+  function dayToLines(d: ParsedDay): LaborLine[] {
+    const out: LaborLine[] = [];
+    for (const p of d.shifts) {
+      const sel = mapName[p.name];
+      const kind: Row["kind"] = sel === "helpin" ? "helpin" : "part";
+      const member = sel && sel !== "helpin" ? props.members.find((x) => x.id === sel) : null;
+      const gid = member?.id ?? "rk:" + p.name;
+      for (const seg of p.segments) out.push({ gid, person_id: member?.id ?? null, name: member?.name ?? p.name, kind, start: seg.start, end: seg.end });
+    }
+    return out;
+  }
+  // らくしふで貼り付けた「全部の日」をまとめて登録（各日 save_labor_plan）。
+  async function saveAllDays() {
+    if (!parsedDays || !props.canEdit) return;
+    setBusy(true); setMsg("");
+    for (const [disp, sel] of Object.entries(mapName)) if (sel && sel !== "helpin") await sb.rpc("set_labor_name_map", { p_display: disp, p_person: sel });
+    const days = parsedDays.map((d) => ({ date: d.date, lines: dayToLines(d) }));
+    const r = await saveLaborPlanMany({ storeId: props.storeId, days });
+    setBusy(false);
+    setPasteOpen(false); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setPasteText("");
+    await changeDate(date);
+    setMsg(r.ok ? `らくしふ ${r.okN}日分を登録しました（全店一覧の人時売上に反映）` : `${r.okN}日登録・${r.failN}日失敗：${r.error ?? ""}`);
+    if (r.okN > 0) router.refresh();
+  }
 
   async function save() {
     setBusy(true); setMsg("");
@@ -226,7 +255,12 @@ export default function LaborSim(props: {
       <section className={`${panel} p-3`}>
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-sm text-white">日付 <input type="date" value={date} onChange={(e) => changeDate(e.target.value)} className="rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-white" /></label>
-          <span className="text-xs text-white/75">{weekendOrHoliday ? "土日祝" : "平日"}の時給で計算</span>
+          <span className="text-xs text-white/75">{weekendOrHoliday ? "土日祝" : "平日"} {yen(usedWage)}で計算</span>
+          {upcoming && (
+            <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-amber-200">
+              {Number(upcoming.effective_from.slice(5, 7))}/{Number(upcoming.effective_from.slice(8, 10))}から時給が変わります（平日{yen(Number(upcoming.part_wage_weekday))}）
+            </span>
+          )}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {SALES.map((x) => {
@@ -372,10 +406,16 @@ export default function LaborSim(props: {
                 </div>
               </>
             ) : parsedDays && !pickedDate ? (
-              // ② 取り込む日を選ぶ（複数日）
+              // ② 取り込む日を選ぶ（複数日）／全部まとめて登録
               <>
-                <p className="mt-1 text-xs text-white/75">読み取れた日を選んでください。選んだ日の分だけこの画面に入ります。</p>
-                <ul className="mt-2 max-h-[50vh] space-y-1.5 overflow-y-auto">
+                <p className="mt-1 text-xs text-white/75">1日ずつ選んでこの画面で直すか、「全部登録する」で貼り付けた全日をそのまま保存できます（名寄せは下で確認してから）。</p>
+                {props.canEdit && (
+                  <button onClick={saveAllDays} disabled={busy} className="mt-2 w-full rounded-lg bg-amber-400 px-3 py-2 text-sm font-bold text-black disabled:opacity-50">
+                    {busy ? "登録中…" : `全部登録する（${parsedDays.length}日分）`}
+                  </button>
+                )}
+                <p className="mt-2 text-xs text-white/75">▼ 1日ずつ直す場合は選んでください</p>
+                <ul className="mt-1 max-h-[42vh] space-y-1.5 overflow-y-auto">
                   {parsedDays.map((d) => (
                     <li key={d.date}>
                       <button onClick={() => pickDay(d)} className="flex w-full items-center justify-between rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-left hover:bg-white/20">
@@ -385,7 +425,8 @@ export default function LaborSim(props: {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-2 flex justify-end gap-2">
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-xs text-white/70">名寄せ：下の「1日ずつ」で各名前の対応を一度決めると全日に効きます</span>
                   <button onClick={() => { setParsedDays(null); setParsed(null); }} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">もどる</button>
                 </div>
               </>

@@ -19,6 +19,41 @@ export async function saveLaborPlan(input: {
   return { ok: !error, error: err(error), result: data };
 }
 
+// らくしふ複数日：貼り付けた全部の日をまとめて登録（各日 save_labor_plan）
+export async function saveLaborPlanMany(input: {
+  storeId: string; days: { date: string; lines: LaborLine[] }[];
+}) {
+  const supabase = await createClient();
+  let okN = 0; let failN = 0; let firstError: string | null = null;
+  for (const d of input.days) {
+    const { error } = await supabase.rpc("save_labor_plan", {
+      p_store: input.storeId, p_date: d.date, p_lines: d.lines, p_input_method: "rakushifu_paste",
+      p_help_out: [], p_sales_mode: "target", p_manual_sales: null,
+    });
+    if (error) { failN++; if (!firstError) firstError = err(error); } else okN++;
+  }
+  return { ok: failN === 0, okN, failN, error: firstError };
+}
+
+// 時給（履歴）を足す/直す（本部だけ）
+export async function setLaborWage(input: { storeId: string; effective: string; weekday: number; weekend: number }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_labor_wage", { p_store: input.storeId, p_effective: input.effective, p_weekday: input.weekday, p_weekend: input.weekend });
+  return { ok: !error, error: err(error) };
+}
+// 時給を全店まとめて登録（本部だけ）
+export async function setLaborWageAll(input: { effective: string; weekday: number; weekend: number }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_labor_wage_all", { p_effective: input.effective, p_weekday: input.weekday, p_weekend: input.weekend });
+  return { ok: !error, error: err(error), count: typeof data === "number" ? data : null };
+}
+// 時給を消す（本部だけ・未来の開始日のみ）
+export async function deleteLaborWage(input: { storeId: string; effective: string }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_labor_wage", { p_store: input.storeId, p_effective: input.effective });
+  return { ok: !error, error: err(error) };
+}
+
 // 店の設定を保存（店長以上・SV・本部）
 export async function setLaborSetting(input: {
   storeId: string; wd: number; we: number; night: number; staffMonthly: number | null; staffCount: number | null;

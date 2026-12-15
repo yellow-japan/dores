@@ -67,6 +67,19 @@ export function cellsToSegments(cells: number[], cellMin = 30): { start: number;
 
 export const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
+// アルバイト時給の履歴（店×適用開始日）。計算はその日に有効なもの（開始日<=日付の最新）を使う。
+export type LaborWage = { effective_from: string; part_wage_weekday: number; part_wage_weekend: number };
+// その日に有効な時給。無ければ fallback（labor_store_setting の既定）。
+export function effectiveWage(wages: LaborWage[], date: string, fallback: { weekday: number; weekend: number }): { weekday: number; weekend: number; from: string | null } {
+  const applicable = wages.filter((w) => w.effective_from <= date).sort((a, b) => (a.effective_from < b.effective_from ? 1 : -1))[0];
+  if (applicable) return { weekday: Number(applicable.part_wage_weekday), weekend: Number(applicable.part_wage_weekend), from: applicable.effective_from };
+  return { weekday: fallback.weekday, weekend: fallback.weekend, from: null };
+}
+// その日より後で、次に始まる時給（未来の変更予告用）。無ければ null。
+export function nextWage(wages: LaborWage[], date: string): LaborWage | null {
+  return wages.filter((w) => w.effective_from > date).sort((a, b) => (a.effective_from < b.effective_from ? -1 : 1))[0] ?? null;
+}
+
 // らくしふ貼り付け。ParsedShift＝1人1日分（中抜けは segments 複数）。raw＝元のセル文字（他店ヘルプ判定の参考）。
 export type ParsedShift = { name: string; segments: { start: number; end: number }[]; raw?: string };
 export type ParsedDay = { date: string; shifts: ParsedShift[] };
