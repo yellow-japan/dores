@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { computeLabor, cellsToSegments, hhmm, type LaborLine, type LaborSetting } from "@/lib/labor";
+import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, type LaborLine, type LaborSetting, type ParsedShift } from "@/lib/labor";
 import { saveLaborPlan } from "@/app/(main)/labor/actions";
 
 type Member = { id: string; name: string };
@@ -46,6 +46,10 @@ export default function LaborSim(props: {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const painting = useRef<null | boolean>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [parsed, setParsed] = useState<ParsedShift[] | null>(null);
+  const [mapName, setMapName] = useState<Record<string, string>>({}); // displayName -> personId | 'helpin' | ''
 
   const s = props.setting;
   const cols = useMemo(() => { const a: number[] = []; for (let m = s.open_min; m < s.close_min; m += CELL) a.push(m); return a; }, [s.open_min, s.close_min]);
@@ -99,6 +103,36 @@ export default function LaborSim(props: {
     if (data?.lines) { setRows(linesToRows(data.lines as LaborLine[])); setMsg(`前の週（${prev}）をコピーしました`); }
     else setMsg("前の週のシフトがありません");
   }
+  async function doParse() {
+    const ps = parseRakushifuDay(pasteText);
+    // 保存済みの名寄せ＋名簿の近い名前で初期割当
+    const { data: maps } = await sb.from("labor_name_map").select("display_name, person_id");
+    const stored = new Map((maps ?? []).map((m: { display_name: string; person_id: string | null }) => [m.display_name, m.person_id]));
+    const norm = (s: string) => s.replace(/[\s　]+/g, "");
+    const mm: Record<string, string> = {};
+    for (const p of ps) {
+      if (stored.has(p.name)) mm[p.name] = (stored.get(p.name) as string) ?? "helpin";
+      else { const hit = props.members.find((x) => norm(x.name) === norm(p.name) || norm(x.name).includes(norm(p.name))); mm[p.name] = hit ? hit.id : ""; }
+    }
+    setParsed(ps); setMapName(mm);
+  }
+  async function applyPaste() {
+    if (!parsed) return;
+    const newRows: Row[] = [];
+    for (const p of parsed) {
+      const sel = mapName[p.name];
+      const kind: Row["kind"] = sel === "helpin" ? "helpin" : "part";
+      const member = sel && sel !== "helpin" ? props.members.find((x) => x.id === sel) : null;
+      const cells: number[] = [];
+      for (const seg of p.segments) for (let m = Math.round(seg.start / CELL) * CELL; m < seg.end; m += CELL) cells.push(m);
+      newRows.push({ key: (member?.id ?? p.name) + ":" + kind + Math.random(), name: member?.name ?? p.name, kind, personId: member?.id ?? null, cells });
+      // 名寄せを覚える
+      if (sel && sel !== "helpin") await sb.rpc("set_labor_name_map", { p_display: p.name, p_person: sel });
+    }
+    setRows(newRows); setPasteOpen(false); setParsed(null); setPasteText("");
+    setMsg("らくしふを読み取りました（上書きになります。保存で確定）");
+  }
+
   async function save() {
     setBusy(true); setMsg("");
     const r = await saveLaborPlan({
@@ -219,13 +253,56 @@ export default function LaborSim(props: {
                 </select>}
             <button onClick={addPerson} className="rounded-lg bg-white/15 px-3 py-1 text-sm font-bold text-white">＋ 足す</button>
             <button onClick={copyPrevWeek} className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80">前の週をコピー</button>
+            <button onClick={() => { setPasteOpen(true); setParsed(null); setPasteText(""); }} className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80">らくしふから貼り付け</button>
           </div>
         )}
       </section>
 
+      {/* らくしふ貼り付け */}
+      {pasteOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4" onClick={() => setPasteOpen(false)}>
+          <div className="absolute inset-0 bg-black/60" />
+          <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-neutral-900 p-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold text-white">らくしふから貼り付け（{date} の分）</h3>
+            {!parsed ? (
+              <>
+                <p className="mt-1 text-xs text-white/55">らくしふ「Excel出力」の表をコピーして貼り付け → 読み取る。各行の名前と時間（10:00-18:00・中抜けは複数）を読み取ります。貼り付けた文章は保存しません。</p>
+                <textarea value={pasteText} onChange={(e) => setPasteText(e.target.value)} rows={8} placeholder="ここに貼り付け" className="mt-2 w-full rounded-lg border border-white/15 bg-black/30 px-2 py-2 text-xs text-white" />
+                <div className="mt-2 flex justify-end gap-2">
+                  <button onClick={() => setPasteOpen(false)} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">やめる</button>
+                  <button onClick={doParse} disabled={!pasteText.trim()} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black disabled:opacity-50">読み取る</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-xs text-white/55">名前の対応を確認してください（覚えます）。ヘルプ受入は「ヘルプ」。</p>
+                <ul className="mt-2 max-h-[40vh] space-y-1.5 overflow-y-auto">
+                  {parsed.map((p) => (
+                    <li key={p.name} className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 flex-1 truncate text-sm text-white/85">{p.name} <span className="text-[11px] text-white/40">{p.segments.map((s) => `${hhmm(s.start % 1440)}-${hhmm(s.end % 1440)}`).join(" ")}</span></span>
+                      <select value={mapName[p.name] ?? ""} onChange={(e) => setMapName({ ...mapName, [p.name]: e.target.value })} className="shrink-0 rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-xs text-white">
+                        <option value="">選ぶ…</option>
+                        <option value="helpin">ヘルプ受入</option>
+                        {props.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                      </select>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[11px] text-amber-200/80">取り込むと、この日のシフトは上書きになります。</p>
+                <div className="mt-2 flex justify-end gap-2">
+                  <button onClick={() => setParsed(null)} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">もどる</button>
+                  <button onClick={applyPaste} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">取り込む</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {props.canEdit && (
         <div className="flex items-center gap-2">
           <button onClick={save} disabled={busy} className="rounded-xl bg-amber-400 px-5 py-2.5 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
+          <Link href={`/labor/month?s=${props.storeId}`} className="text-sm text-white/60 underline">月で見る</Link>
           {props.isMas && <Link href={`/labor/setting?s=${props.storeId}`} className="text-sm text-white/60 underline">店の設定</Link>}
           {msg && <span className="text-sm text-amber-300">{msg}</span>}
         </div>

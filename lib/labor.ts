@@ -63,3 +63,32 @@ export function cellsToSegments(cells: number[], cellMin = 30): { start: number;
 }
 
 export const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+// らくしふ貼り付け（1日分）：各行「名前 … HH:MM-HH:MM（複数可＝中抜け）」を読み取る。
+// 時刻の範囲が無い行（見出し・日付だけ）は飛ばす。終了が開始以下なら翌日（+24h）扱い。
+export type ParsedShift = { name: string; segments: { start: number; end: number }[] };
+export function parseRakushifuDay(text: string): ParsedShift[] {
+  const out: ParsedShift[] = [];
+  const timeRe = /(\d{1,2}):(\d{2})\s*[-~〜ー－]\s*(\d{1,2}):(\d{2})/g;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/　/g, " ").trim();
+    if (!line) continue;
+    timeRe.lastIndex = 0;
+    const segs: { start: number; end: number }[] = [];
+    let firstIdx = -1; let m: RegExpExecArray | null;
+    while ((m = timeRe.exec(line))) {
+      if (firstIdx < 0) firstIdx = m.index;
+      let st = Number(m[1]) * 60 + Number(m[2]);
+      let en = Number(m[3]) * 60 + Number(m[4]);
+      if (en <= st) en += 1440; // 翌日
+      segs.push({ start: st, end: en });
+    }
+    if (segs.length === 0) continue; // 時刻が無い＝見出し等
+    // 名前＝最初の時刻より前の文字（タブ/複数スペース区切りの先頭）。無ければ行頭トークン。
+    let name = firstIdx > 0 ? line.slice(0, firstIdx) : line;
+    name = name.split(/[\t,]|\s{2,}/)[0].trim();
+    if (!name) name = "（名前なし）";
+    out.push({ name, segments: segs.sort((a, b) => a.start - b.start) });
+  }
+  return out;
+}

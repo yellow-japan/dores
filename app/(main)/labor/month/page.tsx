@@ -1,0 +1,116 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { featureStates, stateOf } from "@/lib/widgets";
+import { jstDate, monthStart, monthEnd, shiftMonth } from "@/lib/store-page";
+import type { LaborLine } from "@/lib/labor";
+
+export const dynamic = "force-dynamic";
+const yen = (n: number | null) => (n == null ? "—" : "¥" + Math.round(n).toLocaleString());
+const pct = (n: number | null) => (n == null ? "—" : `${Math.round(n * 100)}%`);
+const METHOD: Record<string, string> = { manual: "塗り", rakushifu_paste: "らくしふ", dores_shift: "シフト" };
+const SALEMODE: Record<string, string> = { target: "目標", budget: "予算", recent: "直近", actual: "実際", manual: "手入力" };
+
+export default async function LaborMonthPage({ searchParams }: { searchParams: Promise<{ s?: string; m?: string }> }) {
+  const sp = await searchParams;
+  const supabase = await createClient();
+  const storeId = sp.s;
+  if (!storeId) return <div className="p-6 text-white/80">店舗が指定されていません。</div>;
+  if (stateOf(await featureStates(supabase), "labor_sim") !== "available") {
+    return <div className="mx-auto max-w-md p-6 text-white/80">人時売上シミュレーターはまだ使えません。</div>;
+  }
+  const { data: canSee } = await supabase.rpc("can_see_sales", { p_store_id: storeId });
+  if (canSee !== true) return <div className="mx-auto max-w-md p-6 text-white/80">この店の数字は見られません。</div>;
+
+  const ms = /^\d{4}-\d{2}$/.test(sp.m ?? "") ? `${sp.m}-01` : monthStart(jstDate());
+  const me = monthEnd(ms);
+  const today = jstDate();
+  const [{ data: store }, { data: plans }, { data: tgt }, { data: bud }, { data: act }] = await Promise.all([
+    supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
+    supabase.from("labor_plan").select("business_date, lines, total_hours, labor_cost, sales_mode, input_method").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
+    supabase.from("store_target_daily").select("business_date, amount").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
+    supabase.from("store_budget_daily").select("business_date, amount").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
+    supabase.from("store_daily_sales").select("business_date, net_sales").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
+  ]);
+  const tgtM = new Map((tgt ?? []).map((r: { business_date: string; amount: number }) => [r.business_date, Number(r.amount)]));
+  const budM = new Map((bud ?? []).map((r: { business_date: string; amount: number }) => [r.business_date, Number(r.amount)]));
+  const actM = new Map((act ?? []).map((r: { business_date: string; net_sales: number | null }) => [r.business_date, r.net_sales == null ? null : Number(r.net_sales)]));
+
+  type P = { business_date: string; lines: LaborLine[]; total_hours: number | null; labor_cost: number | null; sales_mode: string; input_method: string };
+  const rows = ((plans ?? []) as P[]).map((p) => {
+    const headcount = new Set((p.lines ?? []).map((l) => l.person_id || l.name)).size;
+    const planSales = p.sales_mode === "actual" ? actM.get(p.business_date) ?? null
+      : p.sales_mode === "budget" ? budM.get(p.business_date) ?? null
+      : p.sales_mode === "recent" ? (budM.get(p.business_date) ?? tgtM.get(p.business_date) ?? null)
+      : p.sales_mode === "manual" ? null
+      : tgtM.get(p.business_date) ?? null; // target
+    const actual = actM.get(p.business_date) ?? null;
+    const h = p.total_hours == null ? null : Number(p.total_hours);
+    const cost = p.labor_cost == null ? null : Number(p.labor_cost);
+    return {
+      date: p.business_date, headcount, h, cost, method: p.input_method, mode: p.sales_mode,
+      sphPlan: planSales != null && h ? Math.round(planSales / h) : null,
+      ratePlan: planSales && cost != null ? cost / planSales : null,
+      sphAct: actual != null && h ? Math.round(actual / h) : null,
+      rateAct: actual && cost != null ? cost / actual : null,
+      past: p.business_date < today,
+    };
+  }).sort((a, b) => a.date.localeCompare(b.date));
+
+  const tot = {
+    h: rows.reduce((a, r) => a + (r.h ?? 0), 0),
+    cost: rows.reduce((a, r) => a + (r.cost ?? 0), 0),
+  };
+
+  const mLabel = `${Number(ms.slice(0, 4))}年${Number(ms.slice(5, 7))}月`;
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 pb-24 pt-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={`/labor?s=${storeId}`} className="text-sm text-white/60">‹ 日の画面</Link>
+        <h1 className="text-xl font-bold text-white">人時売上（月）— {store?.name ?? ""}</h1>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <Link href={`/labor/month?s=${storeId}&m=${shiftMonth(ms, -1).slice(0, 7)}`} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">◀</Link>
+        <span className="font-bold text-white">{mLabel}</span>
+        <Link href={`/labor/month?s=${storeId}&m=${shiftMonth(ms, 1).slice(0, 7)}`} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</Link>
+      </div>
+
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-white/5">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="bg-white/10 text-xs text-white/55">
+            <tr>
+              <th className="px-2 py-2 text-left">日</th><th className="px-2 py-2 text-right">人数</th>
+              <th className="px-2 py-2 text-right">総労働</th><th className="px-2 py-2 text-right">人件費</th>
+              <th className="px-2 py-2 text-right">人件費率(予定)</th><th className="px-2 py-2 text-right">人時売上(予定)</th>
+              <th className="px-2 py-2 text-right">人件費率(実績)</th><th className="px-2 py-2 text-right">人時売上(実績)</th>
+              <th className="px-2 py-2 text-center">入れ方</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? <tr><td colSpan={9} className="px-3 py-4 text-center text-white/45">この月のシフトはまだありません</td></tr> : rows.map((r) => (
+              <tr key={r.date} className="border-t border-white/8">
+                <td className="px-2 py-1.5"><Link href={`/labor?s=${storeId}`} className="text-white/85 hover:underline">{Number(r.date.slice(5, 7))}/{Number(r.date.slice(8, 10))}</Link></td>
+                <td className="px-2 py-1.5 text-right text-white/80">{r.headcount}</td>
+                <td className="px-2 py-1.5 text-right text-white/80">{r.h ?? "—"}h</td>
+                <td className="px-2 py-1.5 text-right text-white/80">{yen(r.cost)}</td>
+                <td className="px-2 py-1.5 text-right text-white/80">{pct(r.ratePlan)}</td>
+                <td className="px-2 py-1.5 text-right font-bold text-amber-200">{yen(r.sphPlan)}</td>
+                <td className="px-2 py-1.5 text-right text-white/80">{r.past ? pct(r.rateAct) : "—"}</td>
+                <td className="px-2 py-1.5 text-right font-bold text-emerald-200">{r.past ? yen(r.sphAct) : "—"}</td>
+                <td className="px-2 py-1.5 text-center text-[11px] text-white/50">{METHOD[r.method] ?? r.method}・{SALEMODE[r.mode] ?? r.mode}</td>
+              </tr>
+            ))}
+            {rows.length > 0 && (
+              <tr className="border-t-2 border-white/20 bg-white/[0.06] font-bold">
+                <td className="px-2 py-2 text-white">月計</td><td></td>
+                <td className="px-2 py-2 text-right text-white">{Math.round(tot.h * 10) / 10}h</td>
+                <td className="px-2 py-2 text-right text-white">{yen(tot.cost)}</td>
+                <td colSpan={5}></td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] text-white/40">予定＝選んだ売上（目標/予算/直近）で計算。実績＝終わった日はダイニーの実売上で計算。日を押すとその日の画面へ。</p>
+    </div>
+  );
+}
