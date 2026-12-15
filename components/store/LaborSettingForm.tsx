@@ -42,7 +42,7 @@ export default function LaborSettingForm({ storeId, storeName, setting }: { stor
       <span className="text-sm text-white/75">{label}</span>
       <span className="flex items-center gap-1">
         <input value={value} onChange={(e) => set(e.target.value)} className={`${w} rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-right text-white`} />
-        {suffix && <span className="text-xs text-white/40">{suffix}</span>}
+        {suffix && <span className="text-xs text-white/65">{suffix}</span>}
       </span>
     </label>
   );
@@ -67,7 +67,7 @@ export default function LaborSettingForm({ storeId, storeName, setting }: { stor
         <F label="営業終了（翌日は26:00等）" value={close} set={setClose} w="w-20" />
         <F label="月の営業日数" value={bizDays} set={setBizDays} suffix="日" w="w-16" />
       </div>
-      <p className="mt-2 text-[11px] text-white/40">社員費＝月給×人数×係数÷営業日数（1日あたり）。個人ごとの時給は持ちません。</p>
+      <p className="mt-2 text-[11px] text-white/65">社員費＝月給×人数×係数÷営業日数（1日あたり）。個人ごとの時給は持ちません。</p>
       <button onClick={save} disabled={busy} className="mt-3 rounded-xl bg-amber-400 px-5 py-2.5 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
       {msg && <span className="ml-2 text-sm text-amber-300">{msg}</span>}
     </div>

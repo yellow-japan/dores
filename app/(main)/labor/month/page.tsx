@@ -76,7 +76,7 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
 
       <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-white/5">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-white/10 text-xs text-white/55">
+          <thead className="bg-white/10 text-xs text-white/75">
             <tr>
               <th className="px-2 py-2 text-left">日</th><th className="px-2 py-2 text-right">人数</th>
               <th className="px-2 py-2 text-right">総労働</th><th className="px-2 py-2 text-right">人件費</th>
@@ -86,7 +86,7 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? <tr><td colSpan={9} className="px-3 py-4 text-center text-white/45">この月のシフトはまだありません</td></tr> : rows.map((r) => (
+            {rows.length === 0 ? <tr><td colSpan={9} className="px-3 py-4 text-center text-white/70">この月のシフトはまだありません</td></tr> : rows.map((r) => (
               <tr key={r.date} className="border-t border-white/8">
                 <td className="px-2 py-1.5"><Link href={`/labor?s=${storeId}`} className="text-white/85 hover:underline">{Number(r.date.slice(5, 7))}/{Number(r.date.slice(8, 10))}</Link></td>
                 <td className="px-2 py-1.5 text-right text-white/80">{r.headcount}</td>
@@ -96,7 +96,7 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
                 <td className="px-2 py-1.5 text-right font-bold text-amber-200">{yen(r.sphPlan)}</td>
                 <td className="px-2 py-1.5 text-right text-white/80">{r.past ? pct(r.rateAct) : "—"}</td>
                 <td className="px-2 py-1.5 text-right font-bold text-emerald-200">{r.past ? yen(r.sphAct) : "—"}</td>
-                <td className="px-2 py-1.5 text-center text-[11px] text-white/50">{METHOD[r.method] ?? r.method}・{SALEMODE[r.mode] ?? r.mode}</td>
+                <td className="px-2 py-1.5 text-center text-[11px] text-white/75">{METHOD[r.method] ?? r.method}・{SALEMODE[r.mode] ?? r.mode}</td>
               </tr>
             ))}
             {rows.length > 0 && (
@@ -110,7 +110,7 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-white/40">予定＝選んだ売上（目標/予算/直近）で計算。実績＝終わった日はダイニーの実売上で計算。日を押すとその日の画面へ。</p>
+      <p className="mt-2 text-[11px] text-white/65">予定＝選んだ売上（目標/予算/直近）で計算。実績＝終わった日はダイニーの実売上で計算。日を押すとその日の画面へ。</p>
     </div>
   );
 }
