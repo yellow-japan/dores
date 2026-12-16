@@ -36,25 +36,29 @@ export const PL_ACCOUNTS: PlAccount[] = [
   { key: "transport", name: "交通費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 50 },
   { key: "advertising", name: "広告宣伝費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 51 },
   { key: "recruiting_cost", name: "募集費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 52 },
-  { key: "utilities", name: "電気代・ガス代・水道代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 53 },
-  { key: "allowance", name: "引当金", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 54 },
-  { key: "legal_welfare", name: "法定福利費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 55 },
-  { key: "welfare", name: "厚生費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 56 },
-  { key: "depreciation", name: "減価償却費", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 57 },
-  { key: "rent", name: "家賃", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 58 },
-  { key: "repair", name: "修繕費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 59 },
-  { key: "sanitation", name: "衛生管理費", section: "販管費", input_type: "fixed", is_rate: false, in_pl: true, sort_order: 60 },
-  { key: "communication", name: "通信費", section: "販管費", input_type: "fixed", is_rate: false, in_pl: true, sort_order: 61 },
-  { key: "supplies", name: "備品消耗品費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 62, aliases: "消耗品費,備品費" },
-  { key: "tax_insurance", name: "租税公課・保険料", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 63 },
-  { key: "fee", name: "支払手数料", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 64 },
-  { key: "royalty", name: "ロイヤリティ", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 65 },
-  { key: "hq_fee", name: "本部費", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 66 },
-  { key: "voucher", name: "金券費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 67 },
-  { key: "other", name: "その他", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 68 },
-  { key: "rd", name: "研究開発費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 69 },
-  { key: "sga_total", name: "販管費計", section: "計", input_type: "calc", is_rate: true, in_pl: true, sort_order: 70 },
-  { key: "operating_profit", name: "営業利益", section: "計", input_type: "calc", is_rate: true, in_pl: true, sort_order: 80 },
+  { key: "electricity", name: "電気代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 53, aliases: "電気" },
+  { key: "gas", name: "ガス代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 54, aliases: "ガス" },
+  { key: "water", name: "水道代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 55, aliases: "水道,水道光熱費" },
+  // 旧 電気代・ガス代・水道代(utilities)・引当金(allowance) は見本に合わせて非表示（データは残す・貼り付け互換のため別名のみ）
+  { key: "utilities", name: "電気代・ガス代・水道代", section: "販管費", input_type: "manual", is_rate: false, in_pl: false, sort_order: 53 },
+  { key: "allowance", name: "引当金", section: "販管費", input_type: "manual", is_rate: false, in_pl: false, sort_order: 54 },
+  { key: "legal_welfare", name: "法定福利費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 56 },
+  { key: "welfare", name: "厚生費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 57 },
+  { key: "depreciation", name: "減価償却費", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 58 },
+  { key: "rent", name: "家賃", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 59 },
+  { key: "repair", name: "修繕費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 60 },
+  { key: "sanitation", name: "衛生管理費", section: "販管費", input_type: "fixed", is_rate: false, in_pl: true, sort_order: 61 },
+  { key: "communication", name: "通信費", section: "販管費", input_type: "fixed", is_rate: false, in_pl: true, sort_order: 62 },
+  { key: "supplies", name: "備品消耗品費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 63, aliases: "消耗品費,備品費" },
+  { key: "tax_insurance", name: "保険料", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 64, aliases: "租税公課・保険料,租税公課,保険料" },
+  { key: "fee", name: "支払手数料", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 65 },
+  { key: "royalty", name: "ロイヤリティ", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 66 },
+  { key: "hq_fee", name: "本部費", section: "販管費", input_type: "fixed", is_rate: true, in_pl: true, sort_order: 67 },
+  { key: "voucher", name: "金券費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 68 },
+  { key: "other", name: "その他", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 69 },
+  { key: "rd", name: "研究開発費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 70 },
+  { key: "sga_total", name: "販管費計", section: "計", input_type: "calc", is_rate: true, in_pl: true, sort_order: 72 },
+  { key: "operating_profit", name: "営業利益", section: "計", input_type: "calc", is_rate: true, in_pl: true, sort_order: 74 },
   { key: "guests", name: "客数", section: "指標", input_type: "auto", is_rate: false, in_pl: true, sort_order: 90 },
   { key: "avg_spend", name: "客単価", section: "指標", input_type: "calc", is_rate: false, in_pl: true, sort_order: 91 },
   { key: "food_inventory", name: "食材在庫金額", section: "指標", input_type: "manual", is_rate: false, in_pl: true, sort_order: 92 },
@@ -69,8 +73,8 @@ export const PL_ACCOUNTS: PlAccount[] = [
   { key: "business_days", name: "営業日数", section: "指標", input_type: "manual", is_rate: false, in_pl: true, sort_order: 101, aliases: "営業日" },
 ];
 
-// 販管費計に入る科目（人件費は含めない・計算科目のsga_total自身は除く）
-const SGA_KEYS = PL_ACCOUNTS.filter((a) => a.section === "販管費" && a.input_type !== "calc").map((a) => a.key);
+// 販管費計に入る科目（人件費は含めない・計算科目は除く・表に出す科目だけ＝旧統合科目の二重計上を防ぐ）
+const SGA_KEYS = PL_ACCOUNTS.filter((a) => a.section === "販管費" && a.input_type !== "calc" && a.in_pl).map((a) => a.key);
 const LABOR_KEYS = ["salary", "help_adjust", "parttime_wage", "timee"];
 
 export type PlComputeInput = {

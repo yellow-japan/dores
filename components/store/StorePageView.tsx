@@ -431,6 +431,9 @@ function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; s
               <Stat label="営業利益" value={yen(pl.operatingProfit)} sub={pl.status === "draft" ? "速報" : "確定"} tone={(pl.operatingProfit ?? 0) >= 0 ? "plain" : "warn"} />
             </div>
           )}
+          <div className="mt-2">
+            <Link href={`/store/pl/view?s=${selectedId}&m=${month.slice(0, 7)}`} className="inline-block rounded-full bg-amber-400 px-4 py-1.5 text-sm font-bold text-black">PLを見る</Link>
+          </div>
         </Card>
       )}
       {show.peoplePower && pp && (

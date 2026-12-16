@@ -14,6 +14,7 @@ export const FEATURE_HREF: Record<string, string> = {
   notifications: "/notifications",
   sales_overview: "/sales/overview",
   labor_sim: "/labor",
+  pl: "/pl",
   store_page: "/store",
   store_staff_list: "/store?tab=people",
   store_people_power: "/store?tab=people",
