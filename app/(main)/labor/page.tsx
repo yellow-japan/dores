@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getViewableStores, jstDate } from "@/lib/store-page";
 import { featureStates, stateOf } from "@/lib/widgets";
-import { DEFAULT_SETTING, type LaborSetting, type LaborLine, type LaborWage } from "@/lib/labor";
+import { DEFAULT_SETTING, type LaborSetting, type LaborLine, type LaborWage, type LaborTimee } from "@/lib/labor";
 import LaborSim from "@/components/store/LaborSim";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,8 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
     supabase.from("labor_wage").select("effective_from, part_wage_weekday, part_wage_weekend").eq("store_id", storeId).order("effective_from", { ascending: true }),
   ]);
   const wages = ((wageRows ?? []) as LaborWage[]).map((w) => ({ effective_from: w.effective_from, part_wage_weekday: Number(w.part_wage_weekday), part_wage_weekend: Number(w.part_wage_weekend) }));
+  const { data: timeeRows } = await supabase.from("labor_timee_setting").select("effective_from, hourly, fee_rate").eq("store_id", storeId).order("effective_from", { ascending: true });
+  const timees = ((timeeRows ?? []) as LaborTimee[]).map((w) => ({ effective_from: w.effective_from, hourly: Number(w.hourly), fee_rate: Number(w.fee_rate) }));
   const setting: LaborSetting = setRow ? {
     part_wage_weekday: Number(setRow.part_wage_weekday), part_wage_weekend: Number(setRow.part_wage_weekend), night_mult: Number(setRow.night_mult),
     staff_monthly: setRow.staff_monthly != null ? Number(setRow.staff_monthly) : null, staff_count: setRow.staff_count,
@@ -55,7 +57,7 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
         key={storeId}
         storeId={storeId} storeName={selected.name} date={date}
         stores={stores.map((s) => ({ id: s.id, name: s.name }))}
-        setting={setting} members={members} holidays={holidays} wages={wages}
+        setting={setting} members={members} holidays={holidays} wages={wages} timees={timees}
         initialLines={(planRow?.lines ?? []) as LaborLine[]}
         initialSalesMode={(planRow?.sales_mode ?? "target") as "target"}
         initialManualSales={planRow?.manual_sales ?? null}

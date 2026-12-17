@@ -68,14 +68,15 @@ export async function buildPlStatement(supabase: SupabaseClient, storeId: string
 
   // 労働時間（店×日）：月ごとの 予定(labor_hours)・実績(actual_hours) 合計
   const { data: sld } = await supabase.from("store_labor_daily")
-    .select("business_date, labor_hours, actual_hours").eq("store_id", storeId)
+    .select("business_date, labor_hours, actual_hours, timee_cost").eq("store_id", storeId)
     .gte("business_date", dailyLo).lte("business_date", dailyHi);
-  const laborByMonth = new Map<string, { plan: number | null; actual: number | null }>();
-  for (const r of (sld ?? []) as { business_date: string; labor_hours: number | null; actual_hours: number | null }[]) {
+  const laborByMonth = new Map<string, { plan: number | null; actual: number | null; timee: number | null }>();
+  for (const r of (sld ?? []) as { business_date: string; labor_hours: number | null; actual_hours: number | null; timee_cost: number | null }[]) {
     const mk = r.business_date.slice(0, 8) + "01";
-    const e = laborByMonth.get(mk) ?? { plan: null, actual: null };
+    const e = laborByMonth.get(mk) ?? { plan: null, actual: null, timee: null };
     if (r.labor_hours != null) e.plan = z(e.plan) + Number(r.labor_hours);
     if (r.actual_hours != null) e.actual = z(e.actual) + Number(r.actual_hours);
+    if (r.timee_cost != null) e.timee = z(e.timee) + Number(r.timee_cost);
     laborByMonth.set(mk, e);
   }
 
@@ -94,7 +95,9 @@ export async function buildPlStatement(supabase: SupabaseClient, storeId: string
     const vals = { ...valuesOf(m) };
     const sales = salesOf(m), guests = guestsOf(m);
     // 総労働時間：Excel/手入力(pl_line) → 実績(打刻) → 予定(シフト)
-    const lab = laborByMonth.get(m) ?? { plan: null, actual: null };
+    const lab = laborByMonth.get(m) ?? { plan: null, actual: null, timee: null };
+    // タイミー費：手入力(pl_line)があれば優先、無ければシミュの日別合計を参考に
+    if (vals.timee == null && lab.timee != null) vals.timee = Math.round(lab.timee);
     const excelHours = vals.labor_hours != null ? Number(vals.labor_hours) : null;
     let laborSource: LaborSource = "none";
     let usedHours: number | null = null;

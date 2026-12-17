@@ -54,6 +54,23 @@ export async function deleteLaborWage(input: { storeId: string; effective: strin
   return { ok: !error, error: err(error) };
 }
 
+// タイミーの時給・手数料率（履歴）を足す/直す（本部だけ）。fee は率（0.30=30%）。
+export async function setLaborTimee(input: { storeId: string; effective: string; hourly: number; fee: number }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_labor_timee", { p_store: input.storeId, p_effective: input.effective, p_hourly: input.hourly, p_fee: input.fee });
+  return { ok: !error, error: err(error) };
+}
+export async function setLaborTimeeAll(input: { effective: string; hourly: number; fee: number }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_labor_timee_all", { p_effective: input.effective, p_hourly: input.hourly, p_fee: input.fee });
+  return { ok: !error, error: err(error), count: typeof data === "number" ? data : null };
+}
+export async function deleteLaborTimee(input: { storeId: string; effective: string }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_labor_timee", { p_store: input.storeId, p_effective: input.effective });
+  return { ok: !error, error: err(error) };
+}
+
 // 店の設定を保存（店長以上・SV・本部）
 export async function setLaborSetting(input: {
   storeId: string; wd: number; we: number; night: number; staffMonthly: number | null; staffCount: number | null;

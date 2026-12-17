@@ -3,12 +3,12 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, effectiveWage, nextWage, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay, type LaborWage } from "@/lib/labor";
+import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, effectiveWage, nextWage, effectiveTimee, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay, type LaborWage, type LaborTimee } from "@/lib/labor";
 import { saveLaborPlan, saveLaborPlanMany } from "@/app/(main)/labor/actions";
 import { panel, seg } from "@/components/ui/surface";
 
 type Member = { id: string; name: string };
-type Row = { key: string; name: string; kind: "part" | "staff" | "helpin"; personId: string | null; cells: number[] };
+type Row = { key: string; name: string; kind: "part" | "staff" | "helpin" | "timee"; personId: string | null; cells: number[] };
 type Sales = Record<string, number | null | boolean>;
 const yen = (n: number | null | undefined) => (n == null ? "—" : "¥" + Math.round(n).toLocaleString());
 const CELL = 30;
@@ -35,7 +35,7 @@ function rowsToLines(rows: Row[]): LaborLine[] {
 }
 
 export default function LaborSim(props: {
-  storeId: string; storeName: string; date: string; setting: LaborSetting; members: Member[]; holidays: string[]; wages: LaborWage[];
+  storeId: string; storeName: string; date: string; setting: LaborSetting; members: Member[]; holidays: string[]; wages: LaborWage[]; timees: LaborTimee[];
   stores: { id: string; name: string }[];
   initialLines: LaborLine[]; initialSalesMode: "target" | "budget" | "recent" | "actual" | "manual"; initialManualSales: number | null;
   daySales: Sales; canEdit: boolean; isMas: boolean;
@@ -47,7 +47,7 @@ export default function LaborSim(props: {
   const [salesMode, setSalesMode] = useState(props.initialSalesMode);
   const [manualSales, setManualSales] = useState<string>(props.initialManualSales?.toString() ?? "");
   const [sales, setSales] = useState<Sales>(props.daySales);
-  const [addKind, setAddKind] = useState<"part" | "staff" | "helpin">("part");
+  const [addKind, setAddKind] = useState<"part" | "staff" | "helpin" | "timee">("part");
   const [addName, setAddName] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -74,7 +74,8 @@ export default function LaborSim(props: {
   // その日に有効な時給（履歴）。無ければ設定の既定。計算はこの時給を使う。
   const eff = useMemo(() => effectiveWage(props.wages, date, { weekday: props.setting.part_wage_weekday, weekend: props.setting.part_wage_weekend }), [props.wages, date, props.setting.part_wage_weekday, props.setting.part_wage_weekend]);
   const upcoming = useMemo(() => nextWage(props.wages, date), [props.wages, date]);
-  const s = useMemo(() => ({ ...props.setting, part_wage_weekday: eff.weekday, part_wage_weekend: eff.weekend }), [props.setting, eff]);
+  const effT = useMemo(() => effectiveTimee(props.timees, date), [props.timees, date]);
+  const s = useMemo(() => ({ ...props.setting, part_wage_weekday: eff.weekday, part_wage_weekend: eff.weekend, timee_wage: effT?.hourly ?? null, timee_fee: effT?.fee ?? 0.30 }), [props.setting, eff, effT]);
   const cols = useMemo(() => { const a: number[] = []; for (let m = s.open_min; m < s.close_min; m += CELL) a.push(m); return a; }, [s.open_min, s.close_min]);
   const holidaySet = useMemo(() => new Set(props.holidays), [props.holidays]);
   const weekendOrHoliday = useMemo(() => { const d = new Date(date + "T00:00:00+09:00"); return d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(date); }, [date, holidaySet]);
@@ -129,10 +130,10 @@ export default function LaborSim(props: {
   }
   function addPerson() {
     const uid = () => Math.random().toString(36).slice(2);
-    // ヘルプ受入：名前が無くても足せる（「（名前なし）」で追加）
-    if (addKind === "helpin") {
-      const nm = addName.trim() || "（名前なし）";
-      setRows((rs) => [...rs, { key: "h:" + uid(), name: nm, kind: "helpin", personId: null, cells: [] }]);
+    // ヘルプ受入・タイミー：名簿から選ばず、名前は任意（空なら既定名）
+    if (addKind === "helpin" || addKind === "timee") {
+      const nm = addName.trim() || (addKind === "timee" ? "タイミー" : "（名前なし）");
+      setRows((rs) => [...rs, { key: addKind + ":" + uid(), name: nm, kind: addKind, personId: null, cells: [] }]);
       setAddName(""); return;
     }
     // アルバイト・社員：名簿から選べば本人、選ばなくても「（名前なし）」で足せる
@@ -208,8 +209,8 @@ export default function LaborSim(props: {
       if (excluded.has(i)) continue; // 外した（他店ヘルプ等）
       const p = parsed[i];
       const sel = mapName[p.name];
-      const kind: Row["kind"] = sel === "helpin" ? "helpin" : "part";
-      const member = sel && sel !== "helpin" ? props.members.find((x) => x.id === sel) : null;
+      const kind: Row["kind"] = sel === "helpin" ? "helpin" : sel === "timee" ? "timee" : "part";
+      const member = sel && sel !== "helpin" && sel !== "timee" ? props.members.find((x) => x.id === sel) : null;
       const cells: number[] = [];
       for (const seg of p.segments) for (let m = Math.round(seg.start / CELL) * CELL; m < seg.end; m += CELL) cells.push(m);
       newRows.push({ key: (member?.id ?? p.name) + ":" + kind + Math.random(), name: member?.name ?? p.name, kind, personId: member?.id ?? null, cells });
@@ -225,8 +226,8 @@ export default function LaborSim(props: {
     const out: LaborLine[] = [];
     for (const p of d.shifts) {
       const sel = mapName[p.name];
-      const kind: Row["kind"] = sel === "helpin" ? "helpin" : "part";
-      const member = sel && sel !== "helpin" ? props.members.find((x) => x.id === sel) : null;
+      const kind: Row["kind"] = sel === "helpin" ? "helpin" : sel === "timee" ? "timee" : "part";
+      const member = sel && sel !== "helpin" && sel !== "timee" ? props.members.find((x) => x.id === sel) : null;
       const gid = member?.id ?? "rk:" + p.name;
       for (const seg of p.segments) out.push({ gid, person_id: member?.id ?? null, name: member?.name ?? p.name, kind, start: seg.start, end: seg.end });
     }
@@ -302,11 +303,14 @@ export default function LaborSim(props: {
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="人時売上" value={sph != null ? yen(sph) : "—"} big />
           <Stat label="総労働時間" value={`${calc.totalHours} h`} />
-          <Stat label="人件費" value={yen(calc.laborCost)} sub={`社員 ${yen(calc.staffCost)}／バイト ${yen(calc.partCost)}`} />
+          <Stat label="人件費" value={yen(calc.laborCost)} sub={`社員 ${yen(calc.staffCost)}／バイト ${yen(calc.partCost)}／タイミー ${yen(calc.timeeCost)}`} />
           <Stat label="人件費率" value={laborRate != null ? `${Math.round(laborRate * 100)}%` : "—"} />
         </div>
         {(!(s.staff_monthly && s.staff_monthly > 0) || !(s.staff_count && s.staff_count > 0)) && (
           <p className="mt-2 text-xs text-amber-200">社員費は店の設定が未入力です（本部）。社員の平均月給・人数を入れると人件費に反映されます。</p>
+        )}
+        {rows.some((r) => r.kind === "timee" && r.cells.length > 0) && !(s.timee_wage && s.timee_wage > 0) && (
+          <p className="mt-1 text-xs text-amber-200">タイミーの時給は店の設定が未入力です（本部）。タイミーの時給・手数料を入れると費用に反映されます。</p>
         )}
       </section>
 
@@ -339,6 +343,7 @@ export default function LaborSim(props: {
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-amber-400" />アルバイト</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-sky-400" />社員</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-emerald-400" />ヘルプ受入</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-fuchsia-400" />タイミー</span>
           <span className="text-white/70">マスを押す／なぞると塗れます</span>
         </div>
         <div className="overflow-x-auto"
@@ -362,7 +367,7 @@ export default function LaborSim(props: {
                 return (
                   <tr key={r.key}>
                     <td className="sticky left-0 z-10 bg-neutral-900 px-2 py-1 text-xs text-white">
-                      <span className={r.kind === "staff" ? "text-sky-300" : r.kind === "helpin" ? "text-emerald-300" : ""}>{r.name}</span>
+                      <span className={r.kind === "staff" ? "text-sky-300" : r.kind === "helpin" ? "text-emerald-300" : r.kind === "timee" ? "text-fuchsia-300" : ""}>{r.name}</span>
                       {r.kind === "staff" && <span className="ml-1 text-xs text-white/65">社員</span>}
                       {r.kind === "helpin" && <span className="ml-1 text-xs text-white/65">ヘルプ</span>}
                       {w.includes("break") && <span className="ml-1 text-xs text-rose-300">休憩?</span>}
@@ -376,7 +381,7 @@ export default function LaborSim(props: {
                           <div
                             data-cell data-ri={ri} data-m={m}
                             onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggle(ri, m, !on); }}
-                            className={`h-6 border-r border-white/10 ${on ? (r.kind === "staff" ? "bg-sky-400" : r.kind === "helpin" ? "bg-emerald-400" : "bg-amber-400") : "bg-white/[0.05]"} ${m % 60 === 0 ? "border-l border-white/25" : ""}`}
+                            className={`h-6 border-r border-white/10 ${on ? (r.kind === "staff" ? "bg-sky-400" : r.kind === "helpin" ? "bg-emerald-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-amber-400") : "bg-white/[0.05]"} ${m % 60 === 0 ? "border-l border-white/25" : ""}`}
                             style={{ minWidth: 16, touchAction: "none" }}
                           />
                         </td>
@@ -395,10 +400,10 @@ export default function LaborSim(props: {
         {props.canEdit && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <select value={addKind} onChange={(e) => { setAddKind(e.target.value as "part"); setAddName(""); }} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white">
-              <option value="part">アルバイト</option><option value="staff">社員</option><option value="helpin">ヘルプ受入</option>
+              <option value="part">アルバイト</option><option value="staff">社員</option><option value="helpin">ヘルプ受入</option><option value="timee">タイミー</option>
             </select>
-            {addKind === "helpin"
-              ? <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="ヘルプの名前（無くてもOK）" className="rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" />
+            {addKind === "helpin" || addKind === "timee"
+              ? <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder={addKind === "timee" ? "タイミーの名前（任意・例 タイミー1）" : "ヘルプの名前（無くてもOK）"} className="rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" />
               : <select value={addName} onChange={(e) => setAddName(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white">
                   <option value="">名簿から選ぶ…（選ばなくてもOK）</option>
                   {props.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -470,6 +475,7 @@ export default function LaborSim(props: {
                           <select value={mapName[p.name] ?? ""} onChange={(e) => setMapName({ ...mapName, [p.name]: e.target.value })} className="mt-1 w-full rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-xs text-white">
                             <option value="">選ぶ…（名簿）</option>
                             <option value="helpin">ヘルプ受入（この店に来る）</option>
+                            <option value="timee">タイミー</option>
                             {props.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                           </select>
                         )}

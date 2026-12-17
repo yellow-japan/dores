@@ -4,6 +4,7 @@ import { jstDate } from "@/lib/store-page";
 import { DEFAULT_SETTING, type LaborSetting } from "@/lib/labor";
 import LaborSettingForm from "@/components/store/LaborSettingForm";
 import LaborWageHistory, { type WageRow } from "@/components/store/LaborWageHistory";
+import LaborTimeeHistory, { type TimeeRow } from "@/components/store/LaborTimeeHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -47,11 +48,23 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
     registrant: w.updated_by ? nameById.get(w.updated_by) ?? null : null, updated_at: w.updated_at,
   }));
 
+  // タイミーの設定（履歴）
+  const { data: tmRows } = await supabase.from("labor_timee_setting").select("effective_from, hourly, fee_rate, updated_at, updated_by").eq("store_id", storeId).order("effective_from", { ascending: false });
+  const tRows = (tmRows ?? []) as { effective_from: string; hourly: number; fee_rate: number; updated_at: string | null; updated_by: string | null }[];
+  const tIds = [...new Set(tRows.map((w) => w.updated_by).filter(Boolean) as string[])];
+  const { data: tPpl } = tIds.length ? await supabase.from("people").select("id, display_name").in("id", tIds) : { data: [] as { id: string; display_name: string }[] };
+  const tNameById = new Map(((tPpl ?? []) as { id: string; display_name: string }[]).map((p) => [p.id, p.display_name]));
+  const timees: TimeeRow[] = tRows.map((w) => ({
+    effective_from: w.effective_from, hourly: Number(w.hourly), fee_rate: Number(w.fee_rate),
+    registrant: w.updated_by ? tNameById.get(w.updated_by) ?? null : null, updated_at: w.updated_at,
+  }));
+
   return (
     <div>
       <LaborSettingForm storeId={storeId} storeName={store?.name ?? "店舗"} setting={setting} canEdit={isMas === true} />
       <div className="mx-auto w-full max-w-md px-4 pb-24">
         <LaborWageHistory storeId={storeId} wages={wages} canEdit={isMas === true} today={jstDate()} />
+        <LaborTimeeHistory storeId={storeId} timees={timees} canEdit={isMas === true} today={jstDate()} />
       </div>
     </div>
   );

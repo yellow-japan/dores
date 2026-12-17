@@ -1,19 +1,31 @@
 // 人時売上シミュレーターの計算（DBの labor_compute と同じルール）。プレビュー用にクライアントでも使う。
 // gid＝「同じ人（同じ行）」のまとめ役。人IDがあればそれ、無ければ行ごとに別IDを入れる。
 // これで「名前なしの行どうし」を同じ人にまとめない。重なり判定もこの gid（＝行/人）単位で行う。
-export type LaborLine = { gid?: string | null; person_id?: string | null; name: string; kind: "part" | "staff" | "helpin"; start: number; end: number; position?: string; from_store?: string | null };
+export type LaborLine = { gid?: string | null; person_id?: string | null; name: string; kind: "part" | "staff" | "helpin" | "timee"; start: number; end: number; position?: string; from_store?: string | null };
 export type LaborSetting = {
   part_wage_weekday: number; part_wage_weekend: number; night_mult: number;
   staff_monthly: number | null; staff_count: number | null; staff_coef: number; part_coef: number;
   break_threshold_h: number; break_minutes: number; open_min: number; close_min: number; biz_days: number;
+  timee_wage?: number | null; timee_fee?: number; // タイミーの時給・手数料率（その日に有効な履歴）
 };
-export type LaborResult = { totalHours: number; partCost: number; staffCost: number; laborCost: number; warnings: { person: string; gid?: string; type: "break" | "overlap" }[] };
+export type LaborResult = { totalHours: number; partCost: number; staffCost: number; timeeCost: number; laborCost: number; warnings: { person: string; gid?: string; type: "break" | "overlap" }[] };
 
 export const DEFAULT_SETTING: LaborSetting = {
   part_wage_weekday: 1100, part_wage_weekend: 1200, night_mult: 1.25,
   staff_monthly: null, staff_count: null, staff_coef: 1.0, part_coef: 1.0,
   break_threshold_h: 6, break_minutes: 60, open_min: 600, close_min: 1380, biz_days: 26,
+  timee_wage: null, timee_fee: 0.30,
 };
+
+// タイミーの時給・手数料率の履歴。その日に有効なもの（開始日<=日付の最新）を使う。
+export type LaborTimee = { effective_from: string; hourly: number; fee_rate: number };
+export function effectiveTimee(rates: LaborTimee[], date: string): { hourly: number; fee: number } | null {
+  const a = rates.filter((w) => w.effective_from <= date).sort((x, y) => (x.effective_from < y.effective_from ? 1 : -1))[0];
+  return a ? { hourly: Number(a.hourly), fee: Number(a.fee_rate) } : null;
+}
+export function nextTimee(rates: LaborTimee[], date: string): LaborTimee | null {
+  return rates.filter((w) => w.effective_from > date).sort((x, y) => (x.effective_from < y.effective_from ? -1 : 1))[0] ?? null;
+}
 
 const isNight = (m: number) => { const c = ((m % 1440) + 1440) % 1440; return c >= 1320 || c < 300; }; // 22:00-05:00
 
@@ -26,7 +38,7 @@ export function computeLabor(lines: LaborLine[], s: LaborSetting, weekendOrHolid
     const k = l.gid || l.person_id || l.name || `anon:${Math.random().toString(36).slice(2)}`;
     (byPerson.get(k) ?? byPerson.set(k, []).get(k)!).push(l);
   }
-  let totalMin = 0, partCost = 0;
+  let totalMin = 0, partCost = 0, timeeCost = 0;
   const warnings: LaborResult["warnings"] = [];
   for (const [gid, ls] of byPerson) {
     const cover = new Set<number>();
@@ -42,6 +54,7 @@ export function computeLabor(lines: LaborLine[], s: LaborSetting, weekendOrHolid
     totalMin += net;
     const kind = ls[0].kind;
     if (kind === "part" || kind === "helpin") partCost += wage * (net / 60) + wage * ((s.night_mult ?? 1.25) - 1) * (night / 60);
+    else if (kind === "timee" && s.timee_wage && s.timee_wage > 0) timeeCost += s.timee_wage * (net / 60) * (1 + (s.timee_fee ?? 0.30));
     const nm = ls[0].name;
     if (worked > s.break_threshold_h * 60 && deduct === 0 && gap < req) warnings.push({ person: nm, gid, type: "break" });
     if (rawMin > worked) warnings.push({ person: nm, gid, type: "overlap" });
@@ -49,8 +62,8 @@ export function computeLabor(lines: LaborLine[], s: LaborSetting, weekendOrHolid
   let staffCost = 0;
   if ((s.staff_monthly ?? 0) > 0 && (s.staff_count ?? 0) > 0 && (s.biz_days ?? 0) > 0)
     staffCost = Math.round((s.staff_monthly as number) * (s.staff_count as number) * (s.staff_coef ?? 1) / s.biz_days);
-  partCost = Math.round(partCost);
-  return { totalHours: Math.round((totalMin / 60) * 100) / 100, partCost, staffCost, laborCost: partCost + staffCost, warnings };
+  partCost = Math.round(partCost); timeeCost = Math.round(timeeCost);
+  return { totalHours: Math.round((totalMin / 60) * 100) / 100, partCost, staffCost, timeeCost, laborCost: partCost + staffCost + timeeCost, warnings };
 }
 
 // 塗ったマス（分の集合）→ 連続した区間（中抜けは複数区間）に変換
