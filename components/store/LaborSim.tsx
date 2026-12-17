@@ -165,12 +165,15 @@ export default function LaborSim(props: {
 
   // 時間帯の人数（山）。店舗勤務だけ数える（ミーティング等・他店へ出すヘルプは数えない）。
   const headcount = useMemo(() => cols.map((m) => rows.filter((r) => !r.helpTo && r.work === "store" && r.cells.includes(m)).length), [cols, rows]);
-  // タブごとの人数・時間（小さく表示）
+  // タブごとの人数・時間（小さく表示）。時間は休憩を引いたあとの計算値（calc）に合わせる。
   const tabStat = useMemo(() => {
-    const out: Record<WorkType, { people: number; hours: number }> = { store: { people: 0, hours: 0 }, meeting: { people: 0, hours: 0 }, recruit: { people: 0, hours: 0 }, conference: { people: 0, hours: 0 } };
-    for (const r of rows) { if (r.helpTo || r.cells.length === 0) continue; out[r.work].people++; out[r.work].hours += r.cells.length * CELL / 60; }
+    const out: Record<WorkType, { people: number; hours: number }> = {
+      store: { people: 0, hours: calc.storeHours }, meeting: { people: 0, hours: calc.otherHours.meeting },
+      recruit: { people: 0, hours: calc.otherHours.recruit }, conference: { people: 0, hours: calc.otherHours.conference },
+    };
+    for (const r of rows) { if (r.helpTo || r.cells.length === 0) continue; out[r.work].people++; }
     return out;
-  }, [rows]);
+  }, [rows, calc]);
   const maxHc = Math.max(1, ...headcount);
 
   function toggle(rowIdx: number, m: number, to?: boolean) {
