@@ -185,6 +185,17 @@ export default function PeopleTop({
         </Link>
       )}
 
+      {/* 名簿の取り込み（本部だけ・ポータル→DO'reS） */}
+      {isMas && (
+        <Link
+          href="/people/roster-sync"
+          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-md hover:bg-black/35"
+        >
+          <span className="font-bold text-white">🔄 ポータルの名簿の取り込み</span>
+          <span className="text-white/40">›</span>
+        </Link>
+      )}
+
       {/* ① 名前・番号でさがす */}
       <section>
         <h2 className="mb-2 text-sm font-bold text-white/85">① 名前・番号でさがす</h2>
