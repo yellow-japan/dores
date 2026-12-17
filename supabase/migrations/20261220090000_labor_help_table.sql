@@ -50,8 +50,9 @@ create policy lhl_sel on labor_help_log for select to authenticated using (
 -- 3) 店×日の集計を「自分の勤務＋もらったヘルプ」で計算し直して保存（labor_plan の lines は自分の勤務だけ。help: の古い行は捨てる）
 create or replace function labor_recompute(p_store uuid, p_date date)
 returns void language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_own jsonb; v_help jsonb; v_lines jsonb; v_calc jsonb; v_exists boolean;
+declare v_own jsonb; v_help jsonb; v_lines jsonb; v_calc jsonb; v_exists boolean; v_ten uuid;
 begin
+  select tenant_id into v_ten from stores where id = p_store; -- current_tenant_id() は移行時(owner実行)に null になり得るため店から引く
   select coalesce(jsonb_agg(l), '[]'::jsonb) into v_own
     from labor_plan lp, jsonb_array_elements(lp.lines) l
     where lp.store_id = p_store and lp.business_date = p_date and coalesce(l->>'source','') not like 'help:%';
@@ -77,13 +78,13 @@ begin
   elsif coalesce(jsonb_array_length(v_help),0) > 0 then
     insert into labor_plan (tenant_id, store_id, business_date, input_method, lines, help_out, sales_mode, manual_sales,
       total_hours, labor_cost, part_cost, staff_cost, warnings, created_by)
-      values (current_tenant_id(), p_store, p_date, 'manual', '[]'::jsonb, '[]'::jsonb, 'target', null,
+      values (v_ten, p_store, p_date, 'manual', '[]'::jsonb, '[]'::jsonb, 'target', null,
         (v_calc->>'store_hours')::numeric, (v_calc->>'labor_cost')::numeric, (v_calc->>'part_cost')::numeric, (v_calc->>'staff_cost')::numeric,
         v_calc->'warnings', current_person_id());
   end if;
 
   insert into store_labor_daily (tenant_id, store_id, business_date, labor_hours, labor_cost, timee_cost)
-    values (current_tenant_id(), p_store, p_date, (v_calc->>'store_hours')::numeric, (v_calc->>'labor_cost')::numeric, (v_calc->>'timee_cost')::numeric)
+    values (v_ten, p_store, p_date, (v_calc->>'store_hours')::numeric, (v_calc->>'labor_cost')::numeric, (v_calc->>'timee_cost')::numeric)
   on conflict (store_id, business_date) do update set labor_hours=excluded.labor_hours, labor_cost=excluded.labor_cost, timee_cost=excluded.timee_cost, updated_at=now();
 end $$;
 grant execute on function labor_recompute(uuid, date) to authenticated;
@@ -203,7 +204,7 @@ declare lp record; it jsonb; v_to uuid; v_name text; v_kind text; v_st int; v_en
   v_affect text[] := array[]::text[]; v_k text;
 begin
   for lp in select store_id, business_date, help_out, tenant_id from labor_plan where jsonb_array_length(coalesce(help_out,'[]'::jsonb)) > 0 loop
-    for it in select * from jsonb_array_elements(lp.help_out) loop
+    for it in select value from jsonb_array_elements(lp.help_out) loop
       v_to := nullif(it->>'to_store','')::uuid;
       v_name := btrim(coalesce(it->>'name',''));
       v_st := (it->>'start')::int; v_en := (it->>'end')::int;
