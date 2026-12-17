@@ -736,6 +736,7 @@ export default function LaborSim(props: {
         <div className="flex items-center gap-2">
           <button onClick={save} disabled={busy} className="rounded-xl bg-amber-400 px-5 py-2.5 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
           <Link href={`/labor/month?s=${props.storeId}`} className="text-sm text-white/80 underline">月で見る</Link>
+          <Link href={`/shift/manage?s=${props.storeId}`} className="text-sm text-white/80 underline">シフトの希望</Link>
           {props.isMas && <Link href={`/labor/setting?s=${props.storeId}`} className="text-sm text-white/80 underline">店の設定</Link>}
           {msg && <span className="text-sm text-amber-300">{msg}</span>}
         </div>

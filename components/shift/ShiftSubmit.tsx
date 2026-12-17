@@ -1,0 +1,139 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { shiftRequestUpsert, shiftRequestDelete, shiftDayOffSet, shiftAskReply } from "@/app/(main)/shift/actions";
+import { hhmm } from "@/lib/shifts";
+
+export type DayRow = { date: string; dow: number; lunchOver: boolean; dinnerOver: boolean; dayOff: boolean;
+  req: { start: number; end: number; memo: string; helpOk: boolean; helpStores: string[] } | null };
+export type AskRow = { id: string; date: string; start: number | null; end: number | null; message: string };
+const DOW = ["日", "月", "火", "水", "木", "金", "土"];
+const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}（${DOW[new Date(s + "T00:00:00Z").getUTCDay()]}）`;
+const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const toT = (min: number) => `${String(Math.floor((min % 1440) / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+export default function ShiftSubmit(props: {
+  storeId: string; personId: string; isEmployee: boolean; periodStart: string; periodEnd: string; deadline: string; today: string;
+  days: DayRow[]; asks: AskRow[]; confirmed: { date: string; segments: { start: number; end: number }[] }[];
+  otherStores: { id: string; name: string }[];
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [start, setStart] = useState("17:00");
+  const [end, setEnd] = useState("22:00");
+
+  const past = props.today > props.deadline;
+  const remain = Math.max(0, Math.ceil((new Date(props.deadline + "T00:00:00Z").getTime() - new Date(props.today + "T00:00:00Z").getTime()) / 86400000));
+
+  async function saveReq(date: string, helpOk = false, helpStores: string[] = []) {
+    setBusy(date); setMsg("");
+    const r = await shiftRequestUpsert({ store: props.storeId, date, person: props.personId, start: toMin(start), end: toMin(end), memo: "", helpOk, helpStores });
+    setBusy(""); if (r.ok) { setEditing(null); router.refresh(); } else setMsg(r.error ?? "入れられませんでした");
+  }
+  async function delReq(date: string) { setBusy(date); const r = await shiftRequestDelete({ store: props.storeId, date, person: props.personId }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
+  async function toggleHelp(date: string, on: boolean, stores: string[]) { const r = props.days.find((d) => d.date === date)?.req; if (!r) return; setBusy(date); await shiftRequestUpsert({ store: props.storeId, date, person: props.personId, start: r.start, end: r.end, memo: r.memo, helpOk: on, helpStores: stores }); setBusy(""); router.refresh(); }
+  async function dayOff(date: string) { setBusy(date); const r = await shiftDayOffSet({ store: props.storeId, date }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
+  async function reply(id: string, yes: boolean) { setBusy(id); const r = await shiftAskReply({ id, yes }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
+
+  const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl";
+  return (
+    <div className="mt-3 space-y-4">
+      {/* 店長からの出勤のお願い */}
+      {props.asks.map((a) => (
+        <div key={a.id} className="rounded-2xl border border-amber-300/50 bg-amber-400/15 p-3">
+          <p className="text-sm font-bold text-amber-100">店長から出勤のお願い</p>
+          <p className="mt-0.5 text-sm text-white">{md(a.date)} {a.start != null && a.end != null ? `${hhmm(a.start)}〜${hhmm(a.end)}` : ""}</p>
+          {a.message && <p className="mt-0.5 text-xs text-white/75">{a.message}</p>}
+          <div className="mt-2 flex gap-2">
+            <button onClick={() => reply(a.id, true)} disabled={busy === a.id} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">出られる</button>
+            <button onClick={() => reply(a.id, false)} disabled={busy === a.id} className="rounded-lg border border-white/25 px-3 py-1.5 text-sm text-white">今回はむずかしい</button>
+          </div>
+        </div>
+      ))}
+
+      {/* 次の出勤（確定） */}
+      {props.confirmed.length > 0 && (
+        <section className={panel}>
+          <p className="text-sm font-bold text-white">次の出勤（確定）</p>
+          <ul className="mt-1 space-y-0.5 text-sm text-white/85">
+            {props.confirmed.slice(0, 8).map((c) => <li key={c.date}>{md(c.date)}　{c.segments.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" ")}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {/* 提出 */}
+      <section className={panel}>
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-bold text-white">{props.isEmployee ? "休み希望を出す" : "シフトの提出"}</p>
+          <p className="text-xs text-white/70">締切 {md(props.deadline)}{past ? "（終了）" : `・あと${remain}日`}</p>
+        </div>
+        {props.isEmployee ? (
+          <>
+            <p className="mt-1 text-xs text-white/70">休みたい日を1日えらんでください（この半月で1日）。もう一度押すと取り消し。</p>
+            <div className="mt-2 grid grid-cols-7 gap-1">
+              {props.days.map((d) => (
+                <button key={d.date} onClick={() => !past && dayOff(d.date)} disabled={past || busy === d.date}
+                  className={`rounded-lg border px-1 py-2 text-center text-xs ${d.dayOff ? "border-amber-300 bg-amber-400/25 text-amber-100 font-bold" : "border-white/15 bg-black/25 text-white/80"} ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : ""}`}>
+                  {Number(d.date.slice(8, 10))}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mt-1 text-xs text-white/70">入れる日だけ、入れる時間を入れてください。正解はありません。「人数オーバー」は先に出た希望でお店の必要人数をこえた時間帯です（そのまま出せます）。</p>
+            <div className="mt-2 space-y-1.5">
+              {props.days.map((d) => (
+                <div key={d.date} className="rounded-lg border border-white/12 bg-black/25 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-sm ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{md(d.date)}</span>
+                    <span className="flex gap-1">
+                      {d.lunchOver && <span className="rounded bg-orange-500/25 px-1.5 py-0.5 text-[11px] text-orange-200">ランチ人数オーバー</span>}
+                      {d.dinnerOver && <span className="rounded bg-orange-500/25 px-1.5 py-0.5 text-[11px] text-orange-200">ディナー人数オーバー</span>}
+                    </span>
+                  </div>
+                  {d.req ? (
+                    <div className="mt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-emerald-200">{hhmm(d.req.start)}〜{hhmm(d.req.end)}</span>
+                        {!past && <button onClick={() => delReq(d.date)} disabled={busy === d.date} className="text-xs text-rose-300">消す</button>}
+                      </div>
+                      {(d.lunchOver || d.dinnerOver) && (
+                        <label className="mt-1 flex items-center gap-1 text-xs text-white/80">
+                          <input type="checkbox" checked={d.req.helpOk} disabled={past} onChange={(e) => toggleHelp(d.date, e.target.checked, d.req!.helpStores)} />
+                          ヘルプ可能（ほかの店でも入れる）
+                        </label>
+                      )}
+                      {d.req.helpOk && (d.lunchOver || d.dinnerOver) && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {props.otherStores.map((st) => {
+                            const on = d.req!.helpStores.includes(st.id);
+                            return <button key={st.id} disabled={past} onClick={() => toggleHelp(d.date, true, on ? d.req!.helpStores.filter((x) => x !== st.id) : [...d.req!.helpStores, st.id])}
+                              className={`rounded border px-2 py-0.5 text-xs ${on ? "border-emerald-300 bg-emerald-400/20 text-emerald-100" : "border-white/20 text-white/70"}`}>{st.name}</button>;
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ) : past ? <p className="mt-1 text-xs text-white/40">締切終了</p> : editing === d.date ? (
+                    <div className="mt-1 flex items-center gap-1">
+                      <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
+                      <span className="text-white/60">〜</span>
+                      <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
+                      <button onClick={() => saveReq(d.date, d.req?.helpOk ?? false, d.req?.helpStores ?? [])} disabled={busy === d.date} className="rounded bg-amber-400 px-2 py-0.5 text-sm font-bold text-black">入れる</button>
+                      <button onClick={() => setEditing(null)} className="text-xs text-white/60">やめる</button>
+                    </div>
+                  ) : (
+                    <button onClick={() => { setEditing(d.date); setStart(toT(props.days.find((x) => x.req)?.req?.start ?? 1020)); setEnd(toT(props.days.find((x) => x.req)?.req?.end ?? 1320)); }} className="mt-1 text-sm text-amber-300">＋ 入れる時間を入れる</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
+      </section>
+    </div>
+  );
+}
