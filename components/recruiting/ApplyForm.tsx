@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { TYPE_CHECK_VERSION } from "@/lib/type-check";
+import TypeCheckSection from "@/components/recruiting/TypeCheckSection";
 
 // 応募アンケート（ログインなし）。面接官が作った有効URLでだけ答えられる。書き込みは関数経由だけ。
-type Meta = { valid: boolean; label?: string; stores?: { id: string; name: string }[]; sources?: { id: string; name: string }[] };
+type Meta = { valid: boolean; label?: string; stores?: { id: string; name: string }[]; sources?: { id: string; name: string }[]; type_check?: boolean };
 
 const WEEK = ["週1", "週2、3", "週3以上"];
 const YESNO = ["はい", "いいえ"];
@@ -39,6 +41,9 @@ export default function ApplyForm({ token }: { token: string }) {
   const [night, setNight] = useState("");       // 23時半まで入れる日はあるか
   const [sunday, setSunday] = useState("");
   const [effort, setEffort] = useState("");
+  const [tcPicks, setTcPicks] = useState<Record<string, string>>({});
+  const [tcDone, setTcDone] = useState(false);
+  const [tcDur, setTcDur] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -50,8 +55,11 @@ export default function ApplyForm({ token }: { token: string }) {
   async function submit() {
     setErr("");
     if (!name.trim()) { setErr("お名前を入れてください。"); return; }
+    if (meta?.type_check && !tcDone) { setErr("「あなたについて」の20問すべてにお答えください。"); return; }
     setBusy(true);
     try {
+      const answers: Record<string, unknown> = { week, morning, night, sunday, effort };
+      if (meta?.type_check) answers.type_check = { version: TYPE_CHECK_VERSION, picks: tcPicks, durationSec: tcDur };
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -61,7 +69,7 @@ export default function ApplyForm({ token }: { token: string }) {
           payload: {
             name: name.trim(), store_id: storeId || null, source_id: sourceId || null,
             contact: contact || null, age: age || null,
-            answers: { week, morning, night, sunday, effort },
+            answers,
           },
         }),
       });
@@ -122,6 +130,8 @@ export default function ApplyForm({ token }: { token: string }) {
         <select value={sunday} onChange={(e) => setSunday(e.target.value)} className={field}><option value="">選択</option>{SUNDAY.map((s) => <option key={s}>{s}</option>)}</select></div>
       <div><label className={label}>今まで頑張ってきたことがあったら教えてください</label>
         <textarea value={effort} onChange={(e) => setEffort(e.target.value)} className={`${field} min-h-[72px]`} placeholder="部活・勉強・仕事・趣味など、なんでもどうぞ" /></div>
+
+      {meta.type_check && <TypeCheckSection onChange={(p, all, dur) => { setTcPicks(p); setTcDone(all); setTcDur(dur); }} />}
 
       {err && <p className="rounded-lg bg-rose-600/90 px-3 py-2 text-sm text-white">{err}</p>}
       <button type="button" onClick={submit} disabled={busy}

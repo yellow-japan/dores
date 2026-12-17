@@ -9,6 +9,7 @@ import CancelResignButton from "@/components/people/CancelResignButton";
 import RetireStaffButton from "@/components/people/RetireStaffButton";
 import DeletePersonButton from "@/components/people/DeletePersonButton";
 import type { PositionOptions, PersonPosition } from "@/lib/people";
+import { TYPES, BALANCE, typeLabel, type TypeKey } from "@/lib/type-check";
 import { IconTarget, IconReport, IconStore, IconTask, IconStar, IconClock, IconChat, IconHistory, IconUser } from "@/components/icons";
 
 const CARDS_KEY = "dores_person_cards";
@@ -43,6 +44,7 @@ type Props = {
   dailyCard?: DailyCard;
   taskCard?: { open: number; overdue: number; rate: number | null } | null;
   positionCard?: { canEdit: boolean; options: PositionOptions; current: PersonPosition } | null;
+  typeCheck?: { main: string[]; sub: string | null; balance: boolean } | null;
 };
 
 function useCardState() {
@@ -157,6 +159,19 @@ export default function PersonView(props: Props) {
           />
         </Card>
       )}
+
+      {/* タイプ診断（採用時に引き継ぎ。本部・その店の店長が育て方の参考に。本人には出さない） */}
+      {p.typeCheck && (p.typeCheck.main.length > 0 || p.typeCheck.balance) && (() => {
+        const mk = p.typeCheck.balance ? null : (p.typeCheck.main[0] as TypeKey | undefined);
+        const info = mk ? TYPES[mk] : null;
+        return (
+          <Card id="typecheck" title="タイプ" Icon={IconUser} defaultOpen={false} badge="育成の参考" isOpen={isOpen} toggle={toggle}>
+            <p className="text-base font-bold text-white">{p.typeCheck.balance ? `${BALANCE.emoji} ${BALANCE.name}` : typeLabel(p.typeCheck.main, p.typeCheck.sub, false)}</p>
+            <p className="mt-1 text-sm text-white/80"><b className="text-white">伸ばし方：</b>{info ? info.grow : BALANCE.feature}</p>
+            <p className="mt-1 text-xs text-white/45">タイプに良い悪いはありません。育て方・活躍の場を考えるための参考です。</p>
+          </Card>
+        );
+      })()}
 
       {/* 人材力とランク */}
       <Card id="rank" title="人材力とランク" Icon={IconTarget} defaultOpen badge={p.rankName ?? "未設定"} isOpen={isOpen} toggle={toggle}>

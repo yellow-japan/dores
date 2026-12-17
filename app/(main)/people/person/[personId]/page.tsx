@@ -146,6 +146,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       dailyCard={show.dailyReport ? await getPersonDailySummary(supabase, personId) : null}
       taskCard={show.tasks ? await getPersonTaskSummary(supabase, personId) : null}
       positionCard={positionCard}
+      typeCheck={((await supabase.from("person_type_check").select("main, sub, balance").eq("person_id", personId).maybeSingle()).data) as { main: string[]; sub: string | null; balance: boolean } | null}
     />
   );
 }

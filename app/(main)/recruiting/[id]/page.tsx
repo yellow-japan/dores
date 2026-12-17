@@ -4,6 +4,7 @@ import { getMe } from "@/lib/data";
 import { featureStates, stateOf } from "@/lib/widgets";
 import { isRecruiter, getApplicationDetail, APP_STATUS_LABEL } from "@/lib/recruiting";
 import ApplicantDecision from "@/components/recruiting/ApplicantDecision";
+import TypeCheckResultCard from "@/components/recruiting/TypeCheckResultCard";
 import InterviewNotes from "@/components/recruiting/InterviewNotes";
 import { rc } from "@/components/recruiting/ui";
 
@@ -59,16 +60,22 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
         {priv?.purged ? (
           <p className="rounded-lg border border-black/15 bg-amber-100/55 px-3 py-2 text-sm text-black/60">この応募の個人情報は保存期間（1年）を過ぎたため消えています。</p>
         ) : (
-          Object.keys(answers).some((k) => answers[k]) && (
-            <div className="space-y-1">
-              <p className={`text-xs ${rc.sub}`}>本人のアンケート</p>
-              {Object.entries(answers).filter(([, v]) => v).map(([k, v]) => (
-                <div key={k} className="rounded-lg border border-black/10 bg-amber-100/55 px-3 py-2 text-sm">
-                  <span className="text-black/50">{ANSWER_LABEL[k] ?? k}：</span><span className="font-medium text-black">{String(v)}</span>
-                </div>
-              ))}
-            </div>
-          )
+          <>
+            {(() => {
+              const tc = answers.type_check as { result?: Record<string, unknown> } | undefined;
+              return tc?.result ? <TypeCheckResultCard result={tc.result} /> : null;
+            })()}
+            {Object.keys(answers).some((k) => k !== "type_check" && answers[k]) && (
+              <div className="space-y-1">
+                <p className={`text-xs ${rc.sub}`}>本人のアンケート</p>
+                {Object.entries(answers).filter(([k, v]) => k !== "type_check" && v).map(([k, v]) => (
+                  <div key={k} className="rounded-lg border border-black/10 bg-amber-100/55 px-3 py-2 text-sm">
+                    <span className="text-black/50">{ANSWER_LABEL[k] ?? k}：</span><span className="font-medium text-black">{String(v)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
         )}
         <p className="text-[11px] text-black/45">この画面を開いたことは記録されます（個人情報の取り扱い）。</p>
       </section>
