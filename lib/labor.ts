@@ -2,14 +2,19 @@
 // gid＝「同じ人（同じ行）」のまとめ役。人IDがあればそれ、無ければ行ごとに別IDを入れる。
 // これで「名前なしの行どうし」を同じ人にまとめない。重なり判定もこの gid（＝行/人）単位で行う。
 // kind: part=アルバイト, staff=社員, helpin=よそから来たヘルプ(この店で時給計算), helpstaff=社員のヘルプ(時間だけ・費用は元の店), timee=タイミー
-export type LaborLine = { gid?: string | null; person_id?: string | null; name: string; kind: "part" | "staff" | "helpin" | "helpstaff" | "timee"; start: number; end: number; position?: string; from_store?: string | null; source?: string | null };
+// work: その時間の仕事の種類。store=店舗勤務（人時売上に入る）, meeting/recruit/conference=人件費には入るが人時売上の時間には入らない。なし＝store（旧データ互換）。
+export type WorkType = "store" | "meeting" | "recruit" | "conference";
+export const WORK_LABEL: Record<WorkType, string> = { store: "店舗勤務", meeting: "ミーティング", recruit: "採用", conference: "会議" };
+const WORK_RANK: Record<WorkType, number> = { store: 0, meeting: 1, recruit: 2, conference: 3 };
+export type LaborLine = { gid?: string | null; person_id?: string | null; name: string; kind: "part" | "staff" | "helpin" | "helpstaff" | "timee"; start: number; end: number; work?: WorkType; position?: string; from_store?: string | null; source?: string | null };
 export type LaborSetting = {
   part_wage_weekday: number; part_wage_weekend: number; night_mult: number;
   staff_monthly: number | null; staff_count: number | null; staff_coef: number; part_coef: number;
   break_threshold_h: number; break_minutes: number; open_min: number; close_min: number; biz_days: number;
   timee_wage?: number | null; timee_fee?: number; // タイミーの時給・手数料率（その日に有効な履歴）
 };
-export type LaborResult = { totalHours: number; partCost: number; staffCost: number; timeeCost: number; laborCost: number; warnings: { person: string; gid?: string; type: "break" | "overlap" }[] };
+// totalHours＝全部の時間（人件費のベース）。storeHours＝人時売上に使う時間（店舗勤務だけ）。otherHours＝種類ごと（人時売上には入らない）。
+export type LaborResult = { totalHours: number; storeHours: number; otherHours: { meeting: number; recruit: number; conference: number }; partCost: number; staffCost: number; timeeCost: number; laborCost: number; warnings: { person: string; gid?: string; type: "break" | "overlap" }[] };
 
 export const DEFAULT_SETTING: LaborSetting = {
   part_wage_weekday: 1100, part_wage_weekend: 1200, night_mult: 1.25,
@@ -40,19 +45,32 @@ export function computeLabor(lines: LaborLine[], s: LaborSetting, weekendOrHolid
     (byPerson.get(k) ?? byPerson.set(k, []).get(k)!).push(l);
   }
   let totalMin = 0, partCost = 0, timeeCost = 0;
+  let storeMinTot = 0, meetMinTot = 0, recMinTot = 0, confMinTot = 0;
   const warnings: LaborResult["warnings"] = [];
   for (const [gid, ls] of byPerson) {
-    const cover = new Set<number>();
+    // 同じ人の全部の線を合わせて休憩・深夜・重なりを計算（今までどおり）。各分の仕事の種類は store>meeting>recruit>conference 優先。
+    const cover = new Map<number, WorkType>();
     let rawMin = 0, mn = Infinity, mx = -Infinity;
-    for (const l of ls) { rawMin += l.end - l.start; for (let m = l.start; m < l.end; m++) { cover.add(m); if (m < mn) mn = m; if (m + 1 > mx) mx = m + 1; } }
+    for (const l of ls) {
+      rawMin += l.end - l.start; const w = l.work ?? "store";
+      for (let m = l.start; m < l.end; m++) {
+        const cur = cover.get(m);
+        if (cur === undefined || WORK_RANK[w] < WORK_RANK[cur]) cover.set(m, w);
+        if (m < mn) mn = m; if (m + 1 > mx) mx = m + 1;
+      }
+    }
     const worked = cover.size;
-    let night = 0; for (const m of cover) if (isNight(m)) night++;
+    let night = 0, storeMin = 0, meetMin = 0, recMin = 0, confMin = 0;
+    for (const [m, w] of cover) { if (isNight(m)) night++; if (w === "store") storeMin++; else if (w === "meeting") meetMin++; else if (w === "recruit") recMin++; else confMin++; }
     const span = mx - mn;
     const gap = span - worked;
     const req = worked > s.break_threshold_h * 60 ? s.break_minutes : 0;
     const deduct = req - Math.min(gap, req);
     const net = worked - deduct;
     totalMin += net;
+    // 休憩は店舗勤務から先に引く（足りない分だけミーティング→採用→会議から）
+    let d = deduct; const take = (v: number) => { const t = Math.min(d, v); d -= t; return v - t; };
+    storeMinTot += take(storeMin); meetMinTot += take(meetMin); recMinTot += take(recMin); confMinTot += take(confMin);
     const kind = ls[0].kind;
     // part / helpin（よそから来たヘルプ）＝この店で時給計算。helpstaff（社員のヘルプ）と staff は時間だけ（費用は別＝社員費や元の店）。
     if (kind === "part" || kind === "helpin") partCost += wage * (net / 60) + wage * ((s.night_mult ?? 1.25) - 1) * (night / 60);
@@ -65,7 +83,8 @@ export function computeLabor(lines: LaborLine[], s: LaborSetting, weekendOrHolid
   if ((s.staff_monthly ?? 0) > 0 && (s.staff_count ?? 0) > 0 && (s.biz_days ?? 0) > 0)
     staffCost = Math.round((s.staff_monthly as number) * (s.staff_count as number) * (s.staff_coef ?? 1) / s.biz_days);
   partCost = Math.round(partCost); timeeCost = Math.round(timeeCost);
-  return { totalHours: Math.round((totalMin / 60) * 100) / 100, partCost, staffCost, timeeCost, laborCost: partCost + staffCost + timeeCost, warnings };
+  const h = (min: number) => Math.round((min / 60) * 100) / 100;
+  return { totalHours: h(totalMin), storeHours: h(storeMinTot), otherHours: { meeting: h(meetMinTot), recruit: h(recMinTot), conference: h(confMinTot) }, partCost, staffCost, timeeCost, laborCost: partCost + staffCost + timeeCost, warnings };
 }
 
 // 塗ったマス（分の集合）→ 連続した区間（中抜けは複数区間）に変換
@@ -199,16 +218,24 @@ function rkParseCell(raw: string): null | "off" | { shifts: Seg[]; off: boolean 
 //  thisStore＝いま見ている店。map＝会社の「印→店」対応（markerKey→store_id、null=店ではない＝外すだけ）。
 //  excludeWords＝その店の「外す言葉」（印にこの語が入っていたら外す。例 本部/MTG/研修/面接）。
 export type MarkerMap = Record<string, string | null>; // markerKey -> store_id | null(=店ではない)
+export type WorkWords = { meeting: string[]; recruit: string[]; conference: string[] };
+export const DEFAULT_WORK_WORDS: WorkWords = { meeting: ["MTG", "ミーティング"], recruit: ["面接", "採用"], conference: ["会議"] };
 export type MarkerVerdict =
-  | { type: "keep" }                       // この店の勤務（印なし or この店の印）
-  | { type: "exclude"; reason: string }    // 外すだけ（本部・MTG等）
-  | { type: "help"; toStore: string }      // 他店へのヘルプ（行き先の店）
-  | { type: "unknown"; marker: string };   // 初めての印（どこの店か聞く）
-export function classifyMarker(marker: string | null | undefined, thisStore: string, map: MarkerMap, excludeWords: string[]): MarkerVerdict {
+  | { type: "keep" }                              // この店の店舗勤務（印なし or この店の印）
+  | { type: "work"; work: WorkType; reason: string } // ミーティング/採用/会議（人件費に入る・人時売上の時間には入らない）
+  | { type: "exclude"; reason: string }           // 外すだけ（本部・研修等）
+  | { type: "help"; toStore: string }             // 他店へのヘルプ（行き先の店）
+  | { type: "unknown"; marker: string };          // 初めての印（どこの店か聞く）
+// 判定の順番：①種類の言葉（ミーティング等）②外す言葉 ③他店の印（ヘルプ）④はじめて（聞く）。印なし＝店舗勤務。
+export function classifyMarker(marker: string | null | undefined, thisStore: string, map: MarkerMap, excludeWords: string[], workWords?: WorkWords): MarkerVerdict {
   if (!marker) return { type: "keep" };
   const key = markerKey(marker);
   if (!key) return { type: "keep" };
-  // 外す言葉（部分一致）
+  if (workWords) {
+    for (const wk of (["meeting", "recruit", "conference"] as WorkType[])) {
+      for (const w of workWords[wk as keyof WorkWords] ?? []) { const k = markerKey(w); if (k && key.includes(k)) return { type: "work", work: wk, reason: w }; }
+    }
+  }
   for (const w of excludeWords) { const wk = markerKey(w); if (wk && key.includes(wk)) return { type: "exclude", reason: w }; }
   if (key in map) {
     const dest = map[key];

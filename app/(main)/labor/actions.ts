@@ -52,6 +52,12 @@ export async function setLaborExcludeWords(input: { storeId: string; words: stri
   const { error } = await supabase.rpc("set_labor_exclude_words", { p_store: input.storeId, p_words: input.words });
   return { ok: !error, error: err(error) };
 }
+// 店の「種類の言葉」（印がこの語なら、その仕事の種類で取り込む。本部だけ）
+export async function setLaborWorkWords(input: { storeId: string; words: { meeting: string[]; recruit: string[]; conference: string[] } }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_labor_work_words", { p_store: input.storeId, p_words: input.words });
+  return { ok: !error, error: err(error) };
+}
 
 // 時給（履歴）を足す/直す（本部だけ）
 export async function setLaborWage(input: { storeId: string; effective: string; weekday: number; weekend: number }) {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getViewableStores, jstDate } from "@/lib/store-page";
 import { featureStates, stateOf } from "@/lib/widgets";
-import { DEFAULT_SETTING, type LaborSetting, type LaborLine, type LaborWage, type LaborTimee, type MarkerMap } from "@/lib/labor";
+import { DEFAULT_SETTING, DEFAULT_WORK_WORDS, type LaborSetting, type LaborLine, type LaborWage, type LaborTimee, type MarkerMap, type WorkWords } from "@/lib/labor";
 import LaborSim from "@/components/store/LaborSim";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,8 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
     supabase.from("labor_rk_marker").select("marker_key, store_id"),
   ]);
   const markerMap: MarkerMap = Object.fromEntries(((markerRows ?? []) as { marker_key: string; store_id: string | null }[]).map((m) => [m.marker_key, m.store_id]));
-  const excludeWords = (setRow?.rk_exclude_words as string[] | null) ?? ["本部", "MTG", "研修", "面接"];
+  const excludeWords = (setRow?.rk_exclude_words as string[] | null) ?? ["本部", "研修"];
+  const workWords = (setRow?.rk_work_words as WorkWords | null) ?? DEFAULT_WORK_WORDS;
   const wages = ((wageRows ?? []) as LaborWage[]).map((w) => ({ effective_from: w.effective_from, part_wage_weekday: Number(w.part_wage_weekday), part_wage_weekend: Number(w.part_wage_weekend) }));
   const { data: timeeRows } = await supabase.from("labor_timee_setting").select("effective_from, hourly, fee_rate").eq("store_id", storeId).order("effective_from", { ascending: true });
   const timees = ((timeeRows ?? []) as LaborTimee[]).map((w) => ({ effective_from: w.effective_from, hourly: Number(w.hourly), fee_rate: Number(w.fee_rate) }));
@@ -60,7 +61,7 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
         key={storeId}
         storeId={storeId} storeName={selected.name} date={date}
         stores={stores.map((s) => ({ id: s.id, name: s.name }))}
-        markerMap={markerMap} excludeWords={excludeWords}
+        markerMap={markerMap} excludeWords={excludeWords} workWords={workWords}
         setting={setting} members={members} holidays={holidays} wages={wages} timees={timees}
         initialLines={(planRow?.lines ?? []) as LaborLine[]}
         initialHelpOut={(planRow?.help_out ?? []) as { to_store: string; person_id: string | null; name: string; kind: string; start: number; end: number }[]}

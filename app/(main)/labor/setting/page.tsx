@@ -6,7 +6,9 @@ import LaborSettingForm from "@/components/store/LaborSettingForm";
 import LaborWageHistory, { type WageRow } from "@/components/store/LaborWageHistory";
 import LaborTimeeHistory, { type TimeeRow } from "@/components/store/LaborTimeeHistory";
 import LaborExcludeWords from "@/components/store/LaborExcludeWords";
+import LaborWorkWords from "@/components/store/LaborWorkWords";
 import LaborMarkerMap, { type MarkerRow } from "@/components/store/LaborMarkerMap";
+import { DEFAULT_WORK_WORDS, type WorkWords } from "@/lib/labor";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +64,8 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
   }));
 
   // らくしふの印まわり：この店の「外す言葉」＋会社ぜんたいの「印→店」対応（本部だけ編集）
-  const excludeWords = (setRow?.rk_exclude_words as string[] | null) ?? ["本部", "MTG", "研修", "面接"];
+  const excludeWords = (setRow?.rk_exclude_words as string[] | null) ?? ["本部", "研修"];
+  const workWords = (setRow?.rk_work_words as WorkWords | null) ?? DEFAULT_WORK_WORDS;
   const stores = await getViewableStores(supabase);
   const { data: markerRows } = await supabase.from("labor_rk_marker").select("marker_key, marker, store_id").order("marker");
   const markers = (markerRows ?? []) as MarkerRow[];
@@ -73,6 +76,7 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
       <div className="mx-auto w-full max-w-md px-4 pb-24">
         <LaborWageHistory storeId={storeId} wages={wages} canEdit={isMas === true} today={jstDate()} />
         <LaborTimeeHistory storeId={storeId} timees={timees} canEdit={isMas === true} today={jstDate()} />
+        <LaborWorkWords storeId={storeId} words={workWords} canEdit={isMas === true} />
         <LaborExcludeWords storeId={storeId} words={excludeWords} canEdit={isMas === true} />
         <LaborMarkerMap stores={stores.map((s) => ({ id: s.id, name: s.name }))} markers={markers} canEdit={isMas === true} />
       </div>
