@@ -3,12 +3,16 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, effectiveWage, nextWage, effectiveTimee, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay, type LaborWage, type LaborTimee } from "@/lib/labor";
-import { saveLaborPlan, saveLaborPlanMany } from "@/app/(main)/labor/actions";
+import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, effectiveWage, nextWage, effectiveTimee, classifyMarker, markerKey, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay, type LaborWage, type LaborTimee, type MarkerMap } from "@/lib/labor";
+import { saveLaborPlan, saveLaborPlanMany, setLaborRkMarker } from "@/app/(main)/labor/actions";
 import { panel, seg } from "@/components/ui/surface";
 
+type Kind = "part" | "staff" | "helpin" | "helpstaff" | "timee";
 type Member = { id: string; name: string };
-type Row = { key: string; name: string; kind: "part" | "staff" | "helpin" | "timee"; personId: string | null; cells: number[] };
+// helpTo が入っている行＝「この店から他店へ出すヘルプ」（この店の費用に入れない／help_outへ）。
+// source が入っている行＝「他店から来たヘルプ」（らくしふから自動・読むだけ）。
+type Row = { key: string; name: string; kind: Kind; personId: string | null; cells: number[]; helpTo?: string | null; source?: string | null; fromStore?: string | null };
+type HelpOut = { to_store: string; person_id: string | null; name: string; kind: string; start: number; end: number };
 type Sales = Record<string, number | null | boolean>;
 const yen = (n: number | null | undefined) => (n == null ? "—" : "¥" + Math.round(n).toLocaleString());
 const CELL = 30;
@@ -19,31 +23,59 @@ function linesToRows(lines: LaborLine[]): Row[] {
     // 同じ行（人）でまとめる：gid優先。無ければ人ID、無ければ名前+区分（旧データ互換）。
     const key = l.gid || (l.person_id || l.name || "?") + ":" + l.kind;
     let r = byKey.get(key);
-    if (!r) { r = { key, name: l.name, kind: l.kind, personId: l.person_id ?? null, cells: [] }; byKey.set(key, r); }
+    if (!r) { r = { key, name: l.name, kind: l.kind, personId: l.person_id ?? null, cells: [], source: l.source ?? null, fromStore: l.from_store ?? null }; byKey.set(key, r); }
     for (let m = l.start; m < l.end; m += CELL) r.cells.push(m);
   }
   return [...byKey.values()];
 }
+// この店の計算に入れる行だけを lines に（他店へ出すヘルプ＝helpTo の行は除く。来たヘルプ＝source はそのまま持つ）。
 function rowsToLines(rows: Row[]): LaborLine[] {
   const out: LaborLine[] = [];
   for (const r of rows) {
-    const gid = r.personId ?? "row:" + r.key; // 人IDがあればそれ、無ければ行ごとに別ID（名前なし同士を合体させない）
-    for (const seg of cellsToSegments(r.cells, CELL))
-      out.push({ gid, person_id: r.personId, name: r.name, kind: r.kind, start: seg.start, end: seg.end });
+    if (r.helpTo) continue; // 他店へ出すぶんはこの店の費用に入れない
+    const gid = r.personId ?? "row:" + r.key;
+    for (const sg of cellsToSegments(r.cells, CELL))
+      out.push({ gid, person_id: r.personId, name: r.name, kind: r.kind, start: sg.start, end: sg.end, source: r.source ?? null, from_store: r.fromStore ?? null });
+  }
+  return out;
+}
+// 他店へ出すヘルプ（helpTo の行）→ help_out（保存で相手店へ反映）。社員は staff で送る（相手では時間だけ）。
+function rowsToHelpOut(rows: Row[]): HelpOut[] {
+  const out: HelpOut[] = [];
+  for (const r of rows) {
+    if (!r.helpTo) continue;
+    const kind = r.kind === "staff" ? "staff" : r.kind === "timee" ? "timee" : "part";
+    for (const sg of cellsToSegments(r.cells, CELL))
+      out.push({ to_store: r.helpTo, person_id: r.personId, name: r.name, kind, start: sg.start, end: sg.end });
   }
   return out;
 }
 
+// help_out（他店へ出すぶん）→ 表示用の行に戻す（helpTo つき）。
+function helpOutToRows(help: HelpOut[]): Row[] {
+  const byKey = new Map<string, Row>();
+  for (const h of help) {
+    const kind: Kind = h.kind === "staff" ? "staff" : h.kind === "timee" ? "timee" : "part";
+    const key = "helpout:" + h.to_store + ":" + (h.person_id || h.name) + ":" + kind;
+    let r = byKey.get(key);
+    if (!r) { r = { key, name: h.name, kind, personId: h.person_id ?? null, cells: [], helpTo: h.to_store }; byKey.set(key, r); }
+    for (let m = h.start; m < h.end; m += CELL) r.cells.push(m);
+  }
+  return [...byKey.values()];
+}
+
 export default function LaborSim(props: {
   storeId: string; storeName: string; date: string; setting: LaborSetting; members: Member[]; holidays: string[]; wages: LaborWage[]; timees: LaborTimee[];
-  stores: { id: string; name: string }[];
-  initialLines: LaborLine[]; initialSalesMode: "target" | "budget" | "recent" | "actual" | "manual"; initialManualSales: number | null;
+  stores: { id: string; name: string }[]; markerMap: MarkerMap; excludeWords: string[];
+  initialLines: LaborLine[]; initialHelpOut: HelpOut[]; initialSalesMode: "target" | "budget" | "recent" | "actual" | "manual"; initialManualSales: number | null;
   daySales: Sales; canEdit: boolean; isMas: boolean;
 }) {
   const router = useRouter();
   const sb = useMemo(() => createClient(), []);
+  const storeName = useMemo(() => new Map(props.stores.map((s) => [s.id, s.name])), [props.stores]);
   const [date, setDate] = useState(props.date);
-  const [rows, setRows] = useState<Row[]>(() => linesToRows(props.initialLines));
+  const [markerMap, setMarkerMap] = useState<MarkerMap>(props.markerMap);
+  const [rows, setRows] = useState<Row[]>(() => [...linesToRows(props.initialLines), ...helpOutToRows(props.initialHelpOut)]);
   const [salesMode, setSalesMode] = useState(props.initialSalesMode);
   const [manualSales, setManualSales] = useState<string>(props.initialManualSales?.toString() ?? "");
   const [sales, setSales] = useState<Sales>(props.daySales);
@@ -59,9 +91,11 @@ export default function LaborSim(props: {
   const [mapName, setMapName] = useState<Record<string, string>>({}); // displayName -> personId | 'helpin' | ''
   const [parsedDays, setParsedDays] = useState<ParsedDay[] | null>(null); // 複数日表のとき
   const [pickedDate, setPickedDate] = useState<string | null>(null);     // 取り込む日
-  const [excluded, setExcluded] = useState<Set<number>>(new Set());      // 外すシフト（他店ヘルプ等・parsedの添字）
-  // 未保存の変更かどうかを見るための、保存済み状態のスナップショット
-  const snap = (rs: Row[], mode: string, manual: string) => JSON.stringify({ lines: rowsToLines(rs), mode, manual });
+  const [excluded, setExcluded] = useState<Set<number>>(new Set());      // 外すシフト（parsedの添字）
+  const [resolve, setResolve] = useState<Record<string, string>>({});    // 初めての印の行き先（markerKey -> storeId | '__off' | ''）
+  const [restored, setRestored] = useState<Set<string>>(new Set());      // 印で外れた時間を「この店に戻す」（"行添字:開始分"）
+  // 未保存の変更かどうかを見るための、保存済み状態のスナップショット（ヘルプに出すぶんも含める）
+  const snap = (rs: Row[], mode: string, manual: string) => JSON.stringify({ lines: rowsToLines(rs), help: rowsToHelpOut(rs), mode, manual });
   const savedRef = useRef<string>(snap(rows, props.initialSalesMode, props.initialManualSales?.toString() ?? ""));
   const isDirty = () => snap(rows, salesMode, manualSales) !== savedRef.current;
   // 店を切り替える（未保存なら確認）。見ていた日付は URL の d で引き継ぐ。
@@ -84,6 +118,39 @@ export default function LaborSim(props: {
   const lines = useMemo(() => rowsToLines(rows), [rows]);
   const calc = useMemo(() => computeLabor(lines, s, weekendOrHoliday), [lines, s, weekendOrHoliday]);
 
+  // らくしふの印の行き先：会社の対応表＋この画面で決めた分（resolve）。'__off'＝店ではない（外すだけ）。
+  const effMap = useMemo(() => {
+    const m: MarkerMap = { ...markerMap };
+    for (const [k, v] of Object.entries(resolve)) { if (v === "__off") m[k] = null; else if (v) m[k] = v; }
+    return m;
+  }, [markerMap, resolve]);
+  const verdictOf = (marker: string | null | undefined) => classifyMarker(marker, props.storeId, effMap, props.excludeWords);
+  // 1人の1日を「この店に残す時間 / 他店へ出すヘルプ」に分ける（印で判定。restored で外した分を戻せる）。
+  function splitShift(p: ParsedShift, idx: number, restoredSet?: Set<string>): { keepCells: number[]; help: HelpOut[]; keepKind: Kind; member: Member | null } {
+    const sel = mapName[p.name];
+    const keepKind: Kind = sel === "helpin" ? "helpin" : sel === "timee" ? "timee" : "part";
+    const member = sel && sel !== "helpin" && sel !== "timee" ? props.members.find((x) => x.id === sel) ?? null : null;
+    const helpKind = keepKind === "timee" ? "timee" : "part";
+    const keepCells: number[] = []; const help: HelpOut[] = [];
+    for (const sg of p.segments) {
+      let v = verdictOf(sg.marker);
+      if (restoredSet?.has(idx + ":" + sg.start)) v = { type: "keep" }; // 「この店に戻す」で上書き
+      if (v.type === "help") { help.push({ to_store: v.toStore, person_id: member?.id ?? null, name: member?.name ?? p.name, kind: helpKind, start: sg.start, end: sg.end }); continue; }
+      if (v.type === "exclude") continue; // 外す（本部・MTG等）
+      for (let m = Math.round(sg.start / CELL) * CELL; m < sg.end; m += CELL) keepCells.push(m); // keep / unknown
+    }
+    return { keepCells, help, keepKind, member };
+  }
+  // 決めた印の行き先を会社の対応表に覚える（本部だけ書ける。店長等は記憶だけ）。
+  async function rememberResolved(markersByKey: Record<string, string>) {
+    const seen = new Set<string>();
+    for (const [key, text] of Object.entries(markersByKey)) {
+      const v = resolve[key]; if (!v || seen.has(key)) continue; seen.add(key);
+      if (props.isMas) await setLaborRkMarker({ key, marker: text, storeId: v === "__off" ? null : v });
+    }
+    if (Object.keys(resolve).length) setMarkerMap(effMap); // この画面では以後そのまま使う
+  }
+
   const salesValue = useMemo(() => {
     if (salesMode === "manual") return manualSales.trim() === "" ? null : Number(manualSales);
     const v = sales[salesMode]; return typeof v === "number" ? v : null;
@@ -91,8 +158,8 @@ export default function LaborSim(props: {
   const sph = salesValue != null && calc.totalHours > 0 ? Math.round(salesValue / calc.totalHours) : null;
   const laborRate = salesValue != null && salesValue > 0 ? calc.laborCost / salesValue : null;
 
-  // 時間帯の人数（山）
-  const headcount = useMemo(() => cols.map((m) => rows.filter((r) => r.cells.includes(m)).length), [cols, rows]);
+  // 時間帯の人数（山）。他店へ出すヘルプ（helpTo）はこの店では働かないので数えない。
+  const headcount = useMemo(() => cols.map((m) => rows.filter((r) => !r.helpTo && r.cells.includes(m)).length), [cols, rows]);
   const maxHc = Math.max(1, ...headcount);
 
   function toggle(rowIdx: number, m: number, to?: boolean) {
@@ -150,10 +217,10 @@ export default function LaborSim(props: {
     setDate(d);
     router.replace(`/labor?s=${props.storeId}&d=${d}`, { scroll: false }); // 見ていた日付をURLに（店ボタンに引き継ぐ）
     const [{ data: plan }, { data: ds }] = await Promise.all([
-      sb.from("labor_plan").select("lines, sales_mode, manual_sales").eq("store_id", props.storeId).eq("business_date", d).maybeSingle(),
+      sb.from("labor_plan").select("lines, help_out, sales_mode, manual_sales").eq("store_id", props.storeId).eq("business_date", d).maybeSingle(),
       sb.rpc("labor_day_sales", { p_store: props.storeId, p_date: d }),
     ]);
-    const newRows = linesToRows((plan?.lines ?? []) as LaborLine[]);
+    const newRows = [...linesToRows((plan?.lines ?? []) as LaborLine[]), ...helpOutToRows((plan?.help_out ?? []) as HelpOut[])];
     const newMode = (plan?.sales_mode ?? "target") as "target";
     const newManual = plan?.manual_sales?.toString() ?? "";
     setRows(newRows); setSalesMode(newMode); setManualSales(newManual);
@@ -194,67 +261,81 @@ export default function LaborSim(props: {
     }
     const ps = parseRakushifuDay(pasteText);
     setMapName(await buildMap(ps.map((p) => p.name)));
-    setParsedDays(null); setPickedDate(date); setExcluded(new Set()); setParsed(ps);
+    setParsedDays(null); setPickedDate(date); setExcluded(new Set()); setRestored(new Set()); setParsed(ps);
   }
-  // 複数日から1日を選ぶ（既定は全員取り込み。他店ヘルプは「外す」で手動除外）
+  // 複数日から1日を選ぶ（既定は印で自動判定。印で外れた分は「この店に戻す」で戻せる）
   function pickDay(d: ParsedDay) {
     setPickedDate(d.date);
-    setExcluded(new Set());
+    setExcluded(new Set()); setRestored(new Set());
     setParsed(d.shifts);
+  }
+  // 貼り付け中に出てくる「初めての印」（key→表示テキスト）。上の帯で行き先を聞く。
+  function unknownMarkers(shifts: ParsedShift[]): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const p of shifts) for (const sg of p.segments) if (sg.marker) { const v = verdictOf(sg.marker); if (v.type === "unknown") out[markerKey(sg.marker)] = sg.marker; }
+    return out;
   }
   async function applyPaste() {
     if (!parsed || !pickedDate) return;
+    await rememberResolved(unknownMarkers(parsed));
     const newRows: Row[] = [];
     for (let i = 0; i < parsed.length; i++) {
-      if (excluded.has(i)) continue; // 外した（他店ヘルプ等）
+      if (excluded.has(i)) continue; // まるごと外した
       const p = parsed[i];
-      const sel = mapName[p.name];
-      const kind: Row["kind"] = sel === "helpin" ? "helpin" : sel === "timee" ? "timee" : "part";
-      const member = sel && sel !== "helpin" && sel !== "timee" ? props.members.find((x) => x.id === sel) : null;
-      const cells: number[] = [];
-      for (const seg of p.segments) for (let m = Math.round(seg.start / CELL) * CELL; m < seg.end; m += CELL) cells.push(m);
-      newRows.push({ key: (member?.id ?? p.name) + ":" + kind + Math.random(), name: member?.name ?? p.name, kind, personId: member?.id ?? null, cells });
-      if (sel && sel !== "helpin") await sb.rpc("set_labor_name_map", { p_display: p.name, p_person: sel });
+      const { keepCells, help, keepKind, member } = splitShift(p, i, restored);
+      if (keepCells.length) newRows.push({ key: (member?.id ?? p.name) + ":" + keepKind + Math.random(), name: member?.name ?? p.name, kind: keepKind, personId: member?.id ?? null, cells: keepCells });
+      // 他店へ出すヘルプは helpTo 行として表示（保存で相手店へ反映）
+      const byStore = new Map<string, HelpOut[]>();
+      for (const h of help) (byStore.get(h.to_store) ?? byStore.set(h.to_store, []).get(h.to_store)!).push(h);
+      for (const [toStore, hs] of byStore) {
+        const cells: number[] = []; for (const h of hs) for (let m = Math.round(h.start / CELL) * CELL; m < h.end; m += CELL) cells.push(m);
+        newRows.push({ key: "helpout:" + toStore + ":" + (member?.id ?? p.name) + Math.random(), name: member?.name ?? p.name, kind: keepKind === "timee" ? "timee" : member ? keepKind : "part", personId: member?.id ?? null, cells, helpTo: toStore });
+      }
+      const sel = mapName[p.name]; if (sel && sel !== "helpin") await sb.rpc("set_labor_name_map", { p_display: p.name, p_person: sel });
     }
     if (pickedDate !== date) await changeDate(pickedDate); // 別の日なら先にその日へ
     setRows(newRows);
-    setPasteOpen(false); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setPasteText("");
+    setPasteOpen(false); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setRestored(new Set()); setPasteText("");
     setMsg(`らくしふ（${pickedDate.replaceAll("-", "/")}）を取り込みました。上書きになります。保存で確定。`);
   }
-  // ParsedDay → 保存用の lines（名寄せ適用）。gid＝人IDor「rk:名前」。
-  function dayToLines(d: ParsedDay): LaborLine[] {
-    const out: LaborLine[] = [];
-    for (const p of d.shifts) {
-      const sel = mapName[p.name];
-      const kind: Row["kind"] = sel === "helpin" ? "helpin" : sel === "timee" ? "timee" : "part";
-      const member = sel && sel !== "helpin" && sel !== "timee" ? props.members.find((x) => x.id === sel) : null;
+  // ParsedDay → 保存用の lines（この店に残す分）＋ help_out（他店へ出す分）。名寄せ・印を適用。
+  function dayToSave(d: ParsedDay): { lines: LaborLine[]; help: HelpOut[] } {
+    const lines: LaborLine[] = []; const help: HelpOut[] = [];
+    for (let i = 0; i < d.shifts.length; i++) {
+      const p = d.shifts[i];
+      const { keepCells, help: hs, keepKind, member } = splitShift(p, i);
       const gid = member?.id ?? "rk:" + p.name;
-      for (const seg of p.segments) out.push({ gid, person_id: member?.id ?? null, name: member?.name ?? p.name, kind, start: seg.start, end: seg.end });
+      for (const sg of cellsToSegments(keepCells, CELL)) lines.push({ gid, person_id: member?.id ?? null, name: member?.name ?? p.name, kind: keepKind, start: sg.start, end: sg.end });
+      help.push(...hs);
     }
-    return out;
+    return { lines, help };
   }
-  // らくしふで貼り付けた「全部の日」をまとめて登録（各日 save_labor_plan）。
+  // らくしふで貼り付けた「全部の日」をまとめて登録（各日 save_labor_plan。印のヘルプも各日反映）。
   async function saveAllDays() {
     if (!parsedDays || !props.canEdit) return;
     setBusy(true); setMsg("");
+    await rememberResolved(unknownMarkers(parsedDays.flatMap((d) => d.shifts)));
     for (const [disp, sel] of Object.entries(mapName)) if (sel && sel !== "helpin") await sb.rpc("set_labor_name_map", { p_display: disp, p_person: sel });
-    const days = parsedDays.map((d) => ({ date: d.date, lines: dayToLines(d) }));
+    const days = parsedDays.map((d) => ({ date: d.date, ...dayToSave(d) }));
     const r = await saveLaborPlanMany({ storeId: props.storeId, days });
     setBusy(false);
-    setPasteOpen(false); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setPasteText("");
+    setPasteOpen(false); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setRestored(new Set()); setPasteText("");
     await changeDate(date);
-    setMsg(r.ok ? `らくしふ ${r.okN}日分を登録しました（全店一覧の人時売上に反映）` : `${r.okN}日登録・${r.failN}日失敗：${r.error ?? ""}`);
+    const hn = days.reduce((a, d) => a + new Set(d.help.map((h) => h.to_store)).size, 0);
+    setMsg(r.ok ? `らくしふ ${r.okN}日分を登録しました${hn > 0 ? "（ヘルプも相手店へ反映）" : "（全店一覧の人時売上に反映）"}` : `${r.okN}日登録・${r.failN}日失敗：${r.error ?? ""}`);
     if (r.okN > 0) router.refresh();
   }
 
   async function save() {
     setBusy(true); setMsg("");
+    const helpOut = rowsToHelpOut(rows);
     const r = await saveLaborPlan({
-      storeId: props.storeId, date, lines, inputMethod: "manual", salesMode,
+      storeId: props.storeId, date, lines, inputMethod: "manual", helpOut, salesMode,
       manualSales: salesMode === "manual" ? (manualSales.trim() === "" ? null : Number(manualSales)) : null,
     });
     setBusy(false);
-    setMsg(r.ok ? "保存しました（全店一覧の人時売上に反映）" : r.error ?? "保存に失敗しました");
+    const hn = new Set(helpOut.map((h) => h.to_store)).size;
+    setMsg(r.ok ? (hn > 0 ? `保存しました（${hn}店へヘルプを反映）` : "保存しました（全店一覧の人時売上に反映）") : r.error ?? "保存に失敗しました");
     if (r.ok) { savedRef.current = snap(rows, salesMode, manualSales); router.refresh(); }
   }
 
@@ -342,8 +423,9 @@ export default function LaborSim(props: {
         <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-white/80">
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-amber-400" />アルバイト</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-sky-400" />社員</span>
-          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-emerald-400" />ヘルプ受入</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-emerald-400" />ヘルプ受入（他店から）</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-fuchsia-400" />タイミー</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-slate-400" />→他店へ（この店に入れない）</span>
           <span className="text-white/70">マスを押す／なぞると塗れます</span>
         </div>
         <div className="overflow-x-auto"
@@ -367,22 +449,31 @@ export default function LaborSim(props: {
                 return (
                   <tr key={r.key}>
                     <td className="sticky left-0 z-10 bg-neutral-900 px-2 py-1 text-xs text-white">
-                      <span className={r.kind === "staff" ? "text-sky-300" : r.kind === "helpin" ? "text-emerald-300" : r.kind === "timee" ? "text-fuchsia-300" : ""}>{r.name}</span>
-                      {r.kind === "staff" && <span className="ml-1 text-xs text-white/65">社員</span>}
-                      {r.kind === "helpin" && <span className="ml-1 text-xs text-white/65">ヘルプ</span>}
+                      <span className={r.source ? "text-emerald-300" : r.helpTo ? "text-slate-300" : r.kind === "staff" ? "text-sky-300" : r.kind === "helpin" ? "text-emerald-300" : r.kind === "timee" ? "text-fuchsia-300" : ""}>{r.name}</span>
+                      {r.source && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-xs text-emerald-200">{storeName.get(r.fromStore ?? "") ?? "他店"}から{r.kind === "helpstaff" ? "(社員)" : ""}</span>}
+                      {r.helpTo && <span className="ml-1 rounded bg-slate-500/25 px-1 text-xs text-slate-200">→{storeName.get(r.helpTo) ?? "他店"}へ</span>}
+                      {!r.source && !r.helpTo && r.kind === "staff" && <span className="ml-1 text-xs text-white/65">社員</span>}
+                      {!r.source && !r.helpTo && r.kind === "helpin" && <span className="ml-1 text-xs text-white/65">ヘルプ</span>}
                       {w.includes("break") && <span className="ml-1 text-xs text-rose-300">休憩?</span>}
                       {w.includes("overlap") && <span className="ml-1 text-xs text-amber-300">重なり</span>}
-                      {props.canEdit && <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} title="この人を消す" className="ml-1 rounded border border-rose-300/50 px-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">× 消す</button>}
+                      {props.canEdit && !r.source && props.stores.length > 1 && (
+                        <select value={r.helpTo ?? ""} onChange={(e) => { const v = e.target.value; setRows((rs) => rs.map((x, i) => i === ri ? { ...x, helpTo: v || null } : x)); }}
+                          title="どの店の勤務か" className="ml-1 rounded border border-white/20 bg-black/40 px-1 py-0.5 text-xs text-white/85">
+                          <option value="">この店</option>
+                          {props.stores.filter((st) => st.id !== props.storeId).map((st) => <option key={st.id} value={st.id}>→{st.name}</option>)}
+                        </select>
+                      )}
+                      {props.canEdit && !r.source && <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} title="この人を消す" className="ml-1 rounded border border-rose-300/50 px-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">×</button>}
                     </td>
                     {cols.map((m) => {
                       const on = r.cells.includes(m);
                       return (
                         <td key={m} className="p-0">
                           <div
-                            data-cell data-ri={ri} data-m={m}
-                            onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggle(ri, m, !on); }}
-                            className={`h-6 border-r border-white/10 ${on ? (r.kind === "staff" ? "bg-sky-400" : r.kind === "helpin" ? "bg-emerald-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-amber-400") : "bg-white/[0.05]"} ${m % 60 === 0 ? "border-l border-white/25" : ""}`}
-                            style={{ minWidth: 16, touchAction: "none" }}
+                            data-cell={r.source ? undefined : true} data-ri={ri} data-m={m}
+                            onPointerDown={(e) => { if (!props.canEdit || r.source) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggle(ri, m, !on); }}
+                            className={`h-6 border-r border-white/10 ${on ? (r.source ? (r.kind === "helpstaff" ? "bg-teal-400" : "bg-emerald-400") : r.helpTo ? "bg-slate-400" : r.kind === "staff" ? "bg-sky-400" : r.kind === "helpin" ? "bg-emerald-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-amber-400") : "bg-white/[0.05]"} ${m % 60 === 0 ? "border-l border-white/25" : ""}`}
+                            style={{ minWidth: 16, touchAction: r.source ? "auto" : "none" }}
                           />
                         </td>
                       );
@@ -410,7 +501,7 @@ export default function LaborSim(props: {
                 </select>}
             <button onClick={addPerson} className="rounded-lg bg-white/15 px-3 py-1 text-sm font-bold text-white">＋ 足す</button>
             <button onClick={copyPrevWeek} className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80">前の週をコピー</button>
-            <button onClick={() => { setPasteOpen(true); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setPasteText(""); }} className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80">らくしふから貼り付け</button>
+            <button onClick={() => { setPasteOpen(true); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setRestored(new Set()); setResolve({}); setPasteText(""); }} className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80">らくしふから貼り付け</button>
           </div>
         )}
       </section>
@@ -457,20 +548,65 @@ export default function LaborSim(props: {
                 </div>
               </>
             ) : (
-              // ③ 名前の対応＋他店ヘルプを外す
-              <>
-                <p className="mt-1 text-xs text-white/75">{pickedDate?.replaceAll("-", "/")} の分。名前の対応を確認（覚えます）。他店へのヘルプは「外す」でこの店の計算から外せます。</p>
-                <ul className="mt-2 max-h-[45vh] space-y-1.5 overflow-y-auto">
+              // ③ 名前の対応＋印（店舗勤務だけ／他店ヘルプ）の確認
+              (() => {
+                const unknown = unknownMarkers(parsed!);
+                const unkKeys = Object.keys(unknown);
+                return (
+                <>
+                <p className="mt-1 text-xs text-white/75">{pickedDate?.replaceAll("-", "/")} の分。名前の対応を確認（覚えます）。らくしふの<b className="text-white">［印］</b>は自動で判定します（他店＝ヘルプ、本部など＝外す）。</p>
+                {unkKeys.length > 0 && (
+                  <div className="mt-2 rounded-lg border border-amber-300/40 bg-amber-400/10 p-2">
+                    <p className="text-xs font-bold text-amber-100">はじめての印があります。どこの店ですか？（覚えます）</p>
+                    {unkKeys.map((k) => (
+                      <div key={k} className="mt-1 flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-sm text-white">［{unknown[k]}］</span>
+                        <select value={resolve[k] ?? ""} onChange={(e) => setResolve({ ...resolve, [k]: e.target.value })} className="rounded-lg border border-white/25 bg-black/55 px-2 py-1 text-xs text-white">
+                          <option value="">選ぶ…</option>
+                          <option value={props.storeId}>この店（{props.storeName}）</option>
+                          <option value="__off">店ではない（外す・本部など）</option>
+                          {props.stores.filter((st) => st.id !== props.storeId).map((st) => <option key={st.id} value={st.id}>→ {st.name}へヘルプ</option>)}
+                        </select>
+                      </div>
+                    ))}
+                    {!props.isMas && <p className="mt-1 text-xs text-amber-200/80">※ 会社の対応表に覚えられるのは本部だけです（この取り込みには反映されます）。</p>}
+                  </div>
+                )}
+                <ul className="mt-2 max-h-[42vh] space-y-1.5 overflow-y-auto">
                   {parsed!.map((p, i) => {
                     const off = excluded.has(i);
                     return (
                       <li key={i} className={`rounded-lg border px-2 py-1.5 ${off ? "border-white/10 bg-white/[0.03] opacity-60" : "border-white/12 bg-white/[0.06]"}`}>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 flex-1 truncate text-sm text-white">{p.name} <span className="text-xs text-white/75">{p.segments.map((s) => `${hhmm(s.start % 1440)}-${hhmm(s.end % 1440)}`).join(" ")}</span></span>
+                          <span className="min-w-0 flex-1 truncate text-sm text-white">{p.name}</span>
                           <label className="flex shrink-0 items-center gap-1 text-xs text-white/80">
-                            <input type="checkbox" checked={off} onChange={(e) => setExcluded((prev) => { const n = new Set(prev); if (e.target.checked) n.add(i); else n.delete(i); return n; })} />外す
+                            <input type="checkbox" checked={off} onChange={(e) => setExcluded((prev) => { const n = new Set(prev); if (e.target.checked) n.add(i); else n.delete(i); return n; })} />まるごと外す
                           </label>
                         </div>
+                        {!off && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {p.segments.map((sg) => {
+                              const rkey = i + ":" + sg.start;
+                              const forced = restored.has(rkey);
+                              const v = forced ? { type: "keep" as const } : verdictOf(sg.marker);
+                              const t = `${hhmm(sg.start % 1440)}-${hhmm(sg.end % 1440)}`;
+                              const cls = v.type === "keep" ? "border-white/25 bg-white/10 text-white"
+                                : v.type === "help" ? "border-emerald-300/50 bg-emerald-400/15 text-emerald-100"
+                                : v.type === "exclude" ? "border-white/15 bg-white/[0.04] text-white/55 line-through"
+                                : "border-amber-300/50 bg-amber-400/15 text-amber-100";
+                              const tag = v.type === "help" ? `→${storeName.get(v.toStore) ?? "他店"}` : v.type === "exclude" ? "外す" : v.type === "unknown" ? "？" : "";
+                              const canRestore = sg.marker && (v.type === "help" || v.type === "exclude" || forced);
+                              return (
+                                <button key={rkey} type="button" disabled={!canRestore}
+                                  onClick={() => canRestore && setRestored((prev) => { const n = new Set(prev); if (forced) n.delete(rkey); else n.add(rkey); return n; })}
+                                  title={canRestore ? (forced ? "この店に戻しています（押すと元に）" : "この店に戻す") : ""}
+                                  className={`rounded-md border px-1.5 py-0.5 text-xs ${cls} ${canRestore ? "cursor-pointer" : "cursor-default"}`}>
+                                  {t}{tag && <span className="ml-1 font-bold">{tag}</span>}{sg.marker && <span className="ml-1 opacity-70">［{sg.marker}］</span>}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                         {!off && (
                           <select value={mapName[p.name] ?? ""} onChange={(e) => setMapName({ ...mapName, [p.name]: e.target.value })} className="mt-1 w-full rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-xs text-white">
                             <option value="">選ぶ…（名簿）</option>
@@ -484,12 +620,14 @@ export default function LaborSim(props: {
                     );
                   })}
                 </ul>
-                <p className="mt-2 text-xs text-amber-200/80">取り込むと、{pickedDate?.replaceAll("-", "/")} のシフトは上書きになります（外した人は入りません）。</p>
+                <p className="mt-2 text-xs text-amber-200/80">取り込むと、{pickedDate?.replaceAll("-", "/")} のシフトは上書き。<span className="text-emerald-200">→店名</span>は保存でその店に自動で入ります。<span className="line-through text-white/60">外す</span>は入りません。</p>
                 <div className="mt-2 flex justify-end gap-2">
                   <button onClick={() => { if (parsedDays) { setParsed(null); setPickedDate(null); } else { setParsed(null); setParsedDays(null); } }} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">もどる</button>
                   <button onClick={applyPaste} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">取り込む</button>
                 </div>
-              </>
+                </>
+                );
+              })()
             )}
           </div>
         </div>

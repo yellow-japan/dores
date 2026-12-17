@@ -19,20 +19,38 @@ export async function saveLaborPlan(input: {
   return { ok: !error, error: err(error), result: data };
 }
 
-// らくしふ複数日：貼り付けた全部の日をまとめて登録（各日 save_labor_plan）
+// らくしふ複数日：貼り付けた全部の日をまとめて登録（各日 save_labor_plan。印のヘルプも各日反映）
 export async function saveLaborPlanMany(input: {
-  storeId: string; days: { date: string; lines: LaborLine[] }[];
+  storeId: string; days: { date: string; lines: LaborLine[]; help?: unknown[] }[];
 }) {
   const supabase = await createClient();
   let okN = 0; let failN = 0; let firstError: string | null = null;
   for (const d of input.days) {
     const { error } = await supabase.rpc("save_labor_plan", {
       p_store: input.storeId, p_date: d.date, p_lines: d.lines, p_input_method: "rakushifu_paste",
-      p_help_out: [], p_sales_mode: "target", p_manual_sales: null,
+      p_help_out: d.help ?? [], p_sales_mode: "target", p_manual_sales: null,
     });
     if (error) { failN++; if (!firstError) firstError = err(error); } else okN++;
   }
   return { ok: failN === 0, okN, failN, error: firstError };
+}
+
+// 会社の「らくしふの印 → 店」対応（本部だけ）。storeId=null は「店ではない」（外すだけ）。
+export async function setLaborRkMarker(input: { key: string; marker: string; storeId: string | null }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_labor_rk_marker", { p_key: input.key, p_marker: input.marker, p_store: input.storeId });
+  return { ok: !error, error: err(error) };
+}
+export async function deleteLaborRkMarker(input: { key: string }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_labor_rk_marker", { p_key: input.key });
+  return { ok: !error, error: err(error) };
+}
+// 店の「外す言葉」（印にこの語が入っていたら外す。本部だけ）
+export async function setLaborExcludeWords(input: { storeId: string; words: string[] }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_labor_exclude_words", { p_store: input.storeId, p_words: input.words });
+  return { ok: !error, error: err(error) };
 }
 
 // 時給（履歴）を足す/直す（本部だけ）

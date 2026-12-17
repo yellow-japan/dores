@@ -1,7 +1,8 @@
 // 人時売上シミュレーターの計算（DBの labor_compute と同じルール）。プレビュー用にクライアントでも使う。
 // gid＝「同じ人（同じ行）」のまとめ役。人IDがあればそれ、無ければ行ごとに別IDを入れる。
 // これで「名前なしの行どうし」を同じ人にまとめない。重なり判定もこの gid（＝行/人）単位で行う。
-export type LaborLine = { gid?: string | null; person_id?: string | null; name: string; kind: "part" | "staff" | "helpin" | "timee"; start: number; end: number; position?: string; from_store?: string | null };
+// kind: part=アルバイト, staff=社員, helpin=よそから来たヘルプ(この店で時給計算), helpstaff=社員のヘルプ(時間だけ・費用は元の店), timee=タイミー
+export type LaborLine = { gid?: string | null; person_id?: string | null; name: string; kind: "part" | "staff" | "helpin" | "helpstaff" | "timee"; start: number; end: number; position?: string; from_store?: string | null; source?: string | null };
 export type LaborSetting = {
   part_wage_weekday: number; part_wage_weekend: number; night_mult: number;
   staff_monthly: number | null; staff_count: number | null; staff_coef: number; part_coef: number;
@@ -53,6 +54,7 @@ export function computeLabor(lines: LaborLine[], s: LaborSetting, weekendOrHolid
     const net = worked - deduct;
     totalMin += net;
     const kind = ls[0].kind;
+    // part / helpin（よそから来たヘルプ）＝この店で時給計算。helpstaff（社員のヘルプ）と staff は時間だけ（費用は別＝社員費や元の店）。
     if (kind === "part" || kind === "helpin") partCost += wage * (net / 60) + wage * ((s.night_mult ?? 1.25) - 1) * (night / 60);
     else if (kind === "timee" && s.timee_wage && s.timee_wage > 0) timeeCost += s.timee_wage * (net / 60) * (1 + (s.timee_fee ?? 0.30));
     const nm = ls[0].name;
@@ -93,11 +95,14 @@ export function nextWage(wages: LaborWage[], date: string): LaborWage | null {
   return wages.filter((w) => w.effective_from > date).sort((a, b) => (a.effective_from < b.effective_from ? -1 : 1))[0] ?? null;
 }
 
-// らくしふ貼り付け。ParsedShift＝1人1日分（中抜けは segments 複数）。raw＝元のセル文字（他店ヘルプ判定の参考）。
-export type ParsedShift = { name: string; segments: { start: number; end: number }[]; raw?: string };
+// らくしふ貼り付け。ParsedShift＝1人1日分（中抜けは segments 複数）。
+//  segment.marker＝らくしふのセルの [ ] の中身（例「イエ本部」「Ye渋谷」）。印なし＝この店の勤務。
+//  raw＝元のセル文字（参考）。
+export type Seg = { start: number; end: number; marker?: string | null };
+export type ParsedShift = { name: string; segments: Seg[]; raw?: string };
 export type ParsedDay = { date: string; shifts: ParsedShift[] };
 
-// 文字列から時刻の範囲（HH:MM-HH:MM、複数可＝中抜け）を取り出す。終了≤開始は翌日（+24h）。
+// 文字列から時刻の範囲（HH:MM-HH:MM、複数可＝中抜け）を取り出す。終了≤開始は翌日（+24h）。印は見ない（1日分の素の貼り付け用）。
 export function parseTimeSegments(text: string): { start: number; end: number }[] {
   const timeRe = /(\d{1,2}):(\d{2})\s*[-~〜ー－]\s*(\d{1,2}):(\d{2})/g;
   const segs: { start: number; end: number }[] = [];
@@ -111,15 +116,15 @@ export function parseTimeSegments(text: string): { start: number; end: number }[
   return segs.sort((a, b) => a.start - b.start);
 }
 
-// 1日分：各行「名前 … HH:MM-HH:MM（複数可＝中抜け）」。時刻が無い行は飛ばす。
+// 1日分：各行「名前 … HH:MM-HH:MM（複数可＝中抜け）」。時刻が無い行は飛ばす。印（[ ]）も拾う。
 export function parseRakushifuDay(text: string): ParsedShift[] {
   const out: ParsedShift[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/　/g, " ").trim();
     if (!line) continue;
-    const segs = parseTimeSegments(line);
+    const firstIdx = line.search(/[\[［]|\d{1,2}:\d{2}/);
+    const segs = parseMarkedSegments(firstIdx >= 0 ? line.slice(firstIdx) : ""); // 名前のあとの時間部分だけ読む
     if (segs.length === 0) continue; // 時刻が無い＝見出し等
-    const firstIdx = line.search(/\d{1,2}:\d{2}/);
     let name = firstIdx > 0 ? line.slice(0, firstIdx) : line;
     name = name.split(/[\t,]|\s{2,}/)[0].trim();
     if (!name) name = "（名前なし）";
@@ -130,37 +135,88 @@ export function parseRakushifuDay(text: string): ParsedShift[] {
 
 const ymd = (y: number, mo: number, d: number) => `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
-// らくしふ表記を正規化：全角数字→半角、全角コロン/読点→半角、各種チルダ/ハイフン→~、全角空白→空白。
-// （ポータルGAS labor_rkNormalize_ と同じ）
+// らくしふ表記を正規化：全角数字→半角、全角コロン/読点→半角、全角[]→半角、各種チルダ/ハイフン→~、全角空白→空白。
+// （ポータルGAS labor_rkNormalize_ と同じ＋印の[]）
 function rkNormalize(s: string): string {
   s = String(s ?? "");
   s = s.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-  s = s.replace(/[：]/g, ":").replace(/[，]/g, ",");
+  s = s.replace(/[：]/g, ":").replace(/[，]/g, ",").replace(/[［]/g, "[").replace(/[］]/g, "]");
   s = s.replace(/[〜～~−–—\-]/g, "~");
   return s.replace(/　/g, " ").trim();
 }
-// 1セルを解釈：null=勤務なし / "off"=休みのみ / {shifts(分), off}（ポータルGAS labor_rkParseCell_ と同じ）。
-// 「休み/休/公休」は休み扱い。カンマ区切りの複数時間（中抜け）対応。連続・重なりは1本に結合。
-function rkParseCell(raw: string): null | "off" | { shifts: { start: number; end: number }[]; off: boolean } {
+// 印（らくしふの [ ] の中身）を比べるためのキー。全角正規化＋空白除去。例「 イエ本部 」「イエ 本部」→「イエ本部」。
+export function markerKey(s: string): string {
+  return rkNormalize(s).replace(/\s+/g, "");
+}
+
+// 印つきの時間を取り出す。「[印]10:00~15:00,18:00~20:00」＝印は次の[印]まで続く。印なしの頭＝この店。終了≤開始は翌日。
+//  連続・重なりは「同じ印どうし」だけ1本に結合（違う印は別の区間として残す）。
+export function parseMarkedSegments(text: string): Seg[] {
+  const s = rkNormalize(text);
+  if (!s) return [];
+  const parts = s.split(",").map((x) => x.trim()).filter(Boolean);
+  let cur: string | null = null; // いまの印（null＝この店）
+  const raw: { a: number; b: number; marker: string | null }[] = [];
+  for (let p of parts) {
+    const mk = p.match(/^\[([^\]]*)\]\s*/); // 先頭の [印]
+    if (mk) { cur = mk[1].trim() || null; p = p.slice(mk[0].length).trim(); }
+    if (!p) continue;
+    const m = p.match(/^(\d{1,2}):(\d{2})~(\d{1,2}):(\d{2})/);
+    if (!m) continue;
+    const a = +m[1] * 60 + +m[2]; let b = +m[3] * 60 + +m[4]; if (b <= a) b += 1440;
+    raw.push({ a, b, marker: cur });
+  }
+  if (!raw.length) return [];
+  // 印ごとにまとめて、連続・重なりを結合
+  const byMk = new Map<string, { a: number; b: number }[]>();
+  for (const r of raw) { const k = r.marker ?? ""; (byMk.get(k) ?? byMk.set(k, []).get(k)!).push({ a: r.a, b: r.b }); }
+  const out: Seg[] = [];
+  for (const [k, arr] of byMk) {
+    arr.sort((x, y) => x.a - y.a);
+    const merged: [number, number][] = [[arr[0].a, arr[0].b]];
+    for (let i = 1; i < arr.length; i++) {
+      const last = merged[merged.length - 1];
+      if (arr[i].a <= last[1]) last[1] = Math.max(last[1], arr[i].b);
+      else merged.push([arr[i].a, arr[i].b]);
+    }
+    for (const [a, b] of merged) out.push({ start: a, end: b, marker: k || null });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+// 1セルを解釈：null=勤務なし / "off"=休みのみ / {shifts(印つき), off}。
+// 「休み/休/公休」は休み扱い。カンマ区切りの複数時間（中抜け）＋印（[ ]）対応。
+function rkParseCell(raw: string): null | "off" | { shifts: Seg[]; off: boolean } {
   const s = rkNormalize(raw);
   if (!s) return null;
-  const parts = s.split(",").map((x) => x.trim()).filter(Boolean);
-  const shifts: [number, number][] = [];
-  let hadOff = false;
-  for (const p of parts) {
-    if (p === "休み" || p === "休" || p === "公休") { hadOff = true; continue; }
-    const m = p.match(/^(\d{1,2}):(\d{2})~(\d{1,2}):(\d{2})$/);
-    if (m) { const a = +m[1] * 60 + +m[2]; let b = +m[3] * 60 + +m[4]; if (b <= a) b += 1440; shifts.push([a, b]); }
-  }
+  const hadOff = /(^|,)\s*(休み|休|公休)\s*(,|$)/.test(s);
+  const shifts = parseMarkedSegments(s);
   if (!shifts.length) return hadOff ? "off" : null;
-  shifts.sort((a, b) => a[0] - b[0]);
-  const merged: [number, number][] = [[shifts[0][0], shifts[0][1]]];
-  for (let i = 1; i < shifts.length; i++) {
-    const last = merged[merged.length - 1];
-    if (shifts[i][0] <= last[1]) last[1] = Math.max(last[1], shifts[i][1]);
-    else merged.push([shifts[i][0], shifts[i][1]]);
+  return { shifts, off: hadOff };
+}
+
+// 印の行き先を判定する。
+//  thisStore＝いま見ている店。map＝会社の「印→店」対応（markerKey→store_id、null=店ではない＝外すだけ）。
+//  excludeWords＝その店の「外す言葉」（印にこの語が入っていたら外す。例 本部/MTG/研修/面接）。
+export type MarkerMap = Record<string, string | null>; // markerKey -> store_id | null(=店ではない)
+export type MarkerVerdict =
+  | { type: "keep" }                       // この店の勤務（印なし or この店の印）
+  | { type: "exclude"; reason: string }    // 外すだけ（本部・MTG等）
+  | { type: "help"; toStore: string }      // 他店へのヘルプ（行き先の店）
+  | { type: "unknown"; marker: string };   // 初めての印（どこの店か聞く）
+export function classifyMarker(marker: string | null | undefined, thisStore: string, map: MarkerMap, excludeWords: string[]): MarkerVerdict {
+  if (!marker) return { type: "keep" };
+  const key = markerKey(marker);
+  if (!key) return { type: "keep" };
+  // 外す言葉（部分一致）
+  for (const w of excludeWords) { const wk = markerKey(w); if (wk && key.includes(wk)) return { type: "exclude", reason: w }; }
+  if (key in map) {
+    const dest = map[key];
+    if (dest == null) return { type: "exclude", reason: marker };
+    if (dest === thisStore) return { type: "keep" };
+    return { type: "help", toStore: dest };
   }
-  return { shifts: merged.map(([a, b]) => ({ start: a, end: b })), off: hadOff };
+  return { type: "unknown", marker };
 }
 
 // 複数日の表（らくしふ「Excel出力」。前ポータル指示書STEP2の形式）。ポータルGAS labor_parseRakushifuPaste と同じロジック。

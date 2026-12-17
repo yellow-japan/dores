@@ -1,10 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { featureStates, stateOf } from "@/lib/widgets";
-import { jstDate } from "@/lib/store-page";
+import { jstDate, getViewableStores } from "@/lib/store-page";
 import { DEFAULT_SETTING, type LaborSetting } from "@/lib/labor";
 import LaborSettingForm from "@/components/store/LaborSettingForm";
 import LaborWageHistory, { type WageRow } from "@/components/store/LaborWageHistory";
 import LaborTimeeHistory, { type TimeeRow } from "@/components/store/LaborTimeeHistory";
+import LaborExcludeWords from "@/components/store/LaborExcludeWords";
+import LaborMarkerMap, { type MarkerRow } from "@/components/store/LaborMarkerMap";
 
 export const dynamic = "force-dynamic";
 
@@ -59,12 +61,20 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
     registrant: w.updated_by ? tNameById.get(w.updated_by) ?? null : null, updated_at: w.updated_at,
   }));
 
+  // らくしふの印まわり：この店の「外す言葉」＋会社ぜんたいの「印→店」対応（本部だけ編集）
+  const excludeWords = (setRow?.rk_exclude_words as string[] | null) ?? ["本部", "MTG", "研修", "面接"];
+  const stores = await getViewableStores(supabase);
+  const { data: markerRows } = await supabase.from("labor_rk_marker").select("marker_key, marker, store_id").order("marker");
+  const markers = (markerRows ?? []) as MarkerRow[];
+
   return (
     <div>
       <LaborSettingForm storeId={storeId} storeName={store?.name ?? "店舗"} setting={setting} canEdit={isMas === true} />
       <div className="mx-auto w-full max-w-md px-4 pb-24">
         <LaborWageHistory storeId={storeId} wages={wages} canEdit={isMas === true} today={jstDate()} />
         <LaborTimeeHistory storeId={storeId} timees={timees} canEdit={isMas === true} today={jstDate()} />
+        <LaborExcludeWords storeId={storeId} words={excludeWords} canEdit={isMas === true} />
+        <LaborMarkerMap stores={stores.map((s) => ({ id: s.id, name: s.name }))} markers={markers} canEdit={isMas === true} />
       </div>
     </div>
   );

@@ -26,7 +26,7 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
   const today = jstDate();
   const [{ data: store }, { data: plans }, { data: tgt }, { data: bud }, { data: act }] = await Promise.all([
     supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
-    supabase.from("labor_plan").select("business_date, lines, total_hours, labor_cost, sales_mode, input_method").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
+    supabase.from("labor_plan").select("business_date, lines, help_out, total_hours, labor_cost, sales_mode, input_method").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
     supabase.from("store_target_daily").select("business_date, amount").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
     supabase.from("store_budget_daily").select("business_date, amount").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
     supabase.from("store_daily_sales").select("business_date, net_sales").eq("store_id", storeId).gte("business_date", ms).lte("business_date", me),
@@ -35,7 +35,8 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
   const budM = new Map((bud ?? []).map((r: { business_date: string; amount: number }) => [r.business_date, Number(r.amount)]));
   const actM = new Map((act ?? []).map((r: { business_date: string; net_sales: number | null }) => [r.business_date, r.net_sales == null ? null : Number(r.net_sales)]));
 
-  type P = { business_date: string; lines: LaborLine[]; total_hours: number | null; labor_cost: number | null; sales_mode: string; input_method: string };
+  type HelpSeg = { start: number; end: number };
+  type P = { business_date: string; lines: LaborLine[]; help_out: HelpSeg[] | null; total_hours: number | null; labor_cost: number | null; sales_mode: string; input_method: string };
   const rows = ((plans ?? []) as P[]).map((p) => {
     const headcount = new Set((p.lines ?? []).map((l) => l.person_id || l.name)).size;
     const planSales = p.sales_mode === "actual" ? actM.get(p.business_date) ?? null
@@ -60,6 +61,13 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
     h: rows.reduce((a, r) => a + (r.h ?? 0), 0),
     cost: rows.reduce((a, r) => a + (r.cost ?? 0), 0),
   };
+
+  // ヘルプの出し／受け（時間の合計・参考）。出した＝help_out、受けた＝lines の source が help:...
+  const P2 = (plans ?? []) as P[];
+  const sumSeg = (segs: { start: number; end: number }[]) => segs.reduce((a, s) => a + Math.max(0, (Number(s.end) - Number(s.start))), 0);
+  const helpOutMin = P2.reduce((a, p) => a + sumSeg(p.help_out ?? []), 0);
+  const helpInMin = P2.reduce((a, p) => a + sumSeg((p.lines ?? []).filter((l) => typeof l.source === "string" && l.source.startsWith("help:"))), 0);
+  const h1 = (min: number) => Math.round((min / 60) * 10) / 10;
 
   const mLabel = `${Number(ms.slice(0, 4))}年${Number(ms.slice(5, 7))}月`;
   return (
@@ -110,7 +118,19 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-white/65">予定＝選んだ売上（目標/予算/直近）で計算。実績＝終わった日はダイニーの実売上で計算。日を押すとその日の画面へ。</p>
+      {(helpOutMin > 0 || helpInMin > 0) && (
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-sm">
+          <div className="rounded-xl border border-slate-300/30 bg-slate-500/10 px-3 py-2 text-center">
+            <p className="text-xs text-white/75">他店へ出したヘルプ</p>
+            <p className="text-lg font-black text-slate-100">{h1(helpOutMin)} h</p>
+          </div>
+          <div className="rounded-xl border border-emerald-300/30 bg-emerald-500/10 px-3 py-2 text-center">
+            <p className="text-xs text-white/75">他店から受けたヘルプ</p>
+            <p className="text-lg font-black text-emerald-100">{h1(helpInMin)} h</p>
+          </div>
+        </div>
+      )}
+      <p className="mt-2 text-[11px] text-white/65">予定＝選んだ売上（目標/予算/直近）で計算。実績＝終わった日はダイニーの実売上で計算。日を押すとその日の画面へ。ヘルプ時間は参考（出した＝よそで働いた分・受けた＝よそから来た分）。</p>
     </div>
   );
 }
