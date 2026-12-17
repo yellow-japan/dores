@@ -24,7 +24,9 @@ type Data = {
   meetings?: { rows: MeetingRow[]; prevTasks: { title: string; status: string; due: string | null }[] } | null;
   albyteDecisions?: { note_id: string; type_name: string; held_at: string; decisions: string | null }[];
   turnover?: { series: TurnoverRow[]; reasons: { reason: string; cnt: number }[] } | null;
+  sph?: Sph | null;
 };
+type Sph = { visible?: boolean; days?: number; days_actual?: number; sph_target?: number | null; sph_recent?: number | null; sph_actual?: number | null };
 type TurnoverRow = { month: string; kind: string; denom: number; leavers: number; early: number; avg_tenure: number | null; rate: number | null };
 
 // ---- 表示ヘルパー ----
@@ -37,6 +39,14 @@ function shiftMonth(ms: string, n: number): string {
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
 }
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
+function SphStat({ label, value, tone }: { label: string; value?: number | null; tone?: boolean }) {
+  return (
+    <div className={`rounded-xl border px-2 py-1.5 text-center ${tone ? "border-emerald-300/40 bg-emerald-500/10" : "border-white/15 bg-black/25"}`}>
+      <p className="text-[11px] text-white/75">{label}</p>
+      <p className={`text-base font-black ${tone ? "text-emerald-100" : "text-amber-100"}`}>{value == null ? "—" : yen(value)}</p>
+    </div>
+  );
+}
 
 function Card({ title, icon, children, note }: { title: string; icon?: string; children: React.ReactNode; note?: string }) {
   return (
@@ -155,7 +165,7 @@ function ForecastCard({ fc, label }: { fc: Forecast; label: string }) {
 export default function StorePageView(props: {
   storeName: string; stores: { id: string; name: string; area_id?: string | null; status?: string }[];
   areas: { id: string; name: string }[]; isMas: boolean; primaryStoreId: string | null; selectedId: string;
-  isStaffView: boolean; showOverviewLink?: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; canRetire?: boolean; today?: string; selectedMonth?: string; data: Data;
+  isStaffView: boolean; showOverviewLink?: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; canRetire?: boolean; today?: string; selectedMonth?: string; preview?: boolean; data: Data;
 }) {
   const { storeName, stores, areas, isMas, primaryStoreId, selectedId, isStaffView, showOverviewLink, show, canBudget, canTarget, data } = props;
   const router = useRouter();
@@ -199,6 +209,7 @@ export default function StorePageView(props: {
               {!storesInArea.some((s) => s.id === selectedId) && <option value="">店舗を選ぶ</option>}
               {storesInArea.map((s) => <option key={s.id} value={s.id}>{s.name}{s.status === "preparing" ? "（オープン前）" : ""}</option>)}
             </select>
+            <Link href="/store/new" className="rounded-lg border border-white/20 bg-white/10 px-3 py-1 text-sm font-bold text-white hover:bg-white/20">＋店舗を追加</Link>
           </div>
           <h1 className="mt-2 text-2xl font-bold text-white">{storeName}</h1>
         </>
@@ -265,12 +276,29 @@ export default function StorePageView(props: {
         ))}
       </div>
 
-      {/* 人時売上シミュレーター（今日・今月タブに入口） */}
+      {props.preview && (
+        <div className="mb-3 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+          準備中のプレビューです（数字が見える人にだけ表示）。正式に使えるようにするには、運営→開発と反映で「店舗ページ」を使えるにしてください。
+        </div>
+      )}
+
+      {/* 人時売上シミュレーター（今日・今月タブに入口＋サマリー） */}
       {show.laborSim && ["today", "month"].includes(curTab) && (
-        <Link href={`/labor?s=${selectedId}`} className="mb-3 flex items-center justify-between rounded-2xl border border-amber-300/40 bg-amber-400/15 px-4 py-3 hover:bg-amber-400/25">
-          <span className="font-bold text-amber-100">🕒 人時売上シミュレーター</span>
-          <span className="text-amber-200/70">›</span>
-        </Link>
+        <div className="mb-3 rounded-2xl border border-amber-300/40 bg-amber-400/15 px-4 py-3">
+          <Link href={`/labor?s=${selectedId}`} className="flex items-center justify-between hover:opacity-90">
+            <span className="font-bold text-amber-100">🕒 人時売上（{monthLabel(props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : ""))}）</span>
+            <span className="text-amber-200/70">シミュレーターを開く ›</span>
+          </Link>
+          {data.sph && data.sph.visible !== false && (data.sph.days ?? 0) > 0 ? (
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              <SphStat label="予測（目標）" value={data.sph.sph_target} />
+              <SphStat label="予測（直近4週平均）" value={data.sph.sph_recent} />
+              <SphStat label={`実績（今日まで${data.sph.days_actual ? `・${data.sph.days_actual}日` : ""}）`} value={data.sph.sph_actual} tone />
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-amber-100/80">この月はまだシフトが入っていません。シミュレーターでシフトを入れると、予測（目標／直近4週同曜日平均）と実績の人時売上が出ます。</p>
+          )}
+        </div>
       )}
 
       {/* 最上部：今月の着地予想（今日/今週で出す。今月タブは選んだ月のバナーを中で出す） */}

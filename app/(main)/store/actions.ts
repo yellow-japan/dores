@@ -159,3 +159,13 @@ export async function cancelResign(personId: string) {
   if (!error) { revalidatePath(`/people/person/${personId}`); revalidatePath("/people"); }
   return { ok: !error, error: err(error) };
 }
+
+// 店舗を追加（本部だけ）。採用の店舗選択には stores を見るので自動で出る。
+export async function addStore(input: { name: string; area: string; operation: "direct" | "fc"; status: "preparing" | "open" }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("add_store", {
+    p_name: input.name, p_area: input.area || null, p_operation: input.operation, p_status: input.status,
+  });
+  if (!error) revalidatePath("/store");
+  return { ok: !error, error: err(error), id: (data as string) ?? null };
+}

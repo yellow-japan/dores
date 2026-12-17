@@ -88,7 +88,12 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
           <h1 className="text-xl font-black text-white">店舗（全店一覧）</h1>
           <p className="mt-1 text-xs text-white/75">前日＝{date.replaceAll("-", "/")}。店名を押すとその店の店舗ページへ。見出しを押すと並べ替え。</p>
         </div>
-        {isMas && <Link href="/store/status" className="shrink-0 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">店の状態・オープン日</Link>}
+        {isMas && (
+          <div className="flex shrink-0 gap-1.5">
+            <Link href="/store/new" className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">＋店舗を追加</Link>
+            <Link href="/store/status" className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">店の状態・オープン日</Link>
+          </div>
+        )}
       </div>
 
       {/* PC：表 */}

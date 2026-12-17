@@ -17,18 +17,19 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const me = await getMe(supabase);
   const states = await featureStates(supabase);
 
-  // 親（店舗ページ）が使えないと何も出さない
-  if (stateOf(states, "store_page") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">店舗ページはまだ準備中です。</div>;
-  }
+  const storeAvailable = stateOf(states, "store_page") === "available";
   const catalog = await featureCatalog(supabase);
-  const avail = (key: string) => componentAvailable(states, catalog, key);
-
   const isMas = await getIsMas(supabase);
   const stores = await getViewableStores(supabase);
+  // 準備中でも「数字が見える人（本部・SV・店長）」はプレビューで入れる。見られる店が無い人は準備中のまま。
+  if (!storeAvailable && stores.length === 0) {
+    return <div className="mx-auto max-w-md p-6 text-white/80">店舗ページはまだ準備中です。</div>;
+  }
   if (stores.length === 0) {
     return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
   }
+  const preview = !storeAvailable; // プレビュー中（数字が見える人だけここに来られる）。全部品を出す。
+  const avail = (key: string) => componentAvailable(states, catalog, key) || preview;
 
   // 全店一覧を出す人：本部（常に）／スーパーバイザー・マネージャー（担当2店以上）。店長・社員・アルバイトは自分の店へ直接。
   const { data: level } = await supabase.rpc("my_access_level"); // 1..6（5=SV/MGR, 6=本部）
@@ -143,6 +144,10 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const monthForecast = selMs === curMs ? forecast
     : (show.forecast || show.budget ? await loadForecast(supabase, storeId, selMs) : null);
   const monthSummary = monthForecast ? await loadMonthSummary(supabase, storeId, monthForecast) : null;
+  // 人時売上（月まとめ）：予測＝目標/直近4週同曜日平均、実績＝その日までの実売上 ÷ 店舗勤務時間
+  const sph = show.laborSim
+    ? ((await supabase.rpc("store_sph_month", { p_store: storeId, p_ms: selMs, p_me: monthEnd(selMs), p_today: jstDate() })).data as Record<string, number | boolean | null> | null)
+    : null;
 
   const tab = ["today", "week", "month", "people", "meeting"].includes(sp.tab ?? "") ? (sp.tab as string) : "today";
 
@@ -163,7 +168,8 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       canRetire={canRetire === true}
       today={jstDate()}
       selectedMonth={selMs}
-      data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings, turnover }}
+      preview={preview}
+      data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings, turnover, sph }}
     />
   );
 }
