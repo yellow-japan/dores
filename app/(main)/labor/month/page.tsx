@@ -62,11 +62,15 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
     cost: rows.reduce((a, r) => a + (r.cost ?? 0), 0),
   };
 
-  // ヘルプの出し／受け（時間の合計・参考）。出した＝help_out、受けた＝lines の source が help:...
-  const P2 = (plans ?? []) as P[];
-  const sumSeg = (segs: { start: number; end: number }[]) => segs.reduce((a, s) => a + Math.max(0, (Number(s.end) - Number(s.start))), 0);
-  const helpOutMin = P2.reduce((a, p) => a + sumSeg(p.help_out ?? []), 0);
-  const helpInMin = P2.reduce((a, p) => a + sumSeg((p.lines ?? []).filter((l) => typeof l.source === "string" && l.source.startsWith("help:"))), 0);
+  // ヘルプの出し／受け（時間の合計・参考）。labor_help から：出した＝from_store、受けた＝to_store。
+  const sumSeg = (segs: { start: number; end: number }[]) => (segs ?? []).reduce((a, s) => a + Math.max(0, (Number(s.end) - Number(s.start))), 0);
+  const { data: helpRows } = await supabase.from("labor_help").select("from_store, to_store, segments")
+    .gte("business_date", ms).lte("business_date", me)
+    .or(`from_store.eq.${storeId},to_store.eq.${storeId}`);
+  type HR = { from_store: string; to_store: string; segments: { start: number; end: number }[] };
+  const HRs = (helpRows ?? []) as HR[];
+  const helpOutMin = HRs.filter((h) => h.from_store === storeId).reduce((a, h) => a + sumSeg(h.segments), 0);
+  const helpInMin = HRs.filter((h) => h.to_store === storeId).reduce((a, h) => a + sumSeg(h.segments), 0);
   const h1 = (min: number) => Math.round((min / 60) * 10) / 10;
 
   const mLabel = `${Number(ms.slice(0, 4))}年${Number(ms.slice(5, 7))}月`;

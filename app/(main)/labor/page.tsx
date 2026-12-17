@@ -31,6 +31,10 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
     supabase.from("labor_wage").select("effective_from, part_wage_weekday, part_wage_weekend").eq("store_id", storeId).order("effective_from", { ascending: true }),
     supabase.from("labor_rk_marker").select("marker_key, store_id"),
   ]);
+  const { data: helpRows } = await supabase.from("labor_help")
+    .select("id, from_store, to_store, person_id, name, kind, segments, updated_by_store, updated_at")
+    .eq("business_date", date).or(`from_store.eq.${storeId},to_store.eq.${storeId}`);
+  const initialHelp = (helpRows ?? []) as unknown[];
   const markerMap: MarkerMap = Object.fromEntries(((markerRows ?? []) as { marker_key: string; store_id: string | null }[]).map((m) => [m.marker_key, m.store_id]));
   const excludeWords = (setRow?.rk_exclude_words as string[] | null) ?? ["本部", "研修"];
   const workWords = (setRow?.rk_work_words as WorkWords | null) ?? DEFAULT_WORK_WORDS;
@@ -64,7 +68,7 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
         markerMap={markerMap} excludeWords={excludeWords} workWords={workWords}
         setting={setting} members={members} holidays={holidays} wages={wages} timees={timees}
         initialLines={(planRow?.lines ?? []) as LaborLine[]}
-        initialHelpOut={(planRow?.help_out ?? []) as { to_store: string; person_id: string | null; name: string; kind: string; start: number; end: number }[]}
+        initialHelp={initialHelp as never}
         initialSalesMode={(planRow?.sales_mode ?? "target") as "target"}
         initialManualSales={planRow?.manual_sales ?? null}
         daySales={(dsRow ?? { visible: true }) as Record<string, number | null | boolean>}

@@ -108,3 +108,24 @@ export async function setLaborSetting(input: {
   });
   return { ok: !error, error: err(error) };
 }
+
+// ヘルプ1件を足す/直す（出す店・もらう店のどちらからでも）。segments=[{start,end}]。
+export async function laborHelpUpsert(input: { id: string | null; date: string; from: string; to: string; personId: string | null; name: string; kind: "part" | "staff" | "timee"; segments: { start: number; end: number }[]; source: string; actorStore: string }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("labor_help_upsert", {
+    p_id: input.id, p_date: input.date, p_from: input.from, p_to: input.to, p_person: input.personId,
+    p_name: input.name, p_kind: input.kind, p_segments: input.segments, p_source: input.source, p_actor_store: input.actorStore,
+  });
+  return { ok: !error, error: err(error), id: (data as string) ?? null };
+}
+export async function laborHelpDelete(input: { id: string; actorStore: string }) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("labor_help_delete", { p_id: input.id, p_actor_store: input.actorStore });
+  return { ok: !error, error: err(error) };
+}
+// ヘルプの人の候補（相手店の在籍者のニックネーム・区分・所属店だけ）
+export async function helpCandidates(storeId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("help_candidates", { p_store: storeId });
+  return { ok: !error, error: err(error), rows: ((data ?? []) as { person_id: string; name: string; kind: string }[]) };
+}
