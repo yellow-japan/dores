@@ -7,7 +7,7 @@ import LaborSim from "@/components/store/LaborSim";
 
 export const dynamic = "force-dynamic";
 
-export default async function LaborPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+export default async function LaborPage({ searchParams }: { searchParams: Promise<{ s?: string; d?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
 
@@ -20,12 +20,14 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
   const storeId = selected.id;
 
   const today = jstDate();
+  // 見ていた日付は URL の d で引き継ぐ（店を切り替えても同じ日を開く）
+  const date = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
   const [{ data: setRow }, { data: planRow }, { data: dsRow }, { data: asg }, { data: hol }, { data: wageRows }] = await Promise.all([
     supabase.from("labor_store_setting").select("*").eq("store_id", storeId).maybeSingle(),
-    supabase.from("labor_plan").select("lines, sales_mode, manual_sales, input_method").eq("store_id", storeId).eq("business_date", today).maybeSingle(),
-    supabase.rpc("labor_day_sales", { p_store: storeId, p_date: today }),
+    supabase.from("labor_plan").select("lines, sales_mode, manual_sales, input_method").eq("store_id", storeId).eq("business_date", date).maybeSingle(),
+    supabase.rpc("labor_day_sales", { p_store: storeId, p_date: date }),
     supabase.from("assignments").select("person_id, people(display_name)").eq("store_id", storeId).is("end_on", null),
-    supabase.from("holidays").select("holiday_date").gte("holiday_date", today.slice(0, 4) + "-01-01").lte("holiday_date", (Number(today.slice(0, 4)) + 1) + "-12-31"),
+    supabase.from("holidays").select("holiday_date").gte("holiday_date", date.slice(0, 4) + "-01-01").lte("holiday_date", (Number(date.slice(0, 4)) + 1) + "-12-31"),
     supabase.from("labor_wage").select("effective_from, part_wage_weekday, part_wage_weekend").eq("store_id", storeId).order("effective_from", { ascending: true }),
   ]);
   const wages = ((wageRows ?? []) as LaborWage[]).map((w) => ({ effective_from: w.effective_from, part_wage_weekday: Number(w.part_wage_weekday), part_wage_weekend: Number(w.part_wage_weekend) }));
@@ -49,18 +51,10 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
         <h1 className="text-xl font-bold text-white">人時売上シミュレーター</h1>
       </div>
-      {stores.length > 1 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {stores.map((s) => (
-            <Link key={s.id} href={`/labor?s=${s.id}`}
-              className={`rounded-full px-3 py-1 text-xs font-bold ${s.id === storeId ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/75"}`}>
-              {s.name}
-            </Link>
-          ))}
-        </div>
-      )}
       <LaborSim
-        storeId={storeId} storeName={selected.name} date={today}
+        key={storeId}
+        storeId={storeId} storeName={selected.name} date={date}
+        stores={stores.map((s) => ({ id: s.id, name: s.name }))}
         setting={setting} members={members} holidays={holidays} wages={wages}
         initialLines={(planRow?.lines ?? []) as LaborLine[]}
         initialSalesMode={(planRow?.sales_mode ?? "target") as "target"}

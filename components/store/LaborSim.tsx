@@ -36,6 +36,7 @@ function rowsToLines(rows: Row[]): LaborLine[] {
 
 export default function LaborSim(props: {
   storeId: string; storeName: string; date: string; setting: LaborSetting; members: Member[]; holidays: string[]; wages: LaborWage[];
+  stores: { id: string; name: string }[];
   initialLines: LaborLine[]; initialSalesMode: "target" | "budget" | "recent" | "actual" | "manual"; initialManualSales: number | null;
   daySales: Sales; canEdit: boolean; isMas: boolean;
 }) {
@@ -59,6 +60,16 @@ export default function LaborSim(props: {
   const [parsedDays, setParsedDays] = useState<ParsedDay[] | null>(null); // 複数日表のとき
   const [pickedDate, setPickedDate] = useState<string | null>(null);     // 取り込む日
   const [excluded, setExcluded] = useState<Set<number>>(new Set());      // 外すシフト（他店ヘルプ等・parsedの添字）
+  // 未保存の変更かどうかを見るための、保存済み状態のスナップショット
+  const snap = (rs: Row[], mode: string, manual: string) => JSON.stringify({ lines: rowsToLines(rs), mode, manual });
+  const savedRef = useRef<string>(snap(rows, props.initialSalesMode, props.initialManualSales?.toString() ?? ""));
+  const isDirty = () => snap(rows, salesMode, manualSales) !== savedRef.current;
+  // 店を切り替える（未保存なら確認）。見ていた日付は URL の d で引き継ぐ。
+  function switchStore(id: string) {
+    if (id === props.storeId) return;
+    if (isDirty() && !window.confirm("保存していない変更があります。切り替えますか？")) return;
+    router.push(`/labor?s=${id}&d=${date}`);
+  }
 
   // その日に有効な時給（履歴）。無ければ設定の既定。計算はこの時給を使う。
   const eff = useMemo(() => effectiveWage(props.wages, date, { weekday: props.setting.part_wage_weekday, weekend: props.setting.part_wage_weekend }), [props.wages, date, props.setting.part_wage_weekday, props.setting.part_wage_weekend]);
@@ -136,14 +147,17 @@ export default function LaborSim(props: {
   }
   async function changeDate(d: string) {
     setDate(d);
+    router.replace(`/labor?s=${props.storeId}&d=${d}`, { scroll: false }); // 見ていた日付をURLに（店ボタンに引き継ぐ）
     const [{ data: plan }, { data: ds }] = await Promise.all([
       sb.from("labor_plan").select("lines, sales_mode, manual_sales").eq("store_id", props.storeId).eq("business_date", d).maybeSingle(),
       sb.rpc("labor_day_sales", { p_store: props.storeId, p_date: d }),
     ]);
-    setRows(linesToRows((plan?.lines ?? []) as LaborLine[]));
-    setSalesMode((plan?.sales_mode ?? "target") as "target");
-    setManualSales(plan?.manual_sales?.toString() ?? "");
+    const newRows = linesToRows((plan?.lines ?? []) as LaborLine[]);
+    const newMode = (plan?.sales_mode ?? "target") as "target";
+    const newManual = plan?.manual_sales?.toString() ?? "";
+    setRows(newRows); setSalesMode(newMode); setManualSales(newManual);
     setSales((ds ?? { visible: true }) as Sales);
+    savedRef.current = snap(newRows, newMode, newManual); // 読み込んだ日は「保存済み」
   }
   async function copyPrevWeek() {
     const d = new Date(date + "T00:00:00+09:00"); d.setDate(d.getDate() - 7);
@@ -240,7 +254,7 @@ export default function LaborSim(props: {
     });
     setBusy(false);
     setMsg(r.ok ? "保存しました（全店一覧の人時売上に反映）" : r.error ?? "保存に失敗しました");
-    if (r.ok) router.refresh();
+    if (r.ok) { savedRef.current = snap(rows, salesMode, manualSales); router.refresh(); }
   }
 
   const SALES: { k: "target" | "budget" | "recent" | "actual" | "manual"; label: string }[] = [
@@ -251,6 +265,13 @@ export default function LaborSim(props: {
 
   return (
     <div className="mt-3 space-y-4">
+      {props.stores.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {props.stores.map((st) => (
+            <button key={st.id} onClick={() => switchStore(st.id)} className={seg(st.id === props.storeId)}>{st.name}</button>
+          ))}
+        </div>
+      )}
       {/* 上：数字 */}
       <section className={`${panel} p-3`}>
         <div className="flex flex-wrap items-center gap-2">
