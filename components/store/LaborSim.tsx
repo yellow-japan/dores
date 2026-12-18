@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, effectiveWage, nextWage, effectiveTimee, classifyMarker, markerKey, WORK_LABEL, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay, type LaborWage, type LaborTimee, type MarkerMap, type WorkType, type WorkWords } from "@/lib/labor";
 import { saveLaborPlan, saveLaborPlanMany, setLaborRkMarker, laborHelpUpsert, laborHelpDelete, helpCandidates } from "@/app/(main)/labor/actions";
-import { shiftSaveDay } from "@/app/(main)/shift/actions";
+import { shiftSaveDay, shiftAskSend } from "@/app/(main)/shift/actions";
 import { panel, seg } from "@/components/ui/surface";
 
 type Kind = "part" | "staff" | "helpin" | "helpstaff" | "timee";
@@ -89,6 +89,7 @@ export default function LaborSim(props: {
   useShifts?: boolean;
   dayRequests?: { personId: string | null; name: string; start: number; end: number }[];
   need?: { lunch: number; dinner: number };
+  dayAsks?: { id: string; personId: string; name: string; start: number | null; end: number | null; status: string }[];
 }) {
   const router = useRouter();
   const sb = useMemo(() => createClient(), []);
@@ -144,6 +145,25 @@ export default function LaborSim(props: {
   function addFromRequest(q: { personId: string | null; name: string; start: number; end: number }) {
     const cells: number[] = []; for (let m = Math.round(q.start / CELL) * CELL; m < q.end; m += CELL) cells.push(m);
     setRows((rs) => [...rs, { key: (q.personId ?? q.name) + ":part:store:" + Math.random(), name: q.name, kind: "part", work: "store", personId: q.personId, cells }]);
+  }
+  // 出勤のお願い（④）
+  const [askOpen, setAskOpen] = useState(false);
+  const [askStart, setAskStart] = useState("17:00");
+  const [askEnd, setAskEnd] = useState("23:00");
+  const [askMsg, setAskMsg] = useState("");
+  const [askSel, setAskSel] = useState<Set<string>>(new Set());
+  const askMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  // その日この店の勤務に入っていない人（お願いを送れる相手）
+  const notWorking = useMemo(() => {
+    const working = new Set(rows.filter((r) => !r.dir && r.personId).map((r) => r.personId as string));
+    return props.members.filter((m) => !working.has(m.id));
+  }, [rows, props.members]);
+  async function sendAsk() {
+    if (askSel.size === 0) { setMsg("送る人をえらんでください"); return; }
+    setBusy(true); setMsg("");
+    const r = await shiftAskSend({ store: props.storeId, date, start: askMin(askStart), end: askMin(askEnd), message: askMsg, persons: [...askSel] });
+    setBusy(false);
+    if (r.ok) { setAskSel(new Set()); setAskMsg(""); setAskOpen(false); setMsg(`${r.n}人に出勤のお願いを送りました`); router.refresh(); } else setMsg(r.error ?? "送れませんでした");
   }
   const holidaySet = useMemo(() => new Set(props.holidays), [props.holidays]);
   const weekendOrHoliday = useMemo(() => { const d = new Date(date + "T00:00:00+09:00"); return d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(date); }, [date, holidaySet]);
@@ -470,6 +490,47 @@ export default function LaborSim(props: {
               </div>
             </div>
           ) : <p className="mt-1 text-xs text-white/55">未反映の希望はありません。保存すると公開用のシフト（この日）になります。</p>}
+
+          {/* 出勤のお願い */}
+          <div className="mt-3 border-t border-white/10 pt-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-white/80">出勤のお願い</p>
+              <button onClick={() => setAskOpen((v) => !v)} disabled={!props.canEdit} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85 disabled:opacity-50">この日に送る</button>
+            </div>
+            {(props.dayAsks ?? []).length > 0 && (
+              <div className="mt-1 space-y-1">
+                {(props.dayAsks ?? []).map((a) => (
+                  <div key={a.id} className="flex items-center justify-between rounded bg-black/25 px-2 py-1 text-xs text-white/85">
+                    <span>{a.name}{a.start != null && a.end != null ? ` ${hhmm(a.start)}〜${hhmm(a.end)}` : ""}</span>
+                    <span className="flex items-center gap-2">
+                      <span className={a.status === "yes" ? "text-emerald-300" : a.status === "no" ? "text-rose-300" : "text-white/50"}>{a.status === "yes" ? "出られる" : a.status === "no" ? "むずかしい" : "返事待ち"}</span>
+                      {a.status === "yes" && a.start != null && a.end != null && <button onClick={() => addFromRequest({ personId: a.personId, name: a.name, start: a.start!, end: a.end! })} className="rounded bg-amber-400 px-2 py-0.5 font-bold text-black">シフトに入れる</button>}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {askOpen && (
+              <div className="mt-2 rounded-lg border border-white/15 bg-black/25 p-2">
+                <div className="flex flex-wrap items-center gap-1 text-sm text-white">
+                  <input type="time" value={askStart} onChange={(e) => setAskStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white" />
+                  <span className="text-white/60">〜</span>
+                  <input type="time" value={askEnd} onChange={(e) => setAskEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white" />
+                  <input value={askMsg} onChange={(e) => setAskMsg(e.target.value)} placeholder="ひとこと（任意）" className="flex-1 rounded border border-white/25 bg-black/45 px-2 py-0.5 text-white" />
+                </div>
+                <p className="mt-1 text-[11px] text-white/55">この日に入っていない人から選ぶ（複数可）</p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {notWorking.map((m) => {
+                    const on = askSel.has(m.id);
+                    return <button key={m.id} onClick={() => setAskSel((s) => { const n = new Set(s); if (on) n.delete(m.id); else n.add(m.id); return n; })}
+                      className={`rounded border px-2 py-0.5 text-xs ${on ? "border-amber-300 bg-amber-400/20 text-amber-100" : "border-white/20 text-white/70"}`}>{m.name}</button>;
+                  })}
+                  {notWorking.length === 0 && <span className="text-xs text-white/45">全員すでに入っています</span>}
+                </div>
+                <button onClick={sendAsk} disabled={busy} className="mt-2 rounded-lg bg-amber-400 px-3 py-1 text-sm font-bold text-black disabled:opacity-50">送る</button>
+              </div>
+            )}
+          </div>
         </section>
       )}
       {/* 上：数字 */}

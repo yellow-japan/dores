@@ -22,6 +22,12 @@ export default async function ShiftPage() {
   const storeName = ((asg?.stores as unknown as { name: string } | null)?.name) ?? "お店";
   if (!storeId) return <div className="mx-auto max-w-md p-6 text-white/80">所属している店舗がありません。店長にご確認ください。</div>;
 
+  // 店ごとのスイッチ：この店が use_shifts オフなら、シフト機能は出さない（らくしふのまま）
+  const { data: sss } = await supabase.from("shift_store_setting").select("use_shifts").eq("store_id", storeId).maybeSingle();
+  if ((sss?.use_shifts as boolean | undefined) !== true) {
+    return <div className="mx-auto max-w-md p-6 text-white/80">このお店（{storeName}）はまだシフト機能を使っていません。いまはらくしふをご利用ください。</div>;
+  }
+
   const { data: eh } = await supabase.from("employment_history").select("kind").eq("person_id", me.id).order("start_on", { ascending: false }).limit(1).maybeSingle();
   const isEmployee = (eh?.kind as string | undefined) === "employee";
 

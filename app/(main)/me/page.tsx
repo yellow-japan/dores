@@ -7,6 +7,7 @@ import { getIcalActive } from "@/lib/calendar";
 import IcalPanel from "@/components/calendar/IcalPanel";
 import BgDimToggle from "@/components/BgDimToggle";
 import TimecardMe, { type MyDay } from "@/components/timecard/TimecardMe";
+import { myStoreShiftFlags } from "@/lib/shift-store";
 
 // 「わたし」：本人のかんたんなページ。くわしい成長ページ（わたしの成長）は次回。
 export default async function MePage() {
@@ -43,10 +44,12 @@ export default async function MePage() {
   const calendarOn = widgetAvailable(states, "calendar");
   const icalActive = calendarOn && me ? await getIcalActive(supabase, me.id) : false;
 
-  // タイムカード：使える会社＆店に所属している本人に、暗証番号と打刻履歴を出す
+  // タイムカード：会社で使える＆本人の店の use_timecard がオンのときだけ、暗証番号と打刻履歴を出す
   const timecardOn = stateOf(states, "timecard") === "available";
+  const tcFlags = timecardOn && me ? await myStoreShiftFlags(supabase, me.id) : { useTimecard: false };
+  const showTimecard = timecardOn && !!me && tcFlags.useTimecard;
   let myDays: MyDay[] = [];
-  if (timecardOn && me && storeName) {
+  if (showTimecard && me) {
     const { data } = await supabase.from("timecard_days").select("business_date, in_at, out_at, work_min, break_min").eq("person_id", me.id).order("business_date", { ascending: false }).limit(14);
     myDays = (data ?? []) as MyDay[];
   }
@@ -83,7 +86,7 @@ export default async function MePage() {
         </section>
       )}
 
-      {timecardOn && me && storeName && (
+      {showTimecard && (
         <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
           <h2 className="mb-2 text-base font-bold text-white">タイムカード</h2>
           <TimecardMe days={myDays} />

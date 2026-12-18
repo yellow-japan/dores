@@ -20,6 +20,17 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
   const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
   if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">タイムカードを見られるのは店長以上・SV・本部だけです。</div>;
 
+  // 店ごとのスイッチ：この店が use_timecard オフなら、設定画面へ誘導
+  const { data: sss } = await supabase.from("shift_store_setting").select("use_timecard").eq("store_id", storeId).maybeSingle();
+  if ((sss?.use_timecard as boolean | undefined) !== true) {
+    return (
+      <div className="mx-auto max-w-md space-y-3 p-6 text-white/80">
+        <p>このお店（{store.name}）はまだタイムカードを使う設定になっていません。</p>
+        <Link href={`/shift/settings?s=${storeId}`} className="inline-block rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">店の設定でオンにする</Link>
+      </div>
+    );
+  }
+
   const date = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : jstDate();
   const monthStart = date.slice(0, 7) + "-01";
 
@@ -56,6 +67,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
         <h1 className="text-xl font-bold text-white">タイムカード（{store.name}）</h1>
+        <Link href={`/shift/settings?s=${storeId}`} className="ml-auto rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">店の設定</Link>
       </div>
       {stores.length > 1 && (
         <div className="mt-2 flex flex-wrap gap-1.5">

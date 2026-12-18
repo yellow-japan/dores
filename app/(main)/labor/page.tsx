@@ -61,11 +61,15 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
   const useShifts = (sssRow?.use_shifts as boolean | undefined) === true;
   let dayRequests: { personId: string | null; name: string; start: number; end: number }[] = [];
   let need: { lunch: number; dinner: number } | undefined = undefined;
+  let dayAsks: { id: string; personId: string; name: string; start: number | null; end: number | null; status: string }[] = [];
   if (useShifts) {
-    const [{ data: reqs }, { data: needRows }] = await Promise.all([
+    const [{ data: reqs }, { data: needRows }, { data: asks }] = await Promise.all([
       supabase.from("shift_requests").select("person_id, start_min, end_min, people(display_name)").eq("store_id", storeId).eq("business_date", date),
       supabase.from("shift_need").select("dow_kind, slot, need_count").eq("store_id", storeId),
+      supabase.from("shift_asks").select("id, person_id, start_min, end_min, status, people(display_name)").eq("store_id", storeId).eq("business_date", date).order("created_at"),
     ]);
+    dayAsks = ((asks ?? []) as unknown as { id: string; person_id: string; start_min: number | null; end_min: number | null; status: string; people: { display_name: string } | null }[])
+      .map((a) => ({ id: a.id, personId: a.person_id, name: a.people?.display_name ?? "（名前なし）", start: a.start_min, end: a.end_min, status: a.status }));
     dayRequests = ((reqs ?? []) as unknown as { person_id: string; start_min: number; end_min: number; people: { display_name: string } | null }[])
       .map((r) => ({ personId: r.person_id, name: r.people?.display_name ?? "（名前なし）", start: r.start_min, end: r.end_min }));
     const nmap: Record<string, number> = {};
@@ -92,7 +96,7 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
         initialManualSales={planRow?.manual_sales ?? null}
         daySales={(dsRow ?? { visible: true }) as Record<string, number | null | boolean>}
         canEdit={canEdit === true} isMas={isMas === true}
-        useShifts={useShifts} dayRequests={dayRequests} need={need}
+        useShifts={useShifts} dayRequests={dayRequests} need={need} dayAsks={dayAsks}
       />
     </div>
   );

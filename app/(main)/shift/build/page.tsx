@@ -102,6 +102,8 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
         <h1 className="text-xl font-bold text-white">シフト作成（{store.name}）</h1>
+        <Link href={`/shift/manage?s=${storeId}`} className="ml-auto rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">希望の確認</Link>
+        <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">店の設定</Link>
       </div>
       {stores.length > 1 && (
         <div className="mt-2 flex flex-wrap gap-1.5">

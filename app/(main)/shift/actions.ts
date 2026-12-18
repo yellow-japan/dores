@@ -87,8 +87,8 @@ export async function shiftPublish(i: { period: string }) {
   return { ok: !error, error: err(error) };
 }
 // 店の設定（時間帯・締切・シフト機能ON）
-export async function setShiftStoreSetting(i: { store: string; ls: number; le: number; ds: number; de: number; da: number; db: number; use: boolean }) {
+export async function setShiftStoreSetting(i: { store: string; ls: number; le: number; ds: number; de: number; da: number; db: number; use: boolean; useTc: boolean }) {
   const sb = await createClient();
-  const { error } = await sb.rpc("set_shift_store_setting", { p_store: i.store, p_ls: i.ls, p_le: i.le, p_ds: i.ds, p_de: i.de, p_da: i.da, p_db: i.db, p_use: i.use });
+  const { error } = await sb.rpc("set_shift_store_setting", { p_store: i.store, p_ls: i.ls, p_le: i.le, p_ds: i.ds, p_de: i.de, p_da: i.da, p_db: i.db, p_use: i.use, p_use_tc: i.useTc });
   return { ok: !error, error: err(error) };
 }

@@ -10,6 +10,7 @@ import { canUseTasks, getMyTasks } from "@/lib/tasks";
 import { getHomeAgenda } from "@/lib/calendar";
 import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
 import { shiftPeriodFor, hhmm } from "@/lib/shifts";
+import { myStoreShiftFlags } from "@/lib/shift-store";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -86,11 +87,11 @@ export default async function HomePage() {
     tasks = { open: open.length, overdue: open.filter((t) => t.due_on && t.due_on < today).length };
   }
 
-  // 「シフト」小窓：使える＆店に所属しているとき。次の出勤／提出の締切／出勤のお願いの件数。
+  // 「シフト」小窓：会社で使える＆本人の店の use_shifts がオンのとき（店ごと）。次の出勤／締切／お願い件数。
+  const shiftFlags = show.shift && me ? await myStoreShiftFlags(supabase, me.id) : { storeId: null, useShifts: false, useTimecard: false };
   let shiftHome: Parameters<typeof HomeView>[0]["shiftHome"] = null;
-  if (show.shift && me) {
-    const { data: asg } = await supabase.from("assignments").select("store_id").eq("person_id", me.id).is("end_on", null).not("store_id", "is", null).limit(1).maybeSingle();
-    const sid = (asg?.store_id as string | undefined) ?? null;
+  if (show.shift && me && shiftFlags.useShifts) {
+    const sid = shiftFlags.storeId;
     if (sid) {
       const today = jstToday();
       let per = shiftPeriodFor(today);
@@ -138,8 +139,8 @@ export default async function HomePage() {
   const { data: partRaw } = await supabase.rpc("am_i_part");
   const isPart = partRaw === true;
   const notifOn = stateOf(states, "notifications") === "available";
-  // アルバイトは、シフトが使える会社でだけ通知の案内を出す（シフトの締切・変更を受け取るため）
-  const showNotifPrompt = notifOn && !!me && (!isPart || widgetAvailable(states, "shift"));
+  // アルバイトは、店のシフトがオンのときだけ通知の案内を出す（シフトの締切・変更・お願いを受け取るため）
+  const showNotifPrompt = notifOn && !!me && (!isPart || shiftFlags.useShifts);
   const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
   return (
