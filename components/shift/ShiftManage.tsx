@@ -20,6 +20,7 @@ function diffBadge(have: number, need: number) {
 export default function ShiftManage(props: {
   storeId: string; periodStart: string; periodEnd: string; deadline: string; periodId: string | null; status: string;
   submitted: number; memberCount: number; need: Record<string, number>; days: MDay[];
+  subCounts?: { submitted: number; draft: number; none: number; todo: number };
 }) {
   const router = useRouter();
   const [need, setNeed] = useState(props.need);
@@ -47,7 +48,9 @@ export default function ShiftManage(props: {
           <p className="text-sm text-white">{md(props.periodStart)}〜{md(props.periodEnd)}　締切 {md(props.deadline)}</p>
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${props.status === "published" ? "bg-emerald-600 text-white" : "bg-white/15 text-white/80"}`}>{props.status === "published" ? "公開済み" : props.status === "building" ? "作成中" : "希望受付中"}</span>
         </div>
-        <p className="mt-1 text-sm text-white/85">提出 <b className="text-white">{props.submitted}</b> / {props.memberCount} 人　・　人数オーバーの日 <b className="text-orange-200">{overDays}</b> 日</p>
+        {props.subCounts
+          ? <p className="mt-1 text-sm text-white/85">提出済み <b className="text-emerald-200">{props.subCounts.submitted}</b>・途中 <b className="text-amber-200">{props.subCounts.draft}</b>・まだ <b className="text-white">{props.subCounts.todo}</b>・入れる日なし <b className="text-white/70">{props.subCounts.none}</b>　／　人数オーバーの日 <b className="text-orange-200">{overDays}</b> 日</p>
+          : <p className="mt-1 text-sm text-white/85">提出 <b className="text-white">{props.submitted}</b> / {props.memberCount} 人　・　人数オーバーの日 <b className="text-orange-200">{overDays}</b> 日</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           <Link href={`/labor?s=${props.storeId}`} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">シフトを組む（シミュレーター）</Link>
           <button onClick={publish} disabled={busy} className="rounded-lg bg-amber-400 px-4 py-1.5 text-sm font-bold text-black disabled:opacity-50">公開する</button>

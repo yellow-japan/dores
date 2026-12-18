@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { shiftPublish } from "@/app/(main)/shift/actions";
+import { shiftPublish, shiftPublishCheck } from "@/app/(main)/shift/actions";
 import { hhmm } from "@/lib/shifts";
 
-type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string };
-export type HPerson = { key: string; name: string; part: boolean; cells: Record<string, Cell>; hours: number; days: number };
+type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean };
+export type HPerson = { key: string; name: string; part: boolean; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
+const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", overwork: "働きすぎ", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
 export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number };
 
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
@@ -28,17 +29,25 @@ export default function ShiftHalfTable(props: {
   const [showReq, setShowReq] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [checks, setChecks] = useState<{ kind: string; business_date: string | null; detail: string }[] | null>(null);
 
   const published = props.status === "published" || props.status === "locked";
   const totalHours = Math.round(props.people.reduce((a, p) => a + p.hours, 0) * 10) / 10;
   const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
 
-  async function publish() {
+  async function preflight() {
     if (!props.periodId) return;
-    if (!window.confirm("この半月のシフトを公開します。みんなに見えるようになります。よろしいですか？")) return;
+    setBusy(true); setMsg("");
+    const r = await shiftPublishCheck({ period: props.periodId });
+    setBusy(false);
+    if (!r.ok) { setMsg(r.error ?? "チェックできませんでした"); return; }
+    setChecks(r.rows); // 空でもモーダルを出す（問題なし→そのまま公開できる）
+  }
+  async function doPublish() {
+    if (!props.periodId) return;
     setBusy(true); setMsg("");
     const r = await shiftPublish({ period: props.periodId });
-    setBusy(false);
+    setBusy(false); setChecks(null);
     if (r.ok) { setMsg("公開しました"); router.refresh(); } else setMsg(r.error ?? "公開できませんでした");
   }
 
@@ -49,7 +58,7 @@ export default function ShiftHalfTable(props: {
     if (c.kind === "req") return showReq ? <span className="text-[10px] text-amber-200/80">{segText(c.segs)}</span> : null;
     if (c.kind === "help_out") return <span className="text-[10px] text-white/45 line-through">→ヘルプ</span>;
     const label = c.kind === "help_in" ? "ヘルプ" : c.work && c.work !== "store" ? ({ meeting: "MTG", recruit: "採用", conference: "会議" } as Record<string, string>)[c.work] ?? "" : "";
-    return <span className="text-[10px] leading-tight">{label && <span className="mr-0.5 opacity-70">{label}</span>}{segText(c.segs)}</span>;
+    return <span className="text-[10px] leading-tight">{label && <span className="mr-0.5 opacity-70">{label}</span>}{segText(c.segs)}{c.byRequest && <span className="ml-0.5 text-amber-200">お願い</span>}</span>;
   }
   const cellCls = (c: Cell | undefined) => {
     if (!c) return "";
@@ -76,13 +85,39 @@ export default function ShiftHalfTable(props: {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button onClick={() => setShowReq((v) => !v)} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">{showReq ? "希望をかくす" : "希望を表示"}</button>
           {props.editable && props.periodId && (
-            <button onClick={publish} disabled={busy} className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-bold text-black disabled:opacity-50">{published ? "もう一度公開" : "公開する"}</button>
+            <button onClick={preflight} disabled={busy} className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-bold text-black disabled:opacity-50">{published ? "もう一度公開" : "公開する"}</button>
           )}
           {!props.editable && <span className="text-xs text-white/55">この店は見るだけです</span>}
         </div>
         {msg && <p className="mt-1 text-xs text-amber-300">{msg}</p>}
         <p className="mt-1 text-[11px] text-white/45">色：<span className="text-emerald-200">緑＝店舗勤務</span>／<span className="text-violet-200">紫＝ミーティング等</span>／<span className="text-teal-200">青緑＝ヘルプ受入</span>／点線＝希望（まだ）。日を押すと1日の表で組めます。</p>
       </section>
+
+      {/* 公開前チェック */}
+      {checks && (
+        <section className="rounded-2xl border border-amber-300/50 bg-neutral-900 p-3">
+          <p className="text-sm font-bold text-white">公開前のチェック</p>
+          {checks.length === 0 ? (
+            <p className="mt-1 text-sm text-emerald-300">問題は見つかりませんでした。</p>
+          ) : (
+            <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto text-sm">
+              {checks.map((c, i) => (
+                <li key={i}>
+                  {c.business_date
+                    ? <Link href={`/labor?s=${props.storeId}&d=${String(c.business_date).slice(0, 10)}`} className="block rounded bg-black/30 px-2 py-1 hover:bg-black/50">
+                        <span className="rounded bg-amber-400/20 px-1 text-[10px] text-amber-100">{CHECK_LABEL[c.kind] ?? c.kind}</span> <span className="text-white/85">{md(String(c.business_date).slice(0, 10))} {c.detail}</span>
+                      </Link>
+                    : <span className="block rounded bg-black/30 px-2 py-1"><span className="rounded bg-amber-400/20 px-1 text-[10px] text-amber-100">{CHECK_LABEL[c.kind] ?? c.kind}</span> <span className="text-white/85">{c.detail}</span></span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-2 flex gap-2">
+            <button onClick={doPublish} disabled={busy} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">このまま公開する</button>
+            <button onClick={() => setChecks(null)} className="rounded-lg border border-white/25 px-3 py-1.5 text-sm text-white/85">やめる</button>
+          </div>
+        </section>
+      )}
 
       {/* 表（人×日） */}
       <div className="overflow-x-auto rounded-2xl border border-white/12 bg-black/30">
@@ -105,7 +140,7 @@ export default function ShiftHalfTable(props: {
             {props.people.map((p) => (
               <tr key={p.key} className="border-t border-white/8">
                 <th className="sticky left-0 z-10 bg-neutral-900 px-2 py-1 text-left align-top">
-                  <div className="text-xs font-medium text-white">{p.name}<span className="ml-1 text-[10px] text-white/45">{p.part ? "ア" : "社"}</span></div>
+                  <div className="text-xs font-medium text-white">{p.name}<span className="ml-1 text-[10px] text-white/45">{p.part ? "ア" : "社"}</span>{p.minor && <span className="ml-1 rounded bg-rose-500/25 px-1 text-[9px] text-rose-200">18歳未満</span>}</div>
                   <div className="text-[10px] text-white/50">{p.hours}h・{p.days}日</div>
                 </th>
                 {props.days.map((d) => {

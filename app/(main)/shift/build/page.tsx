@@ -32,7 +32,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const [{ data: periodRow }, { data: asg }, { data: shifts }, { data: reqs }, { data: offs }, { data: counts }, { data: helpRows }] = await Promise.all([
     supabase.from("shift_periods").select("id, status").eq("store_id", storeId).eq("start_on", per.start).maybeSingle(),
     supabase.from("assignments").select("person_id, people(display_name)").eq("store_id", storeId).is("end_on", null),
-    supabase.from("shifts").select("person_id, name, business_date, segments, work").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
+    supabase.from("shifts").select("person_id, name, business_date, segments, work, by_request").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_requests").select("person_id, business_date, start_min, end_min, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_day_off").select("person_id, business_date, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.rpc("shift_day_counts", { p_store: storeId, p_start: per.start, p_end: per.end }),
@@ -47,12 +47,15 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
     const { data: pg } = await supabase.from("role_grants").select("person_id").eq("role", "PART").is("end_on", null).in("person_id", rosterIds);
     for (const g of (pg ?? []) as { person_id: string }[]) partSet.add(g.person_id);
   }
+  // 18歳未満の印（年齢は出さない）
+  const minorSet = new Set<string>();
+  if (editable) { const { data: mn } = await supabase.rpc("shift_minors", { p_store: storeId }); for (const m of (mn ?? []) as { person_id: string }[]) minorSet.add(m.person_id); }
 
   const dur = (segs: { start: number; end: number }[]) => (segs ?? []).reduce((a, s) => a + (s.end - s.start), 0);
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
   const nameById = new Map<string, string>();
   for (const a of roster) nameById.set(a.person_id, a.people?.display_name ?? "（名前なし）");
-  type ShiftRow = { person_id: string | null; name: string; business_date: string; segments: { start: number; end: number }[]; work: string };
+  type ShiftRow = { person_id: string | null; name: string; business_date: string; segments: { start: number; end: number }[]; work: string; by_request: boolean };
   type ReqRow = { person_id: string; business_date: string; start_min: number; end_min: number; people: { display_name: string } | null };
   type OffRow = { person_id: string; business_date: string; people: { display_name: string } | null };
   type HelpRow = { person_id: string | null; name: string; business_date: string; segments: { start: number; end: number }[]; from_store: string; to_store: string };
@@ -80,13 +83,13 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
     const cells: HPerson["cells"] = {};
     let hours = 0, days = 0;
     const match = (pid: string | null, nm: string) => (o.personId ? pid === o.personId : nm === o.name);
-    for (const r of shRows) if (match(r.person_id, r.name)) { const date = d10(r.business_date); const h = dur(r.segments) / 60; hours += h; if (r.work === "store") days++; cells[date] = { kind: r.work === "store" ? "store" : "other", segs: r.segments, work: r.work }; }
+    for (const r of shRows) if (match(r.person_id, r.name)) { const date = d10(r.business_date); const h = dur(r.segments) / 60; hours += h; if (r.work === "store") days++; cells[date] = { kind: r.work === "store" ? "store" : "other", segs: r.segments, work: r.work, byRequest: r.by_request }; }
     for (const h of hpRows) { const date = d10(h.business_date); if (cells[date]) continue;
       if (h.to_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_in", segs: h.segments };
       else if (h.from_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_out", segs: h.segments }; }
     for (const r of ofRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "off", segs: [] };
     for (const r of rqRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "req", segs: [{ start: r.start_min, end: r.end_min }] };
-    return { key: o.key, name: o.name, part: o.part, cells, hours: Math.round(hours * 10) / 10, days };
+    return { key: o.key, name: o.name, part: o.part, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days };
   });
 
   const cmap = new Map(((counts ?? []) as { business_date: string; lunch: number; dinner: number; need_lunch: number; need_dinner: number }[]).map((c) => [d10(c.business_date), c]));

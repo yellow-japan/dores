@@ -23,7 +23,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
   if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">店の設定ができるのは店長以上・SV・本部だけです。</div>;
 
   const [{ data: row }, { data: needRows }] = await Promise.all([
-    supabase.from("shift_store_setting").select("lunch_start, lunch_end, dinner_start, dinner_end, deadline_a_day, deadline_b_day, use_shifts, use_timecard").eq("store_id", storeId).maybeSingle(),
+    supabase.from("shift_store_setting").select("lunch_start, lunch_end, dinner_start, dinner_end, deadline_a_day, deadline_b_day, use_shifts, use_timecard, part_rule_on, part_starts, part_end").eq("store_id", storeId).maybeSingle(),
     supabase.from("shift_need").select("dow_kind, slot, need_count").eq("store_id", storeId),
   ]);
   const nmap: Record<string, number> = {};
@@ -35,6 +35,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
     useShifts: (row?.use_shifts as boolean) ?? false, useTimecard: (row?.use_timecard as boolean) ?? false,
     needWeekdayLunch: nmap["weekday:lunch"] ?? 0, needWeekdayDinner: nmap["weekday:dinner"] ?? 0,
     needHolidayLunch: nmap["holiday:lunch"] ?? 0, needHolidayDinner: nmap["holiday:dinner"] ?? 0,
+    partRuleOn: (row?.part_rule_on as boolean) ?? false, partStarts: (row?.part_starts as number[]) ?? [600, 630], partEnd: (row?.part_end as number) ?? 1380,
   };
 
   return (

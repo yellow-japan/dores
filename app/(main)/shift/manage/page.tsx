@@ -37,6 +37,17 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
   const needMap: Record<string, number> = {};
   for (const n of (need ?? []) as { dow_kind: string; slot: string; need_count: number }[]) needMap[`${n.dow_kind}:${n.slot}`] = n.need_count;
   const submitted = new Set(((reqs ?? []) as { person_id: string }[]).map((r) => r.person_id)).size;
+  // 提出状況（提出済み/途中/まだ/入れる日なし）
+  const subCounts = { submitted: 0, draft: 0, none: 0, todo: 0 };
+  if (periodRow?.id) {
+    const { data: ss } = await supabase.rpc("shift_submission_status", { p_store: storeId, p_period: periodRow.id });
+    for (const r of (ss ?? []) as { status: string }[]) {
+      if (r.status === "submitted") subCounts.submitted++;
+      else if (r.status === "draft") subCounts.draft++;
+      else if (r.status === "none") subCounts.none++;
+      else subCounts.todo++;
+    }
+  }
   const memberCount = ((members ?? []) as unknown as { people: { employment_status: string } | null }[]).filter((m) => (m.people as unknown as { employment_status: string } | null)?.employment_status === "active").length;
   const offMap = new Map<string, string[]>();
   for (const o of (dayOff ?? []) as unknown as { business_date: string; people: { display_name: string } | null }[]) {
@@ -65,7 +76,7 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
       <ShiftManage
         storeId={storeId} periodStart={per.start} periodEnd={per.end} deadline={per.deadline}
         periodId={(periodRow?.id as string | undefined) ?? null} status={(periodRow?.status as string | undefined) ?? "collecting"}
-        submitted={submitted} memberCount={memberCount} need={needMap} days={days}
+        submitted={submitted} memberCount={memberCount} need={needMap} days={days} subCounts={subCounts}
       />
     </div>
   );

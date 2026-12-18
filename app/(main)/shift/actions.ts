@@ -68,11 +68,56 @@ export async function setShiftNeed(i: { store: string; dow: "weekday" | "holiday
   const { error } = await sb.rpc("set_shift_need", { p_store: i.store, p_dow: i.dow, p_slot: i.slot, p_count: i.count });
   return { ok: !error, error: err(error) };
 }
-// 店長：出勤のお願いを送る
+// 店長：出勤のお願いを送る（返り値は group_id）
 export async function shiftAskSend(i: { store: string; date: string; start: number; end: number; message: string; persons: string[] }) {
   const sb = await createClient();
   const { data, error } = await sb.rpc("shift_ask_send", { p_store: i.store, p_date: i.date, p_start: i.start, p_end: i.end, p_message: i.message || null, p_persons: i.persons });
-  return { ok: !error, error: err(error), n: typeof data === "number" ? data : 0 };
+  return { ok: !error, error: err(error), group: (data as string | null) ?? null, n: i.persons.length };
+}
+// 1人決まったら、同じお願いのほかの人を「もう決まりました」に
+export async function shiftAskCloseSiblings(i: { id: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("shift_ask_close_siblings", { p_id: i.id });
+  return { ok: !error, error: err(error) };
+}
+// A: 提出する／今回は入れる日なし
+export async function shiftSubmit(i: { store: string; date: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("shift_submit", { p_store: i.store, p_date: i.date });
+  return { ok: !error, error: err(error) };
+}
+export async function shiftSubmitNone(i: { store: string; date: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("shift_submit_none", { p_store: i.store, p_date: i.date });
+  return { ok: !error, error: err(error) };
+}
+// B: アルバイトの提出の時間ルール
+export async function setShiftPartRule(i: { store: string; on: boolean; starts: number[]; end: number }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("set_shift_part_rule", { p_store: i.store, p_on: i.on, p_starts: i.starts, p_end: i.end });
+  return { ok: !error, error: err(error) };
+}
+// E: 日ごとの必要人数の上書き
+export async function setShiftNeedOverride(i: { store: string; date: string; slot: "lunch" | "dinner"; count: number | null; reason: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("set_shift_need_override", { p_store: i.store, p_date: i.date, p_slot: i.slot, p_count: i.count, p_reason: i.reason || null });
+  return { ok: !error, error: err(error) };
+}
+// F: この時間だけでも募集
+export async function shiftWantCreate(i: { store: string; date: string; start: number; end: number; count: number; message: string }) {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("shift_want_create", { p_store: i.store, p_date: i.date, p_start: i.start, p_end: i.end, p_count: i.count, p_message: i.message || null });
+  return { ok: !error, error: err(error), id: (data as string | null) ?? null };
+}
+export async function shiftWantApply(i: { want: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("shift_want_apply", { p_want: i.want });
+  return { ok: !error, error: err(error) };
+}
+export async function shiftWantClose(i: { want: string; status: "filled" | "closed" | "open" }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("shift_want_close", { p_want: i.want, p_status: i.status });
+  return { ok: !error, error: err(error) };
 }
 // 店長：1日分のシフトを保存（③④の作成画面から）
 export async function shiftSaveDay(i: { store: string; date: string; rows: unknown[] }) {
@@ -85,6 +130,18 @@ export async function shiftPublish(i: { period: string }) {
   const sb = await createClient();
   const { error } = await sb.rpc("shift_publish", { p_period: i.period });
   return { ok: !error, error: err(error) };
+}
+// 店長：代わり候補を並べる
+export async function shiftCoverCandidates(i: { store: string; date: string; start: number; end: number }) {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("shift_cover_candidates", { p_store: i.store, p_date: i.date, p_start: i.start, p_end: i.end });
+  return { ok: !error, error: err(error), rows: (data ?? []) as { person_id: string; name: string; rank: number; month_count: number; week_hours: number; under18: boolean }[] };
+}
+// 店長：公開前チェック
+export async function shiftPublishCheck(i: { period: string }) {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("shift_publish_check", { p_period: i.period });
+  return { ok: !error, error: err(error), rows: (data ?? []) as { kind: string; business_date: string | null; detail: string }[] };
 }
 // 店の設定（時間帯・締切・シフト機能ON）
 export async function setShiftStoreSetting(i: { store: string; ls: number; le: number; ds: number; de: number; da: number; db: number; use: boolean; useTc: boolean }) {

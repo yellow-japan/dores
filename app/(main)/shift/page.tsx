@@ -23,10 +23,13 @@ export default async function ShiftPage() {
   if (!storeId) return <div className="mx-auto max-w-md p-6 text-white/80">所属している店舗がありません。店長にご確認ください。</div>;
 
   // 店ごとのスイッチ：この店が use_shifts オフなら、シフト機能は出さない（らくしふのまま）
-  const { data: sss } = await supabase.from("shift_store_setting").select("use_shifts").eq("store_id", storeId).maybeSingle();
+  const { data: sss } = await supabase.from("shift_store_setting").select("use_shifts, part_rule_on, part_starts, part_end").eq("store_id", storeId).maybeSingle();
   if ((sss?.use_shifts as boolean | undefined) !== true) {
     return <div className="mx-auto max-w-md p-6 text-white/80">このお店（{storeName}）はまだシフト機能を使っていません。いまはらくしふをご利用ください。</div>;
   }
+  const partRule = (sss?.part_rule_on as boolean | undefined) === true
+    ? { starts: (sss?.part_starts as number[] | undefined) ?? [600, 630], end: (sss?.part_end as number | undefined) ?? 1380 }
+    : null;
 
   const { data: eh } = await supabase.from("employment_history").select("kind").eq("person_id", me.id).order("start_on", { ascending: false }).limit(1).maybeSingle();
   const isEmployee = (eh?.kind as string | undefined) === "employee";
@@ -39,15 +42,24 @@ export default async function ShiftPage() {
     per = shiftPeriodFor(nextStart.toISOString().slice(0, 10));
   }
 
-  // 日ごとの件数（人数オーバー判定）・自分の希望・休み希望・お願い・確定シフト
-  const [{ data: counts }, { data: myReq }, { data: dayOff }, { data: asks }, { data: confirmed }, { data: stores }] = await Promise.all([
+  // 提出する期間のID（提出状態用）
+  const { data: periodRow } = await supabase.from("shift_periods").select("id").eq("store_id", storeId).eq("start_on", per.start).maybeSingle();
+  const periodId = (periodRow?.id as string | undefined) ?? null;
+
+  // 日ごとの件数（人数オーバー判定）・自分の希望・休み希望・お願い・確定シフト・提出状態・募集
+  const [{ data: counts }, { data: myReq }, { data: dayOff }, { data: asks }, { data: confirmed }, { data: stores }, { data: subRow }, { data: wants }] = await Promise.all([
     supabase.rpc("shift_day_counts", { p_store: storeId, p_start: per.start, p_end: per.end }),
     supabase.from("shift_requests").select("business_date, start_min, end_min, memo, help_ok, help_stores").eq("person_id", me.id).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_day_off").select("business_date").eq("person_id", me.id).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_asks").select("id, business_date, start_min, end_min, message, status").eq("person_id", me.id).eq("status", "sent").order("business_date"),
-    supabase.from("shifts").select("business_date, segments").eq("store_id", storeId).eq("person_id", me.id).gte("business_date", today).order("business_date"),
+    supabase.from("shifts").select("business_date, segments, by_request").eq("store_id", storeId).eq("person_id", me.id).gte("business_date", today).order("business_date"),
     supabase.from("stores").select("id, name").neq("id", storeId).neq("status", "closed").order("name"),
+    periodId ? supabase.from("shift_submissions").select("status").eq("period_id", periodId).eq("person_id", me.id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("shift_wants").select("id, business_date, start_min, end_min, count, message").eq("store_id", storeId).eq("status", "open").gte("business_date", per.start).lte("business_date", per.end).order("business_date"),
   ]);
+  const submitStatus = ((subRow as { status?: string } | null)?.status) ?? "todo";
+  const wantRows = ((wants ?? []) as { id: string; business_date: string; start_min: number; end_min: number; count: number; message: string | null }[])
+    .map((w) => ({ id: w.id, date: w.business_date.slice(0, 10), start: w.start_min, end: w.end_min, count: w.count, message: w.message ?? "" }));
 
   const cmap = new Map(((counts ?? []) as { business_date: string; lunch: number; dinner: number; need_lunch: number; need_dinner: number }[]).map((c) => [c.business_date.slice(0, 10), c]));
   const rmap = new Map(((myReq ?? []) as { business_date: string; start_min: number; end_min: number; memo: string | null; help_ok: boolean; help_stores: string[] }[]).map((r) => [r.business_date.slice(0, 10), r]));
@@ -66,7 +78,7 @@ export default async function ShiftPage() {
   }
   const askRows: AskRow[] = ((asks ?? []) as { id: string; business_date: string; start_min: number | null; end_min: number | null; message: string | null; status: string }[])
     .map((a) => ({ id: a.id, date: a.business_date.slice(0, 10), start: a.start_min, end: a.end_min, message: a.message ?? "" }));
-  const confirmedDays = ((confirmed ?? []) as { business_date: string; segments: { start: number; end: number }[] }[]).map((c) => ({ date: c.business_date.slice(0, 10), segments: c.segments ?? [] }));
+  const confirmedDays = ((confirmed ?? []) as { business_date: string; segments: { start: number; end: number }[]; by_request: boolean }[]).map((c) => ({ date: c.business_date.slice(0, 10), segments: c.segments ?? [], byRequest: c.by_request }));
 
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-28 pt-4">
@@ -76,6 +88,7 @@ export default async function ShiftPage() {
         periodStart={per.start} periodEnd={per.end} deadline={per.deadline} today={today}
         days={days} asks={askRows} confirmed={confirmedDays}
         otherStores={((stores ?? []) as { id: string; name: string }[])}
+        partRule={partRule} submitStatus={submitStatus} wants={wantRows}
       />
     </div>
   );
