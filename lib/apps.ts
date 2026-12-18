@@ -20,14 +20,14 @@ export const FEATURE_HREF: Record<string, string> = {
   store_people_power: "/store?tab=people",
   meeting_notes: "/store?tab=meeting",
   budget_admin: "/budget",
+  shifts: "/shift",
+  timecard: "/timecard",
 };
 
 // まだ画面が無い機能（準備中で出す。available にはしない想定）。
 export const FEATURE_NO_ROUTE_YET = new Set<string>([
-  "shifts",
   "quests",
   "skill_radar",
-  "timecard",
   "interview_sheet",
 ]);
 

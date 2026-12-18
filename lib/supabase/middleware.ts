@@ -74,6 +74,7 @@ export async function updateSession(request: NextRequest) {
     path === "/sw.js" ||
     path.startsWith("/pwa") ||
     path.startsWith("/preview") ||
+    path.startsWith("/timecard/kiosk") || // お店のiPadの打刻画面（ログイン不要・端末の鍵で認証）
     path.startsWith("/auth");
 
   const info = await resolveHost(supabase, request.headers.get("host"));
