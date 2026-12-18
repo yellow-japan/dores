@@ -91,10 +91,10 @@ export async function shiftSubmitNone(i: { store: string; date: string }) {
   const { error } = await sb.rpc("shift_submit_none", { p_store: i.store, p_date: i.date });
   return { ok: !error, error: err(error) };
 }
-// B: アルバイトの提出の時間ルール
-export async function setShiftPartRule(i: { store: string; on: boolean; starts: number[]; end: number }) {
+// B: アルバイトの提出の時間ルール（会社ごと・本部だけ）
+export async function setShiftCompanyRule(i: { on: boolean; starts: number[]; end: number }) {
   const sb = await createClient();
-  const { error } = await sb.rpc("set_shift_part_rule", { p_store: i.store, p_on: i.on, p_starts: i.starts, p_end: i.end });
+  const { error } = await sb.rpc("set_shift_company_rule", { p_on: i.on, p_starts: i.starts, p_end: i.end });
   return { ok: !error, error: err(error) };
 }
 // E: 日ごとの必要人数の上書き

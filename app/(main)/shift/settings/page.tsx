@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { featureStates, stateOf } from "@/lib/widgets";
 import { getViewableStores } from "@/lib/store-page";
 import StoreShiftSettings, { type Settings } from "@/components/shift/StoreShiftSettings";
+import CompanyRuleEditor from "@/components/shift/CompanyRuleEditor";
+import { getIsMas } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +24,14 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
   const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
   if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">店の設定ができるのは店長以上・SV・本部だけです。</div>;
 
-  const [{ data: row }, { data: needRows }] = await Promise.all([
-    supabase.from("shift_store_setting").select("lunch_start, lunch_end, dinner_start, dinner_end, deadline_a_day, deadline_b_day, use_shifts, use_timecard, part_rule_on, part_starts, part_end").eq("store_id", storeId).maybeSingle(),
+  const [{ data: row }, { data: needRows }, { data: crRows }, isMas] = await Promise.all([
+    supabase.from("shift_store_setting").select("lunch_start, lunch_end, dinner_start, dinner_end, deadline_a_day, deadline_b_day, use_shifts, use_timecard").eq("store_id", storeId).maybeSingle(),
     supabase.from("shift_need").select("dow_kind, slot, need_count").eq("store_id", storeId),
+    supabase.rpc("my_shift_company_rule"),
+    getIsMas(supabase),
   ]);
+  const cr = (Array.isArray(crRows) ? crRows[0] : crRows) as { part_rule_on: boolean; part_starts: number[]; part_end: number } | null;
+  const companyRule = { on: cr?.part_rule_on ?? false, starts: cr?.part_starts ?? [600, 630], end: cr?.part_end ?? 1380 };
   const nmap: Record<string, number> = {};
   for (const n of (needRows ?? []) as { dow_kind: string; slot: string; need_count: number }[]) nmap[`${n.dow_kind}:${n.slot}`] = n.need_count;
   const settings: Settings = {
@@ -35,7 +41,6 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
     useShifts: (row?.use_shifts as boolean) ?? false, useTimecard: (row?.use_timecard as boolean) ?? false,
     needWeekdayLunch: nmap["weekday:lunch"] ?? 0, needWeekdayDinner: nmap["weekday:dinner"] ?? 0,
     needHolidayLunch: nmap["holiday:lunch"] ?? 0, needHolidayDinner: nmap["holiday:dinner"] ?? 0,
-    partRuleOn: (row?.part_rule_on as boolean) ?? false, partStarts: (row?.part_starts as number[]) ?? [600, 630], partEnd: (row?.part_end as number) ?? 1410,
   };
 
   return (
@@ -49,6 +54,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
           {stores.map((s) => <Link key={s.id} href={`/shift/settings?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-amber-400 text-black font-bold" : "border border-white/15 bg-black/25 text-white/80"}`}>{s.name}</Link>)}
         </div>
       )}
+      <div className="mt-3"><CompanyRuleEditor canEdit={isMas} initial={companyRule} /></div>
       <StoreShiftSettings storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} />
     </div>
   );

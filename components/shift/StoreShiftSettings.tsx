@@ -1,15 +1,13 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { setShiftStoreSetting, setShiftNeed, setShiftPartRule } from "@/app/(main)/shift/actions";
+import { setShiftStoreSetting, setShiftNeed } from "@/app/(main)/shift/actions";
 
 export type Settings = {
   lunchStart: number; lunchEnd: number; dinnerStart: number; dinnerEnd: number;
   deadlineADay: number; deadlineBDay: number; useShifts: boolean; useTimecard: boolean;
   needWeekdayLunch: number; needWeekdayDinner: number; needHolidayLunch: number; needHolidayDinner: number;
-  partRuleOn: boolean; partStarts: number[]; partEnd: number;
 };
-const START_PALETTE = [540, 570, 600, 630, 660, 690, 1020, 1080]; // 9:00〜18:00
 const toT = (min: number) => `${String(Math.floor((min % 1440) / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
@@ -32,11 +30,7 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
       ["holiday", "lunch", s.needHolidayLunch], ["holiday", "dinner", s.needHolidayDinner],
     ];
     for (const [dow, slot, count] of needs) await setShiftNeed({ store: storeId, dow, slot, count });
-    // B: アルバイトの提出の時間ルール
-    const pr = await setShiftPartRule({ store: storeId, on: s.partRuleOn, starts: [...s.partStarts].sort((a, b) => a - b), end: s.partEnd });
-    setBusy(false);
-    if (!pr.ok) { setMsg({ ok: false, text: pr.error ?? "保存できませんでした" }); return; }
-    setMsg({ ok: true, text: "保存しました" }); router.refresh();
+    setBusy(false); setMsg({ ok: true, text: "保存しました" }); router.refresh();
   }
 
   const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-4 backdrop-blur-xl";
@@ -90,30 +84,6 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
           <span className="text-center"><Num v={s.needHolidayDinner} on={(n) => set("needHolidayDinner", n)} /></span>
         </div>
         <p className="mt-1 text-[11px] text-white/45">この人数をこえた時間帯は、希望のときに「人数オーバー」と出ます（止めません）。</p>
-      </section>
-
-      {/* B: アルバイトの提出の時間ルール */}
-      <section className={panel}>
-        <label className="flex items-center gap-2 text-sm font-bold text-white">
-          <input type="checkbox" checked={s.partRuleOn} onChange={(e) => set("partRuleOn", e.target.checked)} className="h-4 w-4" />
-          アルバイトの提出の時間を決める
-        </label>
-        <p className="mt-1 text-[11px] text-white/45">オンにすると、アルバイトは決まった時間（開始を選ぶだけ・終わりは固定）で出します。中抜けや自由入力は出しません。</p>
-        {s.partRuleOn && (
-          <div className="mt-2 space-y-2 text-sm text-white">
-            <div>
-              <p className="mb-1 text-xs text-white/60">開始（選べる時間・複数可）</p>
-              <div className="flex flex-wrap gap-1.5">
-                {START_PALETTE.map((m) => {
-                  const on = s.partStarts.includes(m);
-                  return <button key={m} type="button" onClick={() => set("partStarts", on ? s.partStarts.filter((x) => x !== m) : [...s.partStarts, m])}
-                    className={`rounded-lg border px-2.5 py-1 text-sm ${on ? "border-amber-300 bg-amber-400/20 text-amber-100" : "border-white/20 text-white/70"}`}>{toT(m)}</button>;
-                })}
-              </div>
-            </div>
-            <label>終わり（固定）<input type="time" value={toT(s.partEnd)} onChange={(e) => set("partEnd", toMin(e.target.value))} className={`ml-1 ${field}`} /></label>
-          </div>
-        )}
       </section>
 
       {msg && <p className={`text-sm ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}

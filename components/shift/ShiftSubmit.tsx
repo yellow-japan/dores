@@ -31,6 +31,8 @@ export default function ShiftSubmit(props: {
   const [bStart, setBStart] = useState("17:00");
   const [bEnd, setBEnd] = useState("22:00");
 
+  const maxStart = props.partRule && props.partRule.starts.length > 0 ? Math.max(...props.partRule.starts) : 0;
+  const ruleOk = (s: number, e: number) => !props.partRule || (s <= maxStart && e >= props.partRule.end);
   const past = props.today > props.deadline;
   const remain = Math.max(0, Math.ceil((new Date(props.deadline + "T00:00:00Z").getTime() - new Date(props.today + "T00:00:00Z").getTime()) / 86400000));
 
@@ -137,6 +139,7 @@ export default function ShiftSubmit(props: {
         ) : (
           <>
             <p className="mt-1 text-xs text-white/70">入れる日だけ、入れる時間を入れてください。正解はありません。「人数オーバー」は先に出た希望でお店の必要人数をこえた時間帯です（そのまま出せます）。</p>
+            {props.partRule && <p className="mt-1 text-xs text-amber-200/90">このお店では、{props.partRule.starts.map((s) => hhmm(s)).join(" か ")} から {hhmm(props.partRule.end)} まで を含む時間で出してください。</p>}
             {!past && !props.partRule && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button onClick={copyPrev} disabled={busy === "copy"} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">前回の希望をコピー</button>
@@ -188,12 +191,26 @@ export default function ShiftSubmit(props: {
                       )}
                     </div>
                   ) : past ? <p className="mt-1 text-xs text-white/40">締切終了</p> : props.partRule ? (
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      {props.partRule.starts.map((s) => (
-                        <button key={s} onClick={() => saveRuleReq(d.date, s)} disabled={busy === d.date}
-                          className="rounded-lg border border-amber-300/50 bg-amber-400/10 px-2.5 py-1 text-sm text-amber-100">{hhmm(s)}〜{hhmm(props.partRule!.end)}</button>
-                      ))}
-                    </div>
+                    editing === d.date ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <input type="time" value={start} max={toT(maxStart)} onChange={(e) => setStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
+                        <span className="text-white/60">〜</span>
+                        <input type="time" value={end} min={toT(props.partRule.end)} onChange={(e) => setEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
+                        <button onClick={() => saveReq(d.date)} disabled={busy === d.date || !ruleOk(toMin(start), toMin(end))} className="rounded bg-amber-400 px-2 py-0.5 text-sm font-bold text-black disabled:opacity-40">入れる</button>
+                        <button onClick={() => setEditing(null)} className="text-xs text-white/60">やめる</button>
+                        {!ruleOk(toMin(start), toMin(end)) && <span className="text-[11px] text-rose-300">{hhmm(maxStart)}までに始まり・{hhmm(props.partRule.end)}以降まで</span>}
+                      </div>
+                    ) : (
+                      <div className="mt-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {props.partRule.starts.map((s) => (
+                            <button key={s} onClick={() => saveRuleReq(d.date, s)} disabled={busy === d.date}
+                              className="rounded-lg border border-amber-300/50 bg-amber-400/10 px-2.5 py-1 text-sm text-amber-100">{hhmm(s)}〜{hhmm(props.partRule!.end)}</button>
+                          ))}
+                        </div>
+                        <button onClick={() => { setEditing(d.date); setStart("09:00"); setEnd(toT(Math.max(props.partRule!.end, 1410))); }} className="mt-1 text-xs text-white/60">ほかの時間で出す（9:00〜23:30 など）</button>
+                      </div>
+                    )
                   ) : editing === d.date ? (
                     <div className="mt-1 flex items-center gap-1">
                       <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />

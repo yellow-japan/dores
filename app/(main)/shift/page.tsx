@@ -23,13 +23,14 @@ export default async function ShiftPage() {
   if (!storeId) return <div className="mx-auto max-w-md p-6 text-white/80">所属している店舗がありません。店長にご確認ください。</div>;
 
   // 店ごとのスイッチ：この店が use_shifts オフなら、シフト機能は出さない（らくしふのまま）
-  const { data: sss } = await supabase.from("shift_store_setting").select("use_shifts, part_rule_on, part_starts, part_end").eq("store_id", storeId).maybeSingle();
+  const { data: sss } = await supabase.from("shift_store_setting").select("use_shifts").eq("store_id", storeId).maybeSingle();
   if ((sss?.use_shifts as boolean | undefined) !== true) {
     return <div className="mx-auto max-w-md p-6 text-white/80">このお店（{storeName}）はまだシフト機能を使っていません。いまはらくしふをご利用ください。</div>;
   }
-  const partRule = (sss?.part_rule_on as boolean | undefined) === true
-    ? { starts: (sss?.part_starts as number[] | undefined) ?? [600, 630], end: (sss?.part_end as number | undefined) ?? 1410 }
-    : null;
+  // アルバイトの提出の時間ルールは「会社ごと」
+  const { data: crRows } = await supabase.rpc("my_shift_company_rule");
+  const cr = (Array.isArray(crRows) ? crRows[0] : crRows) as { part_rule_on: boolean; part_starts: number[]; part_end: number } | null;
+  const partRule = cr?.part_rule_on ? { starts: cr.part_starts ?? [600, 630], end: cr.part_end ?? 1380 } : null;
 
   const { data: eh } = await supabase.from("employment_history").select("kind").eq("person_id", me.id).order("start_on", { ascending: false }).limit(1).maybeSingle();
   const isEmployee = (eh?.kind as string | undefined) === "employee";
