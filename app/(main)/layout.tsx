@@ -27,6 +27,8 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const showTasks = widgetAvailable(states, "task") && (me ? await canUseTasks(supabase) : false);
   // カレンダーのドックは、会社で使えるとき
   const showCalendar = widgetAvailable(states, "calendar");
+  // シフトのドックは、会社で使えるとき
+  const showShift = widgetAvailable(states, "shift");
   // 本人ページ(PRIVATE)は全員に出す（本部・運営も通知を受け取る側なので。代表決定 2026-12-12）
   const showPrivate = true;
   // 通知のベル（未確認件数）は、通知が使える会社の社員以上だけ（アルバイトは通知が無い）
@@ -69,6 +71,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         showReport={showReport}
         showTasks={showTasks}
         showCalendar={showCalendar}
+        showShift={showShift}
         showPrivate={showPrivate}
         showBell={showBell}
         bgDim={bgDim}

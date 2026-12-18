@@ -27,6 +27,7 @@ type Props = {
   layout?: HomeWidget[]; // 立場ごとの並び（運営が設定・無ければ既定）
   daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null; numbers?: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null } | null;
   tasks?: { open: number; overdue: number } | null;
+  shiftHome?: { big: string; sub: string; asks: number } | null; // シフト小窓（次の出勤・締切・お願い件数）
   agenda?: {
     today: { title: string; time: string; color: string; status: string }[];
     next: { title: string; date: string; time: string; color: string; status: string } | null;
@@ -62,7 +63,7 @@ const DEFAULT_LAYOUT: HomeWidget[] = [
   { widget_key: "myPeoplePower", size: "large", enabled: true },
 ];
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, showHqPeoplePower }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, shiftHome, showHqPeoplePower }: Props) {
   // 立場の並び順で、使える＆ONの部品だけを集める。tile＝小窓 / block＝横いっぱい。
   const TILE = new Set(["calendar", "myStore", "shift", "task", "apps", "store", "people", "recruiting", "peopleAnalytics"]);
   const visible = (layout && layout.length > 0 ? layout : DEFAULT_LAYOUT)
@@ -89,7 +90,18 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
       case "people": return <Tile href="/people" Icon={IconUser} title="人材" big="開く" sub="" />;
       case "recruiting": return <Tile href="/recruiting" Icon={IconUser} title="採用" big="開く" sub="" />;
       case "peopleAnalytics": return <Tile href="/people/analytics" Icon={IconChart} title="人材分析" big="開く" sub="" />;
-      case "shift": return <Tile Icon={IconClock} title="シフト" big="—" sub="準備中" />;
+      case "shift":
+        if (!shiftHome) return <Tile Icon={IconClock} title="シフト" big="—" sub="準備中" />;
+        return (
+          <Link href="/shift" className="block h-full rounded-2xl border border-white/12 bg-black/30 p-3.5 backdrop-blur-md transition hover:bg-black/40">
+            <div className="flex items-center justify-between text-white/80">
+              <span className="flex items-center gap-1.5"><IconClock className="h-4 w-4" /><span className="text-sm font-medium">シフト</span></span>
+              {shiftHome.asks > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-black">お願い{shiftHome.asks}</span>}
+            </div>
+            <p className="mt-1 text-xl font-black text-white">{shiftHome.big}</p>
+            <p className="text-xs text-white/55">{shiftHome.sub}</p>
+          </Link>
+        );
       case "task":
         return tasks ? (
           <Link href="/tasks" className="block h-full rounded-2xl border border-white/12 bg-black/30 p-3.5 backdrop-blur-md transition hover:bg-black/40">

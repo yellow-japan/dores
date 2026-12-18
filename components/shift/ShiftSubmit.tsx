@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { shiftRequestUpsert, shiftRequestDelete, shiftDayOffSet, shiftAskReply } from "@/app/(main)/shift/actions";
+import { shiftRequestUpsert, shiftRequestDelete, shiftDayOffSet, shiftAskReply, shiftCopyPrev, shiftBulkFill } from "@/app/(main)/shift/actions";
 import { hhmm } from "@/lib/shifts";
 
 export type DayRow = { date: string; dow: number; lunchOver: boolean; dinnerOver: boolean; dayOff: boolean;
@@ -23,6 +23,9 @@ export default function ShiftSubmit(props: {
   const [editing, setEditing] = useState<string | null>(null);
   const [start, setStart] = useState("17:00");
   const [end, setEnd] = useState("22:00");
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bStart, setBStart] = useState("17:00");
+  const [bEnd, setBEnd] = useState("22:00");
 
   const past = props.today > props.deadline;
   const remain = Math.max(0, Math.ceil((new Date(props.deadline + "T00:00:00Z").getTime() - new Date(props.today + "T00:00:00Z").getTime()) / 86400000));
@@ -36,6 +39,18 @@ export default function ShiftSubmit(props: {
   async function toggleHelp(date: string, on: boolean, stores: string[]) { const r = props.days.find((d) => d.date === date)?.req; if (!r) return; setBusy(date); await shiftRequestUpsert({ store: props.storeId, date, person: props.personId, start: r.start, end: r.end, memo: r.memo, helpOk: on, helpStores: stores }); setBusy(""); router.refresh(); }
   async function dayOff(date: string) { setBusy(date); const r = await shiftDayOffSet({ store: props.storeId, date }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
   async function reply(id: string, yes: boolean) { setBusy(id); const r = await shiftAskReply({ id, yes }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
+  async function copyPrev() {
+    setBusy("copy"); setMsg("");
+    const r = await shiftCopyPrev({ store: props.storeId, personId: props.personId, periodStart: props.periodStart, periodEnd: props.periodEnd });
+    setBusy(""); if (r.n > 0) { router.refresh(); setMsg(`前回から${r.n}日ぶんコピーしました`); } else setMsg("コピーできる前回の希望がありませんでした");
+  }
+  async function bulkFill() {
+    const empty = props.days.filter((d) => !d.req).map((d) => d.date);
+    if (empty.length === 0) { setMsg("入れていない日がありません"); return; }
+    setBusy("bulk"); setMsg("");
+    const r = await shiftBulkFill({ store: props.storeId, personId: props.personId, dates: empty, start: toMin(bStart), end: toMin(bEnd) });
+    setBusy(""); setBulkOpen(false); if (r.n > 0) { router.refresh(); setMsg(`${r.n}日に ${bStart}〜${bEnd} を入れました`); } else setMsg("入れられませんでした");
+  }
 
   const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl";
   return (
@@ -84,6 +99,21 @@ export default function ShiftSubmit(props: {
         ) : (
           <>
             <p className="mt-1 text-xs text-white/70">入れる日だけ、入れる時間を入れてください。正解はありません。「人数オーバー」は先に出た希望でお店の必要人数をこえた時間帯です（そのまま出せます）。</p>
+            {!past && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button onClick={copyPrev} disabled={busy === "copy"} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">前回の希望をコピー</button>
+                <button onClick={() => setBulkOpen((v) => !v)} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">同じ時間をまとめて入れる</button>
+              </div>
+            )}
+            {bulkOpen && !past && (
+              <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-white/15 bg-black/25 px-3 py-2">
+                <span className="text-xs text-white/70">入れていない日ぜんぶに</span>
+                <input type="time" value={bStart} onChange={(e) => setBStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
+                <span className="text-white/60">〜</span>
+                <input type="time" value={bEnd} onChange={(e) => setBEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
+                <button onClick={bulkFill} disabled={busy === "bulk"} className="rounded bg-amber-400 px-2 py-0.5 text-sm font-bold text-black">入れる</button>
+              </div>
+            )}
             <div className="mt-2 space-y-1.5">
               {props.days.map((d) => (
                 <div key={d.date} className="rounded-lg border border-white/12 bg-black/25 px-3 py-2">

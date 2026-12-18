@@ -10,6 +10,7 @@ type Props = {
   showReport?: boolean;
   showTasks?: boolean;
   showCalendar?: boolean;
+  showShift?: boolean;
   showPrivate?: boolean;
   showBell?: boolean;
   bgDim?: boolean;
@@ -18,7 +19,7 @@ type Props = {
 
 // 全画面共通の枠：背景イラスト＋暗い膜／上部「DO'reS｜会社名＋店舗名」／下部ドック
 // bgDim（本人設定「背景を薄くする」）がオンのときは、背景をぼかして暗い膜を濃くする。
-export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showPrivate, showBell, bgDim, children }: Props) {
+export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showShift, showPrivate, showBell, bgDim, children }: Props) {
   return (
     <div className="relative min-h-dvh overflow-x-hidden">
       {/* 背景イラスト（薄くする設定のときは少し拡大してぼかす） */}
@@ -50,7 +51,7 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
         {children}
       </main>
 
-      <Dock showReport={showReport} showTasks={showTasks} showCalendar={showCalendar} showPrivate={showPrivate} />
+      <Dock showReport={showReport} showTasks={showTasks} showCalendar={showCalendar} showShift={showShift} showPrivate={showPrivate} />
       <PwaBoot />
     </div>
   );

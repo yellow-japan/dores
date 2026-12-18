@@ -9,6 +9,7 @@ import { getDailyItems, getReportForDate, isDailyWriter, isDailyExempt, isDayOff
 import { canUseTasks, getMyTasks } from "@/lib/tasks";
 import { getHomeAgenda } from "@/lib/calendar";
 import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
+import { shiftPeriodFor, hhmm } from "@/lib/shifts";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -85,6 +86,40 @@ export default async function HomePage() {
     tasks = { open: open.length, overdue: open.filter((t) => t.due_on && t.due_on < today).length };
   }
 
+  // 「シフト」小窓：使える＆店に所属しているとき。次の出勤／提出の締切／出勤のお願いの件数。
+  let shiftHome: Parameters<typeof HomeView>[0]["shiftHome"] = null;
+  if (show.shift && me) {
+    const { data: asg } = await supabase.from("assignments").select("store_id").eq("person_id", me.id).is("end_on", null).not("store_id", "is", null).limit(1).maybeSingle();
+    const sid = (asg?.store_id as string | undefined) ?? null;
+    if (sid) {
+      const today = jstToday();
+      let per = shiftPeriodFor(today);
+      if (today > per.deadline) { const n = new Date(per.end + "T00:00:00Z"); n.setUTCDate(n.getUTCDate() + 1); per = shiftPeriodFor(n.toISOString().slice(0, 10)); }
+      const [{ data: nextShift }, { data: asks }, { data: reqs }, { data: offs }] = await Promise.all([
+        supabase.from("shifts").select("business_date, segments").eq("store_id", sid).eq("person_id", me.id).gte("business_date", today).order("business_date").limit(1).maybeSingle(),
+        supabase.from("shift_asks").select("id").eq("person_id", me.id).eq("status", "sent"),
+        supabase.from("shift_requests").select("business_date").eq("person_id", me.id).gte("business_date", per.start).lte("business_date", per.end).limit(1),
+        supabase.from("shift_day_off").select("business_date").eq("person_id", me.id).gte("business_date", per.start).lte("business_date", per.end).limit(1),
+      ]);
+      const asksN = ((asks ?? []) as { id: string }[]).length;
+      const submitted = ((reqs ?? []) as unknown[]).length > 0 || ((offs ?? []) as unknown[]).length > 0;
+      const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
+      let big = "—", sub = "";
+      const ns = nextShift as { business_date: string; segments: { start: number; end: number }[] } | null;
+      if (ns) {
+        big = md(ns.business_date);
+        const seg = (ns.segments ?? [])[0];
+        sub = seg ? `次の出勤 ${hhmm(seg.start)}〜` : "次の出勤";
+      } else if (!submitted && today <= per.deadline) {
+        const remain = Math.max(0, Math.ceil((new Date(per.deadline + "T00:00:00Z").getTime() - new Date(today + "T00:00:00Z").getTime()) / 86400000));
+        big = "提出"; sub = `締切 ${md(per.deadline)}・あと${remain}日`;
+      } else {
+        sub = submitted ? "提出ずみ" : `締切 ${md(per.deadline)}`;
+      }
+      shiftHome = { big, sub, asks: asksN };
+    }
+  }
+
   // 「カレンダー」小窓：使えるときだけ、今日の予定と次の予定を出す
   let agenda: Parameters<typeof HomeView>[0]["agenda"] = null;
   if (show.calendar) {
@@ -119,6 +154,7 @@ export default async function HomePage() {
         daily={daily}
         tasks={tasks}
         agenda={agenda}
+        shiftHome={shiftHome}
         showHqPeoplePower={showHqPeoplePower}
       />
     </div>
