@@ -20,8 +20,11 @@ export default function ShiftSubmit(props: {
   partRule: { starts: number[]; end: number } | null; // アルバイトの提出の時間ルール（オンのとき）
   submitStatus: string; // draft/submitted/none/todo
   wants: WantRow[]; // この時間だけでも募集
+  storeDays: { date: string; rows: { name: string; segs: { start: number; end: number }[]; work: string; byRequest: boolean }[] }[]; // お店のシフト（公開済み）
+  myHelp: { date: string; segs: { start: number; end: number }[]; storeName: string }[]; // 自分がヘルプで行く日
 }) {
   const router = useRouter();
+  const [tab, setTab] = useState<"mine" | "store">("mine");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -77,8 +80,32 @@ export default function ShiftSubmit(props: {
   }
 
   const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl";
+  const seg = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black font-bold" : "border border-white/15 bg-black/25 text-white/80"}`;
   return (
     <div className="mt-3 space-y-4">
+      <div className="flex gap-1.5">
+        <button onClick={() => setTab("mine")} className={seg(tab === "mine")}>自分のシフト</button>
+        <button onClick={() => setTab("store")} className={seg(tab === "store")}>お店のシフト</button>
+      </div>
+
+      {tab === "store" ? (
+        <section className={panel}>
+          <p className="text-sm font-bold text-white">お店のシフト（公開ぶん）</p>
+          {props.storeDays.length === 0 ? <p className="mt-1 text-xs text-white/55">公開されたシフトはまだありません。</p> : (
+            <div className="mt-2 space-y-2">
+              {props.storeDays.map((d) => (
+                <div key={d.date} className="rounded-lg border border-white/10 bg-black/25 px-3 py-2">
+                  <p className="text-sm font-bold text-white">{md(d.date)}</p>
+                  <ul className="mt-0.5 space-y-0.5 text-sm text-white/85">
+                    {d.rows.map((r, i) => <li key={i}>{r.name}　{r.segs.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" / ")}{r.work !== "store" && <span className="ml-1 text-xs text-violet-200">{({ meeting: "MTG", recruit: "採用", conference: "会議" } as Record<string, string>)[r.work] ?? ""}</span>}{r.byRequest && <span className="ml-1 text-xs text-amber-200">お願い</span>}</li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (<>
+
       {/* 店長からの出勤のお願い */}
       {props.asks.map((a) => (
         <div key={a.id} className="rounded-2xl border border-amber-300/50 bg-amber-400/15 p-3">
@@ -107,12 +134,13 @@ export default function ShiftSubmit(props: {
         </section>
       )}
 
-      {/* 次の出勤（確定） */}
-      {props.confirmed.length > 0 && (
+      {/* 次の出勤（確定）＋ヘルプで行く日 */}
+      {(props.confirmed.length > 0 || props.myHelp.length > 0) && (
         <section className={panel}>
           <p className="text-sm font-bold text-white">次の出勤（確定）</p>
           <ul className="mt-1 space-y-0.5 text-sm text-white/85">
             {props.confirmed.slice(0, 8).map((c) => <li key={c.date}>{md(c.date)}　{c.segments.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" ")}{c.byRequest && <span className="ml-1 text-xs text-amber-200">お店のお願いで短い時間です</span>}</li>)}
+            {props.myHelp.slice(0, 8).map((h, i) => <li key={"h" + i} className="text-teal-200">{md(h.date)}　{h.segs.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" ")}　{h.storeName}（ヘルプ）</li>)}
           </ul>
         </section>
       )}
@@ -240,6 +268,7 @@ export default function ShiftSubmit(props: {
         )}
         {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
       </section>
+      </>)}
     </div>
   );
 }

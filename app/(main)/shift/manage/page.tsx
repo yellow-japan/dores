@@ -37,6 +37,16 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
   const needMap: Record<string, number> = {};
   for (const n of (need ?? []) as { dow_kind: string; slot: string; need_count: number }[]) needMap[`${n.dow_kind}:${n.slot}`] = n.need_count;
   const submitted = new Set(((reqs ?? []) as { person_id: string }[]).map((r) => r.person_id)).size;
+  // 出勤回数（今月）：人ごと＋（本部）店ごとの平均
+  const month = today.slice(0, 7) + "-01";
+  const { data: isMas } = await supabase.rpc("is_mas");
+  const [{ data: att }, { data: byStore }] = await Promise.all([
+    supabase.rpc("shift_attendance_counts", { p_store: storeId, p_month: month }),
+    isMas ? supabase.rpc("shift_attendance_by_store", { p_month: month }) : Promise.resolve({ data: [] }),
+  ]);
+  const attendance = ((att ?? []) as { person_id: string; name: string; planned: number; actual: number }[]);
+  const storeAvg = ((byStore ?? []) as { store_id: string; name: string; avg_planned: number; ppl: number }[]);
+
   // 提出状況（提出済み/途中/まだ/入れる日なし）
   const subCounts = { submitted: 0, draft: 0, none: 0, todo: 0 };
   if (periodRow?.id) {
@@ -77,6 +87,7 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
         storeId={storeId} periodStart={per.start} periodEnd={per.end} deadline={per.deadline}
         periodId={(periodRow?.id as string | undefined) ?? null} status={(periodRow?.status as string | undefined) ?? "collecting"}
         submitted={submitted} memberCount={memberCount} need={needMap} days={days} subCounts={subCounts}
+        attendance={attendance} storeAvg={storeAvg} attMonth={month}
       />
     </div>
   );

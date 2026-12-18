@@ -58,6 +58,16 @@ export default async function ShiftPage() {
     periodId ? supabase.from("shift_submissions").select("status").eq("period_id", periodId).eq("person_id", me.id).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("shift_wants").select("id, business_date, start_min, end_min, count, message").eq("store_id", storeId).eq("status", "open").gte("business_date", per.start).lte("business_date", per.end).order("business_date"),
   ]);
+  // お店のシフト（公開済みだけ・RLSで絞られる）・自分のヘルプ（よその店へ行く日）
+  const [{ data: storeShifts }, { data: myHelp }] = await Promise.all([
+    supabase.from("shifts").select("business_date, person_id, segments, work, by_request, people(display_name)").eq("store_id", storeId).gte("business_date", today).order("business_date"),
+    supabase.from("labor_help").select("business_date, segments, to_store, stores:to_store(name)").eq("person_id", me.id).gte("business_date", today).order("business_date"),
+  ]);
+  const storeDays = Object.values(((storeShifts ?? []) as unknown as { business_date: string; person_id: string | null; segments: { start: number; end: number }[]; work: string; by_request: boolean; people: { display_name: string } | null }[])
+    .reduce((acc, s) => { const d = s.business_date.slice(0, 10); (acc[d] ??= { date: d, rows: [] }).rows.push({ name: s.people?.display_name ?? "—", segs: s.segments ?? [], work: s.work, byRequest: s.by_request }); return acc; }, {} as Record<string, { date: string; rows: { name: string; segs: { start: number; end: number }[]; work: string; byRequest: boolean }[] }>))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const myHelpDays = ((myHelp ?? []) as unknown as { business_date: string; segments: { start: number; end: number }[]; to_store: string; stores: { name: string } | null }[])
+    .map((h) => ({ date: h.business_date.slice(0, 10), segs: h.segments ?? [], storeName: h.stores?.name ?? "よその店" }));
   const submitStatus = ((subRow as { status?: string } | null)?.status) ?? "todo";
   const wantRows = ((wants ?? []) as { id: string; business_date: string; start_min: number; end_min: number; count: number; message: string | null }[])
     .map((w) => ({ id: w.id, date: w.business_date.slice(0, 10), start: w.start_min, end: w.end_min, count: w.count, message: w.message ?? "" }));
@@ -90,6 +100,7 @@ export default async function ShiftPage() {
         days={days} asks={askRows} confirmed={confirmedDays}
         otherStores={((stores ?? []) as { id: string; name: string }[])}
         partRule={partRule} submitStatus={submitStatus} wants={wantRows}
+        storeDays={storeDays} myHelp={myHelpDays}
       />
     </div>
   );

@@ -21,6 +21,9 @@ export default function ShiftManage(props: {
   storeId: string; periodStart: string; periodEnd: string; deadline: string; periodId: string | null; status: string;
   submitted: number; memberCount: number; need: Record<string, number>; days: MDay[];
   subCounts?: { submitted: number; draft: number; none: number; todo: number };
+  attendance?: { person_id: string; name: string; planned: number; actual: number }[];
+  storeAvg?: { store_id: string; name: string; avg_planned: number; ppl: number }[];
+  attMonth?: string;
 }) {
   const router = useRouter();
   const [need, setNeed] = useState(props.need);
@@ -96,6 +99,34 @@ export default function ShiftManage(props: {
           </table>
         </div>
       </section>
+
+      {/* 出勤回数（今月） */}
+      {props.attendance && props.attendance.length > 0 && (
+        <section className="rounded-2xl border border-white/12 bg-black/25 p-3">
+          <p className="text-sm font-bold text-white">出勤回数（{props.attMonth?.slice(0, 7)}）</p>
+          <p className="mt-0.5 text-[11px] text-white/45">予定＝確定シフト（店舗勤務・ヘルプで行った日を含む）／実績＝打刻のある日。アルバイトには自分の回数だけ見えます。</p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead><tr className="text-left text-xs text-white/55"><th className="py-1 pr-3">名前</th><th className="pr-3">予定</th><th className="pr-3">実績</th></tr></thead>
+              <tbody>
+                {props.attendance.map((a) => (
+                  <tr key={a.person_id} className="border-t border-white/8"><td className="py-1 pr-3 text-white">{a.name}</td><td className="pr-3 text-white/85">{a.planned}回</td><td className="pr-3 text-white/70">{a.actual > 0 ? `${a.actual}回` : "—"}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {props.storeAvg && props.storeAvg.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-bold text-white/70">店ごとのアルバイト平均出勤回数（本部）</p>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {props.storeAvg.map((s) => (
+                  <span key={s.store_id} className={`rounded-lg border px-2.5 py-1 text-xs ${s.store_id === props.storeId ? "border-amber-300 bg-amber-400/15 text-amber-100" : "border-white/15 bg-black/25 text-white/80"}`}>{s.name}：{s.avg_planned}回（{s.ppl}人）</span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
