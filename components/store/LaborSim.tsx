@@ -137,7 +137,14 @@ export default function LaborSim(props: {
   const upcoming = useMemo(() => nextWage(props.wages, date), [props.wages, date]);
   const effT = useMemo(() => effectiveTimee(props.timees, date), [props.timees, date]);
   const s = useMemo(() => ({ ...props.setting, part_wage_weekday: eff.weekday, part_wage_weekend: eff.weekend, timee_wage: effT?.hourly ?? null, timee_fee: effT?.fee ?? 0.30 }), [props.setting, eff, effT]);
-  const cols = useMemo(() => { const a: number[] = []; for (let m = s.open_min; m < s.close_min; m += CELL) a.push(m); return a; }, [s.open_min, s.close_min]);
+  // 表に出す時間：既定 9:00〜23:30。その日のシフトが外にあれば自動で広げる（1時間単位にそろえる）。
+  const VIEW_START = 540, VIEW_END = 1410;
+  const cols = useMemo(() => {
+    let lo = VIEW_START, hi = VIEW_END;
+    for (const r of rows) for (const m of r.cells) { if (m < lo) lo = m; if (m + CELL > hi) hi = m + CELL; }
+    lo = Math.floor(lo / 60) * 60; hi = Math.ceil(hi / 60) * 60;
+    const a: number[] = []; for (let m = lo; m < hi; m += CELL) a.push(m); return a;
+  }, [rows]);
   // シフト機能ON：まだこの店の勤務に入れていない希望（点線で出して、押すと入る）
   const ghostReqs = useMemo(() => {
     const have = new Set(rows.filter((r) => !r.dir && r.work === "store").map((r) => r.personId ?? r.name));
@@ -661,18 +668,18 @@ export default function LaborSim(props: {
           <p className="text-xs font-bold text-white/85">時間帯ごとの人数</p>
           <p className="text-xs text-white/75">最大 {maxHc}人</p>
         </div>
-        <div className="flex items-end gap-px overflow-x-auto border-b border-white/25 pb-0" style={{ minHeight: 52 }}>
+        <div className="flex items-end gap-px border-b border-white/25 pb-0" style={{ minHeight: 52 }}>
           {cols.map((m, i) => (
-            <div key={m} className="flex min-w-[14px] flex-1 flex-col items-center justify-end">
-              <span className="mb-0.5 text-xs font-bold text-amber-100">{headcount[i] > 0 ? headcount[i] : ""}</span>
+            <div key={m} className={`flex flex-1 flex-col items-center justify-end ${m === 720 || m === 1020 ? "border-l-2 border-white/40" : m % 60 === 0 ? "border-l border-white/15" : ""}`}>
+              <span className="mb-0.5 text-[10px] font-bold text-amber-100">{headcount[i] > 0 ? headcount[i] : ""}</span>
               <div className="w-full rounded-t bg-amber-400" style={{ height: `${Math.max(headcount[i] > 0 ? 3 : 0, (headcount[i] / maxHc) * 40)}px` }} title={`${hhmm(m % 1440)} ${headcount[i]}人`} />
             </div>
           ))}
         </div>
-        <div className="flex gap-px overflow-x-auto">
+        <div className="flex">
           {cols.map((m) => (
-            <div key={m} className="min-w-[14px] flex-1 text-center">
-              {m % 120 === 0 ? <span className="text-xs text-white/80">{Math.floor((m % 1440) / 60)}</span> : ""}
+            <div key={m} className="flex-1 text-center">
+              {m % 60 === 0 ? <span className="text-xs font-bold text-white/85">{Math.floor((m % 1440) / 60)}</span> : ""}
             </div>
           ))}
         </div>
@@ -701,17 +708,22 @@ export default function LaborSim(props: {
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-slate-400" />→他店へ（この店に入れない）</span>
           <span className="text-white/70">マスを押す／なぞると塗れます</span>
         </div>
-        <div className="overflow-x-auto"
+        <div
           onPointerMove={(e) => { if (painting.current != null) { e.preventDefault(); paintAt(e.clientX, e.clientY); } }}
           onPointerUp={() => { painting.current = null; lastCell.current = null; }}
           onPointerCancel={() => { painting.current = null; lastCell.current = null; }}
           onPointerLeave={() => { painting.current = null; lastCell.current = null; }}>
-          <table className="border-separate" style={{ borderSpacing: 0 }}>
+          <table className="w-full border-separate" style={{ tableLayout: "fixed", borderSpacing: 0 }}>
+            <colgroup>
+              <col className="w-24 sm:w-40" />
+              {cols.map((m) => <col key={m} />)}
+              <col className="w-12" />
+            </colgroup>
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 bg-neutral-900 px-2 py-1 text-left text-xs text-white/85">人</th>
-                {cols.map((m) => <th key={m} className={`px-0 py-1 text-xs text-white/80 ${m % 60 === 0 ? "border-l border-white/25" : ""}`} style={{ minWidth: 16 }}>{m % 120 === 0 ? Math.floor((m % 1440) / 60) : ""}</th>)}
-                <th className="px-2 text-xs text-white/85">時間</th>
+                <th className="px-2 py-1 text-left text-xs text-white/85">人</th>
+                {cols.map((m) => <th key={m} className={`py-1 text-center text-sm font-bold text-white ${m % 60 === 0 ? (m === 720 || m === 1020 ? "border-l-2 border-white/45" : "border-l border-white/20") : ""}`}>{m % 60 === 0 ? Math.floor((m % 1440) / 60) : ""}</th>)}
+                <th className="px-1 text-xs text-white/85">時間</th>
               </tr>
             </thead>
             <tbody>
@@ -721,33 +733,38 @@ export default function LaborSim(props: {
                 const w = warnByRow(r);
                 const active = r.work === tab; // いまのタブの行だけ濃く
                 return (
-                  <tr key={r.key} className={active ? "" : "opacity-30"}>
-                    <td className="sticky left-0 z-10 bg-neutral-900 px-2 py-1 text-xs text-white">
-                      <span className={r.dir === "in" ? "text-emerald-300" : r.dir === "out" ? "text-slate-300" : r.kind === "staff" ? "text-sky-300" : r.kind === "timee" ? "text-fuchsia-300" : ""}>{r.name}</span>
-                      {r.work !== "store" && <span className="ml-1 rounded bg-indigo-500/25 px-1 text-xs text-indigo-100">{WORK_LABEL[r.work]}</span>}
-                      {r.dir === "in" && <span className="ml-1 rounded bg-emerald-500/20 px-1 text-xs text-emerald-200">{storeName.get(r.otherStore ?? "") ?? "他店"}から{r.helpKind === "staff" ? "(社員)" : ""}</span>}
-                      {r.dir === "out" && <span className="ml-1 rounded bg-slate-500/25 px-1 text-xs text-slate-200">→{storeName.get(r.otherStore ?? "") ?? "他店"}へヘルプ</span>}
-                      {!r.dir && r.work === "store" && r.kind === "staff" && <span className="ml-1 text-xs text-white/65">社員</span>}
-                      {!r.dir && r.work === "store" && r.kind === "timee" && <span className="ml-1 text-xs text-white/65">タイミー</span>}
-                      {w.includes("break") && <span className="ml-1 text-xs text-rose-300">休憩?</span>}
-                      {w.includes("overlap") && <span className="ml-1 text-xs text-amber-300">重なり</span>}
-                      {r.dir && r.updater && <span className="ml-1 text-[10px] text-white/45">{r.updater}が更新 {(r.updatedAt ?? "").slice(5, 16).replace("T", " ")}</span>}
-                      {props.canEdit && <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} title="この行を消す" className="ml-1 rounded border border-rose-300/50 px-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">×</button>}
+                  <tr key={r.key} className={`${active ? "" : "opacity-30"} ${ri % 2 ? "bg-white/[0.03]" : ""}`}>
+                    <td className="px-2 py-1 align-top text-white">
+                      <div className="flex items-center gap-1">
+                        <span className={`truncate text-sm font-medium ${r.dir === "in" ? "text-emerald-300" : r.dir === "out" ? "text-slate-300" : r.kind === "staff" ? "text-sky-300" : r.kind === "timee" ? "text-fuchsia-300" : "text-white"}`}>{r.name}</span>
+                        {props.canEdit && <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} title="この行を消す" className="ml-auto shrink-0 rounded border border-rose-300/50 px-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">×</button>}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] leading-tight">
+                        {r.work !== "store" && <span className="rounded bg-indigo-500/25 px-1 text-indigo-100">{WORK_LABEL[r.work]}</span>}
+                        {r.dir === "in" && <span className="rounded bg-emerald-500/20 px-1 text-emerald-200">{storeName.get(r.otherStore ?? "") ?? "他店"}から{r.helpKind === "staff" ? "(社員)" : ""}</span>}
+                        {r.dir === "out" && <span className="rounded bg-slate-500/25 px-1 text-slate-200">→{storeName.get(r.otherStore ?? "") ?? "他店"}</span>}
+                        {!r.dir && r.work === "store" && r.kind === "staff" && <span className="text-white/80">社員</span>}
+                        {!r.dir && r.work === "store" && r.kind === "timee" && <span className="text-white/80">タイミー</span>}
+                        {w.includes("break") && <span className="text-rose-300">休憩?</span>}
+                        {w.includes("overlap") && <span className="text-amber-300">重なり</span>}
+                        {segs.length > 0 && <span className="text-white/80">{segs.map((g) => `${hhmm(g.start)}-${hhmm(g.end)}`).join(" / ")}</span>}
+                      </div>
                     </td>
                     {cols.map((m) => {
                       const on = r.cells.includes(m);
+                      const slotBg = !on ? ((m >= 660 && m < 900) ? "bg-amber-400/[0.06]" : (m >= 1020 && m < 1380) ? "bg-sky-400/[0.06]" : "bg-white/[0.04]") : "";
                       return (
                         <td key={m} className="p-0">
                           <div
                             data-cell data-ri={ri} data-m={m}
                             onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggle(ri, m, !on); }}
-                            className={`h-6 border-r border-white/10 ${on ? (r.dir === "in" ? (r.kind === "helpstaff" ? "bg-teal-400" : "bg-emerald-400") : r.dir === "out" ? "bg-slate-400" : r.kind === "staff" ? "bg-sky-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-amber-400") : "bg-white/[0.05]"} ${m % 60 === 0 ? "border-l border-white/25" : ""}`}
-                            style={{ minWidth: 16, touchAction: "none" }}
+                            className={`h-9 border-r border-white/10 ${on ? (r.dir === "in" ? (r.kind === "helpstaff" ? "bg-teal-400" : "bg-emerald-400") : r.dir === "out" ? "bg-slate-400" : r.kind === "staff" ? "bg-sky-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-amber-400") : slotBg} ${m % 60 === 0 ? (m === 720 || m === 1020 ? "border-l-2 border-white/40" : "border-l border-white/20") : ""}`}
+                            style={{ touchAction: "none" }}
                           />
                         </td>
                       );
                     })}
-                    <td className="px-2 text-right text-xs text-white/80">{hrs ? `${hrs}h` : ""}</td>
+                    <td className="px-1 text-right text-xs text-white/85">{hrs ? `${hrs}h` : ""}</td>
                   </tr>
                 );
               })}
