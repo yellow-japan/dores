@@ -5,7 +5,7 @@ import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { homeShowFor } from "@/lib/home";
 import { getIsPlatformAdmin } from "@/lib/platform";
-import { getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
+import { getDailyItems, getReportForDate, isDailyWriter, isDailyExempt, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
 import { canUseTasks, getMyTasks } from "@/lib/tasks";
 import { getHomeAgenda } from "@/lib/calendar";
 import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
@@ -56,9 +56,9 @@ export default async function HomePage() {
   show.myPeoplePower = show.myPeoplePower && !isRep; // 代表のアカウントには「わたしの人材力」を出さない
   const showHqPeoplePower = isRep && widgetAvailable(states, "myPeoplePower"); // 代表だけ：会社/個人の人材力＋見え方の確認
 
-  // 「今日の日報」小窓：日報が使える＆本人が社員のときだけ用意
+  // 「今日の日報」小窓：日報が使える＆本人が社員＆「書かない人」でないときだけ用意
   let daily: Parameters<typeof HomeView>[0]["daily"] = null;
-  if (show.dailyReport && me && (await isDailyWriter(supabase, me.id))) {
+  if (show.dailyReport && me && (await isDailyWriter(supabase, me.id)) && !(await isDailyExempt(supabase, me.id))) {
     const date = jstToday();
     const [report, off, items, stores, myStore] = await Promise.all([
       getReportForDate(supabase, me.id, date),

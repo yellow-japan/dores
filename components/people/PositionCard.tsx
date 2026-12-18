@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { savePersonPosition, type PositionInput, type RoleInput } from "@/app/(main)/people/actions";
+import { savePersonPosition, setDailyReportExempt, type PositionInput, type RoleInput } from "@/app/(main)/people/actions";
 import type { PositionOptions, PersonPosition } from "@/lib/people";
 
 const OVR_LABEL: Record<string, string> = { none: "役職どおり", LEA: "店長と同じ", AREA: "スーパーバイザー・マネージャーと同じ", MAS: "本部と同じ" };
@@ -38,6 +38,17 @@ export default function PositionCard({
   const [ovrScopes, setOvrScopes] = useState<string[]>(current.override?.scope_ids ?? []);
   const [ovrExpires, setOvrExpires] = useState(current.override?.expires_on ?? "");
 
+  // 日報を書かない人（代表など）。立場の保存とは別で、変えたらすぐ効く。
+  const [exempt, setExempt] = useState(current.daily_report_exempt);
+  const [exemptSaving, setExemptSaving] = useState(false);
+  async function onToggleExempt(next: boolean) {
+    setExemptSaving(true);
+    const res = await setDailyReportExempt(personId, next);
+    setExemptSaving(false);
+    if (res.ok) { setExempt(next); router.refresh(); }
+    else setMsg({ ok: false, text: res.error });
+  }
+
   const [effectiveOn, setEffectiveOn] = useState(new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -66,6 +77,7 @@ export default function PositionCard({
         {current.concurrent_store_ids.length > 0 && <Row k="兼務" v={current.concurrent_store_ids.map(storeName).join("・")} />}
         {current.kind === "part" && <Row k="トップドリーマー" v={current.is_top_dreamer ? "はい" : "いいえ"} />}
         {current.override && <Row k="見られる段階" v={`${OVR_LABEL[current.override.level]}${current.override.expires_on ? `（〜${current.override.expires_on}）` : ""}`} />}
+        {current.daily_report_exempt && <Row k="日報" v="書かない" />}
         <p className="pt-1 text-[11px] text-white/40">立場を変えられるのは本部だけです。</p>
       </dl>
     );
@@ -222,6 +234,20 @@ export default function PositionCard({
             </div>
           )}
           <p className="text-[11px] text-white/40">役職と段階の「一番上」に合わせて見える範囲が決まります。期限が過ぎたら自動で戻ります。個人情報・応募者は広がりません。</p>
+        </div>
+      )}
+
+      {/* 日報を書かない（立場の保存とは別で、押したらすぐ効く） */}
+      {kind === "employee" && (
+        <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+          <label className="flex items-center gap-2 text-sm text-white/85">
+            <input type="checkbox" checked={exempt} disabled={exemptSaving}
+              onChange={(e) => onToggleExempt(e.target.checked)} className="h-4 w-4" />
+            日報を書かない人にする（代表など）
+          </label>
+          <p className="mt-1 text-[11px] text-white/40">
+            提出率の分母・まだの一覧・書き忘れ通知から外れます。本人はいつでも書けます。{exemptSaving && "　保存中…"}
+          </p>
         </div>
       )}
 

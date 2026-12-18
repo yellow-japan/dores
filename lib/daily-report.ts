@@ -110,6 +110,12 @@ export async function isDailyWriter(supabase: SupabaseClient, meId: string): Pro
   return data === true;
 }
 
+// 日報を書かない人（代表など）。書く力は保てるが、ホームの「今日の日報」うながしは出さない。
+export async function isDailyExempt(supabase: SupabaseClient, meId: string): Promise<boolean> {
+  const { data } = await supabase.from("people").select("daily_report_exempt").eq("id", meId).maybeSingle();
+  return (data as { daily_report_exempt: boolean } | null)?.daily_report_exempt === true;
+}
+
 // 「働いた店舗」の選択肢（自社の店・所属以外も選べる）
 export async function pickableStores(supabase: SupabaseClient): Promise<{ id: string; name: string }[]> {
   const { data } = await supabase.rpc("daily_report_stores");

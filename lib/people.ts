@@ -243,6 +243,7 @@ export type PersonPosition = {
   concurrent_store_ids: string[];
   rank_id: string | null;
   is_top_dreamer: boolean;
+  daily_report_exempt: boolean; // 日報を書かない人（代表など）
   override: AccessOverride | null; // 人ごとの「見られる段階」（期限内のみ）
 };
 
@@ -260,7 +261,7 @@ export async function loadPersonPosition(
       .order("start_on", { ascending: false }),
     supabase.from("rank_history").select("rank_id, achieved_on")
       .eq("person_id", personId).order("achieved_on", { ascending: false }).limit(1),
-    supabase.from("people").select("is_top_dreamer").eq("id", personId).maybeSingle(),
+    supabase.from("people").select("is_top_dreamer, daily_report_exempt").eq("id", personId).maybeSingle(),
     supabase.from("access_overrides").select("level, scope_id, expires_on").eq("person_id", personId),
   ]);
   const grants = (grantRes.data ?? []) as { role: string; scope: string; scope_id: string | null }[];
@@ -273,6 +274,7 @@ export async function loadPersonPosition(
   const concurrent = asg.filter((a) => a.assignment_type === "concurrent").map((a) => a.store_id);
   const rankId = ((rankRes.data ?? []) as { rank_id: string }[])[0]?.rank_id ?? null;
   const td = (pRes.data as { is_top_dreamer: boolean } | null)?.is_top_dreamer === true;
+  const exempt = (pRes.data as { daily_report_exempt: boolean } | null)?.daily_report_exempt === true;
   // 見られる段階（期限内のものだけ）。同じ level でまとめる。
   const ovrRows = ((ovrRes.data ?? []) as { level: string; scope_id: string | null; expires_on: string | null }[])
     .filter((o) => o.expires_on === null || o.expires_on >= today);
@@ -285,5 +287,5 @@ export async function loadPersonPosition(
       expires_on: ovrRows[0].expires_on,
     };
   }
-  return { kind, roles, primary_store_id: primary, concurrent_store_ids: concurrent, rank_id: rankId, is_top_dreamer: td, override };
+  return { kind, roles, primary_store_id: primary, concurrent_store_ids: concurrent, rank_id: rankId, is_top_dreamer: td, daily_report_exempt: exempt, override };
 }

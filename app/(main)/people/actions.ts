@@ -51,6 +51,16 @@ export async function savePersonPosition(input: PositionInput) {
   return { ok: true as const, changed: (data as { changed?: number } | null)?.changed ?? 0 };
 }
 
+// 日報を書かない人（代表など）の設定。本部(MAS)だけ。DBの set_daily_report_exempt が権限を見る。
+export async function setDailyReportExempt(personId: string, exempt: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_daily_report_exempt", { p_person: personId, p_exempt: exempt });
+  if (error) return { ok: false as const, error: clean(error.message) };
+  revalidatePath(`/people/person/${personId}`);
+  revalidatePath("/people");
+  return { ok: true as const };
+}
+
 // まとめて（一覧で複数選択）。同じ値を全員に適用。
 export async function savePeoplePositionsBulk(personIds: string[], input: Omit<PositionInput, "person_id">) {
   const supabase = await createClient();
