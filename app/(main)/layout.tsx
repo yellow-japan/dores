@@ -31,9 +31,10 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const showShift = widgetAvailable(states, "shift");
   // 本人ページ(PRIVATE)は全員に出す（本部・運営も通知を受け取る側なので。代表決定 2026-12-12）
   const showPrivate = true;
-  // 通知のベル（未確認件数）は、通知が使える会社の社員以上だけ（アルバイトは通知が無い）
+  // 通知のベル（未確認件数）は、通知が使える会社の社員以上。アルバイトはシフトが使える会社でだけ（シフトの通知を受け取るため）。
   const isPart = me ? ((await supabase.rpc("am_i_part")).data === true) : false;
-  const showBell = stateOf(states, "notifications") === "available" && !!me && !isPart;
+  const shiftAvail = widgetAvailable(states, "shift");
+  const showBell = stateOf(states, "notifications") === "available" && !!me && (!isPart || shiftAvail);
 
   // DO'reS運営として「所属以外の会社に入っている」間だけ、上に帯を出す（追加2）
   let ops: { companyName: string; sessionId: string } | null = null;

@@ -138,7 +138,8 @@ export default async function HomePage() {
   const { data: partRaw } = await supabase.rpc("am_i_part");
   const isPart = partRaw === true;
   const notifOn = stateOf(states, "notifications") === "available";
-  const showNotifPrompt = notifOn && !!me && !isPart;
+  // アルバイトは、シフトが使える会社でだけ通知の案内を出す（シフトの締切・変更を受け取るため）
+  const showNotifPrompt = notifOn && !!me && (!isPart || widgetAvailable(states, "shift"));
   const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
   return (

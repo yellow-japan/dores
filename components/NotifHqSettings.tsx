@@ -11,6 +11,8 @@ const TYPES: { type: string; label: string; when: string }[] = [
   { type: "schedule", label: "予定のお知らせ", when: "前日（明日の単発予定）" },
   { type: "notice", label: "お知らせ", when: "お知らせが出たとき" },
   { type: "report_comment", label: "日報へのコメント", when: "コメントがついたとき" },
+  { type: "shift_deadline", label: "シフトの提出リマインド", when: "締切の前日・2日前（まだの人へ・アルバイトにも）" },
+  { type: "shift_changed", label: "シフトの変更", when: "公開後に変わったとき（本人へ・アルバイトにも）" },
 ];
 
 type Row = { type: string; enabled: boolean };

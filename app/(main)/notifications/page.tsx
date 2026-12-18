@@ -20,8 +20,9 @@ export default async function NotificationsPage() {
   ]);
   const isPart = partRes?.data === true;
 
-  // アルバイトには通知の設定を出さない
-  if (isPart) redirect("/");
+  // アルバイトは、シフトが使える会社でだけ（シフトの通知を受け取るため）このスマホの許可だけ出す。使えない会社のアルバイトは出さない。
+  const shiftAvail = stateOf(states, "shift") === "available";
+  if (isPart && !shiftAvail) redirect("/");
 
   const notifOn = stateOf(states, "notifications") === "available";
   if (!notifOn) {

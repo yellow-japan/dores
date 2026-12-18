@@ -10,6 +10,7 @@ type Item = { type: string; ref: string; title: string; body: string; url: strin
 const TYPE_LABEL: Record<string, string> = {
   daily_missing: "日報", task_due: "タスク", overdue_summary: "期限切れ",
   schedule: "予定", notice: "お知らせ", report_comment: "コメント",
+  shift_deadline: "シフト", shift_changed: "シフト",
 };
 
 // アイコンの数字（未確認件数）に合わせる。使えない端末は何もしない。
