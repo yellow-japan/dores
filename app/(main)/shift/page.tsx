@@ -22,10 +22,17 @@ export default async function ShiftPage() {
   const storeName = ((asg?.stores as unknown as { name: string } | null)?.name) ?? "お店";
   if (!storeId) return <div className="mx-auto max-w-md p-6 text-white/80">所属している店舗がありません。店長にご確認ください。</div>;
 
-  // 店ごとのスイッチ：この店が use_shifts オフなら、シフト機能は出さない（らくしふのまま）
+  // 店長以上は作成画面（②希望の確認・③半月の表）・店の設定へ行ける
+  const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
+  // 店ごとのスイッチ：この店が use_shifts オフなら、シフト機能は出さない（らくしふのまま）。店長には店の設定への入口を出す。
   const { data: sss } = await supabase.from("shift_store_setting").select("use_shifts").eq("store_id", storeId).maybeSingle();
   if ((sss?.use_shifts as boolean | undefined) !== true) {
-    return <div className="mx-auto max-w-md p-6 text-white/80">このお店（{storeName}）はまだシフト機能を使っていません。いまはらくしふをご利用ください。</div>;
+    return (
+      <div className="mx-auto max-w-md space-y-3 p-6 text-white/80">
+        <p>このお店（{storeName}）はまだシフト機能を使っていません。いまはらくしふをご利用ください。</p>
+        {canManage === true && <Link href={`/shift/settings?s=${storeId}`} className="inline-block rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">店の設定でオンにする</Link>}
+      </div>
+    );
   }
   // アルバイトの提出の時間ルールは「会社ごと」
   const { data: crRows } = await supabase.rpc("my_shift_company_rule");
@@ -94,6 +101,13 @@ export default async function ShiftPage() {
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-28 pt-4">
       <div className="flex items-center gap-2"><Link href="/" className="text-sm text-white/60">‹ ホーム</Link><h1 className="text-xl font-bold text-white">シフト（{storeName}）</h1></div>
+      {canManage === true && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <Link href={`/shift/manage?s=${storeId}`} className="rounded-lg border border-white/20 bg-black/25 px-3 py-1.5 text-sm text-white/85">希望の確認</Link>
+          <Link href={`/shift/build?s=${storeId}`} className="rounded-lg border border-white/20 bg-black/25 px-3 py-1.5 text-sm text-white/85">シフトを作る（半月の表）</Link>
+          <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 bg-black/25 px-3 py-1.5 text-sm text-white/85">店の設定</Link>
+        </div>
+      )}
       <ShiftSubmit
         storeId={storeId} personId={me.id} isEmployee={isEmployee}
         periodStart={per.start} periodEnd={per.end} deadline={per.deadline} today={today}
