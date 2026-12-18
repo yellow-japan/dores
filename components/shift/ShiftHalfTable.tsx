@@ -7,7 +7,7 @@ import { hhmm } from "@/lib/shifts";
 
 type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean };
 export type HPerson = { key: string; name: string; part: boolean; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
-const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", overwork: "働きすぎ", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
+const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", highschool: "高校生", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
 export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number };
 
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];

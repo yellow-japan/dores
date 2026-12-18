@@ -35,7 +35,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
     useShifts: (row?.use_shifts as boolean) ?? false, useTimecard: (row?.use_timecard as boolean) ?? false,
     needWeekdayLunch: nmap["weekday:lunch"] ?? 0, needWeekdayDinner: nmap["weekday:dinner"] ?? 0,
     needHolidayLunch: nmap["holiday:lunch"] ?? 0, needHolidayDinner: nmap["holiday:dinner"] ?? 0,
-    partRuleOn: (row?.part_rule_on as boolean) ?? false, partStarts: (row?.part_starts as number[]) ?? [600, 630], partEnd: (row?.part_end as number) ?? 1380,
+    partRuleOn: (row?.part_rule_on as boolean) ?? false, partStarts: (row?.part_starts as number[]) ?? [600, 630], partEnd: (row?.part_end as number) ?? 1410,
   };
 
   return (

@@ -28,7 +28,7 @@ export default async function ShiftPage() {
     return <div className="mx-auto max-w-md p-6 text-white/80">このお店（{storeName}）はまだシフト機能を使っていません。いまはらくしふをご利用ください。</div>;
   }
   const partRule = (sss?.part_rule_on as boolean | undefined) === true
-    ? { starts: (sss?.part_starts as number[] | undefined) ?? [600, 630], end: (sss?.part_end as number | undefined) ?? 1380 }
+    ? { starts: (sss?.part_starts as number[] | undefined) ?? [600, 630], end: (sss?.part_end as number | undefined) ?? 1410 }
     : null;
 
   const { data: eh } = await supabase.from("employment_history").select("kind").eq("person_id", me.id).order("start_on", { ascending: false }).limit(1).maybeSingle();
