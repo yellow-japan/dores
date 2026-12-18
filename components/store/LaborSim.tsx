@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { computeLabor, cellsToSegments, hhmm, parseRakushifuDay, parseRakushifuTable, effectiveWage, nextWage, effectiveTimee, classifyMarker, markerKey, WORK_LABEL, type LaborLine, type LaborSetting, type ParsedShift, type ParsedDay, type LaborWage, type LaborTimee, type MarkerMap, type WorkType, type WorkWords } from "@/lib/labor";
 import { saveLaborPlan, saveLaborPlanMany, setLaborRkMarker, laborHelpUpsert, laborHelpDelete, helpCandidates } from "@/app/(main)/labor/actions";
+import { shiftSaveDay } from "@/app/(main)/shift/actions";
 import { panel, seg } from "@/components/ui/surface";
 
 type Kind = "part" | "staff" | "helpin" | "helpstaff" | "timee";
@@ -84,6 +85,10 @@ export default function LaborSim(props: {
   stores: { id: string; name: string }[]; markerMap: MarkerMap; excludeWords: string[]; workWords: WorkWords;
   initialLines: LaborLine[]; initialHelp: HelpRecord[]; initialSalesMode: "target" | "budget" | "recent" | "actual" | "manual"; initialManualSales: number | null;
   daySales: Sales; canEdit: boolean; isMas: boolean;
+  // シフト機能ON（use_shifts）の店では、保存は shifts（shift_save_day）に書く。希望（点線）と必要人数も出す。
+  useShifts?: boolean;
+  dayRequests?: { personId: string | null; name: string; start: number; end: number }[];
+  need?: { lunch: number; dinner: number };
 }) {
   const router = useRouter();
   const sb = useMemo(() => createClient(), []);
@@ -131,6 +136,15 @@ export default function LaborSim(props: {
   const effT = useMemo(() => effectiveTimee(props.timees, date), [props.timees, date]);
   const s = useMemo(() => ({ ...props.setting, part_wage_weekday: eff.weekday, part_wage_weekend: eff.weekend, timee_wage: effT?.hourly ?? null, timee_fee: effT?.fee ?? 0.30 }), [props.setting, eff, effT]);
   const cols = useMemo(() => { const a: number[] = []; for (let m = s.open_min; m < s.close_min; m += CELL) a.push(m); return a; }, [s.open_min, s.close_min]);
+  // シフト機能ON：まだこの店の勤務に入れていない希望（点線で出して、押すと入る）
+  const ghostReqs = useMemo(() => {
+    const have = new Set(rows.filter((r) => !r.dir && r.work === "store").map((r) => r.personId ?? r.name));
+    return (props.dayRequests ?? []).filter((q) => !have.has(q.personId ?? q.name));
+  }, [rows, props.dayRequests]);
+  function addFromRequest(q: { personId: string | null; name: string; start: number; end: number }) {
+    const cells: number[] = []; for (let m = Math.round(q.start / CELL) * CELL; m < q.end; m += CELL) cells.push(m);
+    setRows((rs) => [...rs, { key: (q.personId ?? q.name) + ":part:store:" + Math.random(), name: q.name, kind: "part", work: "store", personId: q.personId, cells }]);
+  }
   const holidaySet = useMemo(() => new Set(props.holidays), [props.holidays]);
   const weekendOrHoliday = useMemo(() => { const d = new Date(date + "T00:00:00+09:00"); return d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(date); }, [date, holidaySet]);
   const usedWage = weekendOrHoliday ? eff.weekend : eff.weekday; // いま計算に使っている時給
@@ -401,11 +415,17 @@ export default function LaborSim(props: {
       const u = await laborHelpUpsert({ id: h.id, date, from: h.from_store, to: h.to_store, personId: h.person_id, name: h.name, kind: h.kind, segments: h.segments, source: h.dir === "out" ? "manual_from" : "manual_to", actorStore: props.storeId });
       if (u.ok) hn++; else herr = u.error ?? herr;
     }
-    // 自分の勤務を保存（save_labor_plan は自分の勤務＋もらうヘルプで集計し直す）
-    const r = await saveLaborPlan({
-      storeId: props.storeId, date, lines: rowsToOwnLines(rows), inputMethod: "manual", helpOut: [], salesMode,
-      manualSales: salesMode === "manual" ? (manualSales.trim() === "" ? null : Number(manualSales)) : null,
-    });
+    // 自分の勤務を保存。シフト機能ONの店は shifts に保存（shift_save_day が labor_plan・store_labor_daily を作り直す）。
+    let r: { ok: boolean; error: string | null };
+    if (props.useShifts) {
+      const payload = rows.filter((x) => !x.dir).map((x) => ({ person_id: x.personId, name: x.name, kind: x.kind, work: x.work, segments: cellsToSegments(x.cells, CELL) })).filter((x) => x.segments.length > 0);
+      r = await shiftSaveDay({ store: props.storeId, date, rows: payload });
+    } else {
+      r = await saveLaborPlan({
+        storeId: props.storeId, date, lines: rowsToOwnLines(rows), inputMethod: "manual", helpOut: [], salesMode,
+        manualSales: salesMode === "manual" ? (manualSales.trim() === "" ? null : Number(manualSales)) : null,
+      });
+    }
     setBusy(false);
     const okAll = r.ok && !herr;
     setMsg(okAll ? (hn > 0 ? "保存しました（ヘルプは両方の店に反映）" : "保存しました（全店一覧の人時売上に反映）") : (herr ?? r.error ?? "保存に失敗しました"));
@@ -426,6 +446,31 @@ export default function LaborSim(props: {
             <button key={st.id} onClick={() => switchStore(st.id)} className={seg(st.id === props.storeId)}>{st.name}</button>
           ))}
         </div>
+      )}
+      {/* シフト機能ON：希望（点線）と必要人数（この店の作成画面として） */}
+      {props.useShifts && (
+        <section className={`${panel} p-3`}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-bold text-white">シフト作成（1日）</p>
+            <div className="flex items-center gap-2">
+              {props.need && <span className="text-xs text-white/75">必要 ランチ{props.need.lunch}・ディナー{props.need.dinner}</span>}
+              <button onClick={() => router.push(`/shift/build?s=${props.storeId}`)} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">半月の表へ</button>
+            </div>
+          </div>
+          {ghostReqs.length > 0 ? (
+            <div className="mt-2">
+              <p className="text-xs text-white/70">まだ入れていない希望（押すと入ります）</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {ghostReqs.map((q, i) => (
+                  <button key={i} onClick={() => props.canEdit && addFromRequest(q)} disabled={!props.canEdit}
+                    className="rounded-lg border border-dashed border-amber-300/60 bg-amber-400/10 px-2 py-1 text-xs text-amber-100 disabled:opacity-50">
+                    {q.name} {hhmm(q.start)}〜{hhmm(q.end)} ＋
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : <p className="mt-1 text-xs text-white/55">未反映の希望はありません。保存すると公開用のシフト（この日）になります。</p>}
+        </section>
       )}
       {/* 上：数字 */}
       <section className={`${panel} p-3`}>

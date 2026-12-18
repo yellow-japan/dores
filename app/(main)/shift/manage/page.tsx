@@ -54,6 +54,7 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
         <h1 className="text-xl font-bold text-white">シフトの希望（{store.name}）</h1>
+        <Link href={`/shift/build?s=${storeId}`} className="ml-auto rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">シフト作成（半月の表）へ ›</Link>
       </div>
       {stores.length > 1 && (
         <div className="mt-2 flex flex-wrap gap-1.5">

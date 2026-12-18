@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewableStores, jstDate } from "@/lib/store-page";
 import { featureStates, stateOf } from "@/lib/widgets";
 import { DEFAULT_SETTING, DEFAULT_WORK_WORDS, type LaborSetting, type LaborLine, type LaborWage, type LaborTimee, type MarkerMap, type WorkWords } from "@/lib/labor";
+import { dowKind } from "@/lib/shifts";
 import LaborSim from "@/components/store/LaborSim";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,24 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
   const { data: canEdit } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
   const { data: isMas } = await supabase.rpc("is_mas");
 
+  // シフト機能ON（use_shifts）の店は、この画面を「シフト作成」として使う（保存は shifts へ・希望と必要人数を出す）
+  const { data: sssRow } = await supabase.from("shift_store_setting").select("use_shifts").eq("store_id", storeId).maybeSingle();
+  const useShifts = (sssRow?.use_shifts as boolean | undefined) === true;
+  let dayRequests: { personId: string | null; name: string; start: number; end: number }[] = [];
+  let need: { lunch: number; dinner: number } | undefined = undefined;
+  if (useShifts) {
+    const [{ data: reqs }, { data: needRows }] = await Promise.all([
+      supabase.from("shift_requests").select("person_id, start_min, end_min, people(display_name)").eq("store_id", storeId).eq("business_date", date),
+      supabase.from("shift_need").select("dow_kind, slot, need_count").eq("store_id", storeId),
+    ]);
+    dayRequests = ((reqs ?? []) as unknown as { person_id: string; start_min: number; end_min: number; people: { display_name: string } | null }[])
+      .map((r) => ({ personId: r.person_id, name: r.people?.display_name ?? "（名前なし）", start: r.start_min, end: r.end_min }));
+    const nmap: Record<string, number> = {};
+    for (const n of (needRows ?? []) as { dow_kind: string; slot: string; need_count: number }[]) nmap[`${n.dow_kind}:${n.slot}`] = n.need_count;
+    const dk = dowKind(date, new Set(holidays));
+    need = { lunch: nmap[`${dk}:lunch`] ?? 0, dinner: nmap[`${dk}:dinner`] ?? 0 };
+  }
+
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-28 pt-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -73,6 +92,7 @@ export default async function LaborPage({ searchParams }: { searchParams: Promis
         initialManualSales={planRow?.manual_sales ?? null}
         daySales={(dsRow ?? { visible: true }) as Record<string, number | null | boolean>}
         canEdit={canEdit === true} isMas={isMas === true}
+        useShifts={useShifts} dayRequests={dayRequests} need={need}
       />
     </div>
   );
