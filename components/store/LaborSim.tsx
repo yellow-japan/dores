@@ -104,6 +104,7 @@ export default function LaborSim(props: {
   const [sales, setSales] = useState<Sales>(props.daySales);
   const [addKind, setAddKind] = useState<"part" | "staff" | "timee" | "helpin" | "helpout">("part");
   const [addName, setAddName] = useState("");
+  const [step, setStep] = useState(30); // 表のマスの幅：30分 or 1時間（スマホで見やすく）
   const [helpStore, setHelpStore] = useState("");           // ヘルプの相手店
   const [helpPerson, setHelpPerson] = useState("");         // 選んだ候補の person_id（空＝手入力名）
   const [helpCands, setHelpCands] = useState<{ person_id: string; name: string; kind: string }[]>([]);
@@ -143,8 +144,8 @@ export default function LaborSim(props: {
     let lo = VIEW_START, hi = VIEW_END;
     for (const r of rows) for (const m of r.cells) { if (m < lo) lo = m; if (m + CELL > hi) hi = m + CELL; }
     lo = Math.floor(lo / 60) * 60; hi = Math.ceil(hi / 60) * 60;
-    const a: number[] = []; for (let m = lo; m < hi; m += CELL) a.push(m); return a;
-  }, [rows]);
+    const a: number[] = []; for (let m = lo; m < hi; m += step) a.push(m); return a;
+  }, [rows, step]);
   // シフト機能ON：まだこの店の勤務に入れていない希望（点線で出して、押すと入る）
   const ghostReqs = useMemo(() => {
     const have = new Set(rows.filter((r) => !r.dir && r.work === "store").map((r) => r.personId ?? r.name));
@@ -175,6 +176,16 @@ export default function LaborSim(props: {
   }
   // E 必要人数の上書き（この日だけ）
   const [tool, setTool] = useState<"" | "need" | "want" | "cover">("");
+  const cellOn = (r: Row, m: number) => r.cells.includes(m) || (step === 60 && r.cells.includes(m + 30));
+  function toggleWide(rowIdx: number, m: number, to?: boolean) {
+    const marks = step === 60 ? [m, m + 30] : [m];
+    setRows((rs) => rs.map((r, i) => {
+      if (i !== rowIdx) return r;
+      let cells = [...r.cells];
+      for (const mm of marks) { const has = cells.includes(mm); const want = to ?? !has; if (want && !has) cells.push(mm); if (!want && has) cells = cells.filter((c) => c !== mm); }
+      return { ...r, cells };
+    }));
+  }
   const [ovL, setOvL] = useState(""); const [ovD, setOvD] = useState(""); const [ovReason, setOvReason] = useState("");
   async function saveOverride() {
     setBusy(true); setMsg("");
@@ -248,7 +259,7 @@ export default function LaborSim(props: {
   const laborRate = salesValue != null && salesValue > 0 ? calc.laborCost / salesValue : null;
 
   // 時間帯の人数（山）。店舗勤務だけ数える（ミーティング等・他店へ出すヘルプは数えない）。
-  const headcount = useMemo(() => cols.map((m) => rows.filter((r) => r.dir !== "out" && r.work === "store" && r.cells.includes(m)).length), [cols, rows]);
+  const headcount = useMemo(() => cols.map((m) => rows.filter((r) => r.dir !== "out" && r.work === "store" && cellOn(r, m)).length), [cols, rows, step]);
   // タブごとの人数・時間（小さく表示）。時間は休憩を引いたあとの計算値（calc）に合わせる。
   const tabStat = useMemo(() => {
     const out: Record<WorkType, { people: number; hours: number }> = {
@@ -289,8 +300,8 @@ export default function LaborSim(props: {
     const ri = Number(cell.dataset.ri), m = Number(cell.dataset.m);
     if (Number.isNaN(ri) || Number.isNaN(m)) return;
     const prev = lastCell.current;
-    if (prev && prev.ri === ri && prev.m !== m) paintRange(ri, prev.m, m, painting.current); // 同じ行なら間も塗る
-    else toggle(ri, m, painting.current);
+    if (prev && prev.ri === ri && prev.m !== m) paintRange(ri, prev.m, m + (step === 60 && m > prev.m ? 30 : 0), painting.current); // 同じ行なら間も塗る
+    else toggleWide(ri, m, painting.current);
     lastCell.current = { ri, m };
   }
   // ヘルプの相手店を選んだら候補を読む
@@ -669,12 +680,18 @@ export default function LaborSim(props: {
           <p className="text-xs text-white/75">最大 {maxHc}人</p>
         </div>
         <div className="flex items-end gap-px border-b border-white/25 pb-0" style={{ minHeight: 52 }}>
-          {cols.map((m, i) => (
-            <div key={m} className={`flex flex-1 flex-col items-center justify-end ${m === 720 || m === 1020 ? "border-l-2 border-white/40" : m % 60 === 0 ? "border-l border-white/15" : ""}`}>
-              <span className="mb-0.5 text-[10px] font-bold text-amber-100">{headcount[i] > 0 ? headcount[i] : ""}</span>
-              <div className="w-full rounded-t bg-amber-400" style={{ height: `${Math.max(headcount[i] > 0 ? 3 : 0, (headcount[i] / maxHc) * 40)}px` }} title={`${hhmm(m % 1440)} ${headcount[i]}人`} />
-            </div>
-          ))}
+          {cols.map((m, i) => {
+            const need = (m >= 660 && m < 900) ? (props.need?.lunch ?? 0) : (m >= 1020 && m < 1380) ? (props.need?.dinner ?? 0) : 0;
+            const hc = headcount[i];
+            const barCls = need > 0 ? (hc < need ? "bg-sky-400" : hc > need ? "bg-orange-400" : "bg-emerald-400") : "bg-amber-400";
+            return (
+              <div key={m} className={`relative flex flex-1 flex-col items-center justify-end ${m === 720 || m === 1020 ? "border-l-2 border-white/40" : m % 60 === 0 ? "border-l border-white/15" : ""}`} style={{ height: 48 }}>
+                <span className="mb-0.5 text-[10px] font-bold text-white">{hc > 0 ? hc : ""}</span>
+                <div className={`w-full rounded-t ${barCls}`} style={{ height: `${Math.max(hc > 0 ? 3 : 0, (hc / maxHc) * 40)}px` }} title={`${hhmm(m % 1440)} ${hc}人${need > 0 ? `／必要${need}` : ""}`} />
+                {need > 0 && <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/70" style={{ bottom: `${Math.min(40, (need / maxHc) * 40)}px` }} />}
+              </div>
+            );
+          })}
         </div>
         <div className="flex">
           {cols.map((m) => (
@@ -707,6 +724,7 @@ export default function LaborSim(props: {
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-fuchsia-400" />タイミー</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-slate-400" />→他店へ（この店に入れない）</span>
           <span className="text-white/70">マスを押す／なぞると塗れます</span>
+          <button onClick={() => setStep((v) => (v === 30 ? 60 : 30))} className="ml-auto rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">{step === 30 ? "1時間のマスにする（スマホ向け）" : "30分のマスにする"}</button>
         </div>
         <div
           onPointerMove={(e) => { if (painting.current != null) { e.preventDefault(); paintAt(e.clientX, e.clientY); } }}
@@ -751,16 +769,19 @@ export default function LaborSim(props: {
                       </div>
                     </td>
                     {cols.map((m) => {
-                      const on = r.cells.includes(m);
+                      const on = cellOn(r, m);
+                      const segStart = on && !cellOn(r, m - step); // 帯の始まり＝ここに時間を出す
+                      const seg = segStart ? segs.find((g) => g.start >= m && g.start < m + step) : undefined;
                       const slotBg = !on ? ((m >= 660 && m < 900) ? "bg-amber-400/[0.06]" : (m >= 1020 && m < 1380) ? "bg-sky-400/[0.06]" : "bg-white/[0.04]") : "";
                       return (
-                        <td key={m} className="p-0">
+                        <td key={m} className="relative p-0">
                           <div
                             data-cell data-ri={ri} data-m={m}
-                            onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggle(ri, m, !on); }}
+                            onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggleWide(ri, m, !on); }}
                             className={`h-9 border-r border-white/10 ${on ? (r.dir === "in" ? (r.kind === "helpstaff" ? "bg-teal-400" : "bg-emerald-400") : r.dir === "out" ? "bg-slate-400" : r.kind === "staff" ? "bg-sky-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-amber-400") : slotBg} ${m % 60 === 0 ? (m === 720 || m === 1020 ? "border-l-2 border-white/40" : "border-l border-white/20") : ""}`}
                             style={{ touchAction: "none" }}
                           />
+                          {seg && <span className="pointer-events-none absolute left-0.5 top-1/2 z-10 -translate-y-1/2 whitespace-nowrap text-[10px] font-bold text-black/85">{hhmm(seg.start)}-{hhmm(seg.end)}</span>}
                         </td>
                       );
                     })}
