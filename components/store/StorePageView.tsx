@@ -166,6 +166,7 @@ export default function StorePageView(props: {
   storeName: string; stores: { id: string; name: string; area_id?: string | null; status?: string }[];
   areas: { id: string; name: string }[]; isMas: boolean; primaryStoreId: string | null; selectedId: string;
   isStaffView: boolean; showOverviewLink?: boolean; tab: string; show: Show; canBudget: boolean; canTarget: boolean; canRetire?: boolean; today?: string; selectedMonth?: string; preview?: boolean; data: Data;
+  shiftNav?: { shiftsFeature: boolean; timecardFeature: boolean; useShifts: boolean; useTimecard: boolean } | null;
 }) {
   const { storeName, stores, areas, isMas, primaryStoreId, selectedId, isStaffView, showOverviewLink, show, canBudget, canTarget, data } = props;
   const router = useRouter();
@@ -275,6 +276,18 @@ export default function StorePageView(props: {
           >{t.label}</button>
         ))}
       </div>
+
+      {/* シフト・タイムカードの入口（店長以上だけ） */}
+      {props.shiftNav && (props.shiftNav.shiftsFeature || props.shiftNav.timecardFeature) && (
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {props.shiftNav.shiftsFeature && (props.shiftNav.useShifts
+            ? <Link href={`/shift/manage?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">シフト</Link>
+            : <Link href={`/shift/settings?s=${selectedId}`} className="rounded-lg border border-amber-300/40 bg-amber-400/10 px-3 py-1.5 text-sm text-amber-100">シフト（まだオフ）</Link>)}
+          {props.shiftNav.shiftsFeature && props.shiftNav.useShifts && <Link href={`/shift/build?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">シフト表</Link>}
+          {props.shiftNav.timecardFeature && props.shiftNav.useTimecard && <Link href={`/timecard?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">タイムカード</Link>}
+          <Link href={`/shift/settings?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">店の設定</Link>
+        </div>
+      )}
 
       {props.preview && (
         <div className="mb-3 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">

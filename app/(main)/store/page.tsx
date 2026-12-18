@@ -151,6 +151,15 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
 
   const tab = ["today", "week", "month", "people", "meeting"].includes(sp.tab ?? "") ? (sp.tab as string) : "today";
 
+  // シフト・タイムカードの入口（店長以上だけ）
+  const shiftsFeature = stateOf(states, "shifts") === "available";
+  const timecardFeature = stateOf(states, "timecard") === "available";
+  let shiftNav: { shiftsFeature: boolean; timecardFeature: boolean; useShifts: boolean; useTimecard: boolean } | null = null;
+  if (canRetire === true && (shiftsFeature || timecardFeature)) {
+    const { data: sssNav } = await supabase.from("shift_store_setting").select("use_shifts, use_timecard").eq("store_id", storeId).maybeSingle();
+    shiftNav = { shiftsFeature, timecardFeature, useShifts: (sssNav?.use_shifts as boolean | undefined) === true, useTimecard: (sssNav?.use_timecard as boolean | undefined) === true };
+  }
+
   return (
     <StorePageView
       storeName={selected.name}
@@ -169,6 +178,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       today={jstDate()}
       selectedMonth={selMs}
       preview={preview}
+      shiftNav={shiftNav}
       data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings, turnover, sph }}
     />
   );

@@ -92,6 +92,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
           <div className="flex shrink-0 gap-1.5">
             <Link href="/store/new" className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">＋店舗を追加</Link>
             <Link href="/store/status" className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">店の状態・オープン日</Link>
+            <Link href="/shift/settings" className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">シフト・タイムカードの設定</Link>
           </div>
         )}
       </div>
