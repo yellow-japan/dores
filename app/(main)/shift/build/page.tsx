@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { featureStates, stateOf } from "@/lib/widgets";
 import { getViewableStores, jstDate } from "@/lib/store-page";
-import { shiftPeriodFor } from "@/lib/shifts";
+import { shiftPeriodFor, hhmm } from "@/lib/shifts";
 import { kindOfCode } from "@/lib/people";
 import ShiftHalfTable, { type HPerson, type HDay } from "@/components/shift/ShiftHalfTable";
 
@@ -58,9 +58,18 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const unregistered = roster.filter((a) => a.people && !a.people.auth_user_id).length;
   const prevStart = (() => { const n = new Date(per.start + "T00:00:00Z"); n.setUTCDate(0); return shiftPeriodFor(n.toISOString().slice(0, 10)).start; })();
   const nextStart = (() => { const n = new Date(per.end + "T00:00:00Z"); n.setUTCDate(n.getUTCDate() + 1); return n.toISOString().slice(0, 10); })();
-  // 仕事の種類（会社ごと・見えるもの）
-  const { data: wtRows } = await supabase.rpc("my_shift_work_types");
+  // 仕事の種類（会社ごと・見えるもの）＋会社の時間ルール（よく使うボタン用）
+  const [{ data: wtRows }, { data: crRows }] = await Promise.all([
+    supabase.rpc("my_shift_work_types"),
+    supabase.rpc("my_shift_company_rule"),
+  ]);
   const workTypes = ((wtRows ?? []) as { key: string; label: string; counts_sph: boolean; hidden: boolean }[]).filter((w) => !w.hidden).map((w) => ({ key: w.key, label: w.label }));
+  const crr = (Array.isArray(crRows) ? crRows[0] : crRows) as { part_starts: number[]; part_end: number } | null;
+  const companyRule = { starts: crr?.part_starts ?? [600, 630], end: crr?.part_end ?? 1380 };
+  // 公開後に直した日（この人・この日）＝公開前/後の印
+  const published = (periodRow?.status as string | undefined) === "published" || (periodRow?.status as string | undefined) === "locked";
+  const changedSet = new Set<string>();
+  if (published) { const { data: cl } = await supabase.from("shift_change_log").select("person_id, business_date").eq("store_id", storeId).eq("action", "edit").gte("business_date", per.start).lte("business_date", per.end); for (const c of (cl ?? []) as { person_id: string | null; business_date: string }[]) if (c.person_id) changedSet.add(c.person_id + ":" + c.business_date.slice(0, 10)); }
 
   const dur = (segs: { start: number; end: number }[]) => (segs ?? []).reduce((a, s) => a + (s.end - s.start), 0);
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
@@ -95,6 +104,9 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   order.sort((a, b) => { const sa = a.personId ? moMap.get(a.personId) : undefined; const sb = b.personId ? moMap.get(b.personId) : undefined; if (sa != null && sb != null) return sa - sb; if (sa != null) return -1; if (sb != null) return 1; return 0; });
 
   const d10 = (s: string) => s.slice(0, 10);
+  // 提出した時間（この人・この日・最後の希望）＝マスの下に小さく出す
+  const reqMap = new Map<string, Map<string, { start: number; end: number }>>();
+  for (const r of rqRows) { const m = reqMap.get(r.person_id) ?? reqMap.set(r.person_id, new Map()).get(r.person_id)!; m.set(d10(r.business_date), { start: r.start_min, end: r.end_min }); }
   // 編集用：その人・その日のブロック（自店のシフト＝store_id=storeId／ヘルプ＝to_store）
   type Blk = { start: number; end: number; store_id: string; work: string };
   const blockMap: Record<string, Record<string, Blk[]>> = {};
@@ -112,6 +124,17 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
       else if (h.from_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_out", segs: h.segments }; }
     for (const r of ofRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "off", segs: [] };
     for (const r of rqRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "req", segs: [{ start: r.start_min, end: r.end_min }] };
+    // 公開後に変えた印・提出した時間（店舗勤務/MTGのマスに、希望と違えば）
+    const prq = o.personId ? reqMap.get(o.personId) : undefined;
+    for (const date of Object.keys(cells)) {
+      const c = cells[date];
+      if (o.personId && changedSet.has(o.personId + ":" + date)) c.changed = true;
+      const rq = prq?.get(date);
+      if (rq && (c.kind === "store" || c.kind === "other")) {
+        const same = c.segs.length === 1 && c.segs[0].start === rq.start && c.segs[0].end === rq.end;
+        if (!same) c.reqText = `提出 ${hhmm(rq.start)}-${hhmm(rq.end)}`;
+      }
+    }
     return { key: o.key, personId: o.personId, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days };
   });
 
@@ -138,7 +161,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
         periodId={(periodRow?.id as string | undefined) ?? null} status={(periodRow?.status as string | undefined) ?? "collecting"}
         sub={sub} unregistered={unregistered}
         people={people} days={days}
-        workTypes={workTypes} blockMap={blockMap}
+        workTypes={workTypes} blockMap={blockMap} companyRule={companyRule} published={published}
       />
     </div>
   );

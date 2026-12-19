@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder } from "@/app/(main)/shift/actions";
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
+import TimeSelect, { tlabel } from "@/components/shift/TimeSelect";
 
-type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean };
+type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean; reqText?: string; changed?: boolean };
 type Blk = { start: number; end: number; store_id: string; work: string };
 export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
 const toT = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -29,6 +30,7 @@ export default function ShiftHalfTable(props: {
   sub: { submitted: number; draft: number; none: number; todo: number }; unregistered: number;
   people: HPerson[]; days: HDay[];
   workTypes: { key: string; label: string }[]; blockMap: Record<string, Record<string, Blk[]>>;
+  companyRule: { starts: number[]; end: number }; published: boolean;
 }) {
   const router = useRouter();
   const [showReq, setShowReq] = useState(true);
@@ -80,15 +82,19 @@ export default function ShiftHalfTable(props: {
     const label = c.kind === "help_in" ? "ヘルプ" : c.work && c.work !== "store" ? ({ meeting: "MTG", recruit: "採用", conference: "会議" } as Record<string, string>)[c.work] ?? "" : "";
     return <span className="text-[13px] font-medium leading-tight text-white">{label && <span className="mr-0.5 text-[10px] opacity-80">{label}</span>}{segText(c.segs)}</span>;
   }
+  const isShift = (c?: Cell) => c && (c.kind === "store" || c.kind === "other" || c.kind === "help_in");
   const cellCls = (c: Cell | undefined) => {
+    let base = "";
     if (!c) return "";
-    if (c.kind === "store") return "bg-emerald-600/40";
-    if (c.kind === "other") return "bg-violet-600/40";
-    if (c.kind === "help_in") return "bg-teal-600/40";
-    if (c.kind === "help_out") return "bg-white/5";
-    if (c.kind === "off") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.10)_0_6px,transparent_6px_12px)]";
-    if (c.kind === "req") return "border border-dashed border-amber-300/60";
-    return "";
+    if (c.kind === "store") base = "bg-emerald-600/40";
+    else if (c.kind === "other") base = "bg-violet-600/40";
+    else if (c.kind === "help_in") base = "bg-teal-600/40";
+    else if (c.kind === "help_out") base = "bg-white/5";
+    else if (c.kind === "off") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.10)_0_6px,transparent_6px_12px)]";
+    else if (c.kind === "req") return "border border-dashed border-amber-300/60";
+    // 作成中（未公開）のシフトはうすく＋点線
+    if (isShift(c) && !props.published) base += " opacity-60 outline-dashed outline-1 -outline-offset-1 outline-white/40";
+    return base;
   };
 
   const nameCol = "sticky left-0 z-10 w-24 min-w-24 bg-[#141416] sm:w-[150px] sm:min-w-[150px]";
@@ -185,7 +191,10 @@ export default function ShiftHalfTable(props: {
                   return (
                     <td key={d.date} onClick={() => openEditor(p, d.date)} className={`relative min-w-16 border-b border-l border-white/8 px-1 text-center align-middle sm:min-w-[72px] ${cellCls(c)} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
                       {cellInner(c)}
-                      {c?.byRequest && <span className="absolute right-0.5 top-0.5 rounded bg-amber-400 px-1 text-[9px] font-bold text-black">お願い</span>}
+                      {c?.reqText && <span className="absolute inset-x-0 bottom-0 truncate text-[10px] leading-tight text-white/55">{c.reqText}</span>}
+                      {c?.byRequest && <span className="absolute left-0.5 top-0.5 rounded bg-amber-400 px-1 text-[9px] font-bold text-black">お願い</span>}
+                      {c?.changed && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-orange-400" title="公開後に変更" />}
+                      {isShift(c) && !props.published && <span className="absolute right-0.5 top-0.5 text-[8px] text-white/60">作成中</span>}
                     </td>
                   );
                 })}
@@ -212,12 +221,19 @@ export default function ShiftHalfTable(props: {
               <button onClick={() => setEdit(null)} className="text-white/60">✕</button>
             </div>
             <p className="mt-0.5 text-[11px] text-white/45">時間のまとまりごとに、店（所属／ヘルプ先）と種類を選びます。ほかの店を選ぶとヘルプになります。</p>
+            {/* よく使う時間：会社の形＋夜だけ。先頭ブロックに入れる */}
+            <div className="mt-2 flex flex-wrap gap-1">
+              {[...props.companyRule.starts.map((s) => ({ s, e: props.companyRule.end })), { s: 1020, e: props.companyRule.end }].map((q, k) => (
+                <button key={k} onClick={() => setEdit((st) => st && { ...st, blocks: [{ start: q.s, end: q.e, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }] })}
+                  className="rounded-lg border border-white/25 px-2 py-0.5 text-xs text-white/85">{tlabel(q.s)}〜{tlabel(q.e)}</button>
+              ))}
+            </div>
             <div className="mt-2 space-y-2">
               {edit.blocks.map((b, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-1 rounded-lg border border-white/12 bg-black/25 px-2 py-1.5 text-sm text-white">
-                  <input type="time" value={toT(b.start)} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, start: toMin(e.target.value) } : x) })} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />
+                <div key={i} className={`flex flex-wrap items-center gap-1 rounded-lg border px-2 py-1.5 text-sm text-white ${b.end <= b.start ? "border-rose-400/60 bg-rose-500/10" : "border-white/12 bg-black/25"}`}>
+                  <TimeSelect value={b.start} min={360} max={1680} onChange={(m) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, start: m } : x) })} />
                   〜
-                  <input type="time" value={toT(b.end)} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, end: toMin(e.target.value) } : x) })} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />
+                  <TimeSelect value={b.end} min={375} max={1740} onChange={(m) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, end: m } : x) })} />
                   <select value={b.store_id} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, store_id: e.target.value } : x) })} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white">
                     <option value={props.storeId}>{props.stores.find((st) => st.id === props.storeId)?.name ?? "所属店"}（所属）</option>
                     {props.stores.filter((st) => st.id !== props.storeId).map((st) => <option key={st.id} value={st.id}>{st.name}（ヘルプ）</option>)}
@@ -230,9 +246,10 @@ export default function ShiftHalfTable(props: {
               ))}
               <button onClick={() => setEdit((s) => s && { ...s, blocks: [...s.blocks, { start: s.blocks.at(-1)?.end ?? 600, end: 1380, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }] })} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">＋ 時間を足す</button>
             </div>
+            {edit.blocks.some((b) => b.end <= b.start) && <p className="mt-2 text-xs text-rose-300">終わりは開始より後にしてください</p>}
             {msg && <p className="mt-2 text-xs text-rose-300">{msg}</p>}
             <div className="mt-3 flex items-center gap-2">
-              <button onClick={saveBlocks} disabled={busy} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black disabled:opacity-50">保存</button>
+              <button onClick={saveBlocks} disabled={busy || edit.blocks.some((b) => b.end <= b.start)} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black disabled:opacity-50">保存</button>
               <button onClick={() => setEdit((s) => s && { ...s, blocks: [] })} className="text-xs text-white/60">ぜんぶ消す</button>
             </div>
           </div>
