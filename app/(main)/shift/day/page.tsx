@@ -23,14 +23,7 @@ export default async function ShiftDayPage({ searchParams }: { searchParams: Pro
   if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">シフトを作れるのは店長以上・SV・本部だけです。</div>;
   const date = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : jstDate();
   const p = await loadLaborDay(supabase, storeId, date);
-  if (!p.useShifts) {
-    return (
-      <div className="mx-auto max-w-md space-y-3 p-6 text-white/80">
-        <p>このお店（{selected.name}）はまだシフト機能を使っていません。</p>
-        <Link href={`/shift/settings?s=${storeId}`} className="inline-block rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">店の設定でオンにする</Link>
-      </div>
-    );
-  }
+  // ここは「シフト作成の1日」なので、保存は常にシフトへ（useShifts=true で LaborSim を動かす）
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-28 pt-4">
@@ -47,7 +40,7 @@ export default async function ShiftDayPage({ searchParams }: { searchParams: Pro
         initialLines={p.initialLines as LaborLine[]} initialHelp={p.initialHelp as never}
         initialSalesMode={p.initialSalesMode} initialManualSales={p.initialManualSales}
         daySales={p.daySales} canEdit={p.canEdit} isMas={p.isMas}
-        useShifts={p.useShifts} dayRequests={p.dayRequests} need={p.need} dayAsks={p.dayAsks}
+        useShifts dayRequests={p.dayRequests} need={p.need} dayAsks={p.dayAsks}
       />
     </div>
   );

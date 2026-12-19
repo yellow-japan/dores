@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { featureStates, stateOf } from "@/lib/widgets";
 import { getViewableStores, jstDate } from "@/lib/store-page";
 import { shiftPeriodFor } from "@/lib/shifts";
+import { kindOfCode } from "@/lib/people";
 import ShiftHalfTable, { type HPerson, type HDay } from "@/components/shift/ShiftHalfTable";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
 
   const [{ data: periodRow }, { data: asg }, { data: shifts }, { data: reqs }, { data: offs }, { data: counts }, { data: helpRows }] = await Promise.all([
     supabase.from("shift_periods").select("id, status").eq("store_id", storeId).eq("start_on", per.start).maybeSingle(),
-    supabase.from("assignments").select("person_id, people(display_name)").eq("store_id", storeId).is("end_on", null),
+    supabase.from("assignments").select("person_id, people(display_name, employee_code, auth_user_id)").eq("store_id", storeId).is("end_on", null),
     supabase.from("shifts").select("person_id, name, business_date, segments, work, by_request").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_requests").select("person_id, business_date, start_min, end_min, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_day_off").select("person_id, business_date, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
@@ -39,17 +40,24 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
     supabase.from("labor_help").select("person_id, name, business_date, segments, from_store, to_store").gte("business_date", per.start).lte("business_date", per.end).or(`from_store.eq.${storeId},to_store.eq.${storeId}`),
   ]);
 
-  // 区分（アルバイト）の人
-  const roster = ((asg ?? []) as unknown as { person_id: string; people: { display_name: string } | null }[]);
-  const rosterIds = roster.map((a) => a.person_id);
-  const partSet = new Set<string>();
-  if (rosterIds.length > 0) {
-    const { data: pg } = await supabase.from("role_grants").select("person_id").eq("role", "PART").is("end_on", null).in("person_id", rosterIds);
-    for (const g of (pg ?? []) as { person_id: string }[]) partSet.add(g.person_id);
-  }
+  // 区分：従業員番号で判定（YA…＝アルバイト／Y…＝社員）。role_grants では取りこぼすため。
+  type Asg = { person_id: string; people: { display_name: string; employee_code: string | null; auth_user_id: string | null } | null };
+  const roster = ((asg ?? []) as unknown as Asg[]);
+  const kindOf = new Map<string, "part" | "employee">();
+  for (const a of roster) kindOf.set(a.person_id, kindOfCode(a.people?.employee_code ?? "") === "part" ? "part" : "employee");
   // 18歳未満の印（年齢は出さない）
   const minorSet = new Set<string>();
   if (editable) { const { data: mn } = await supabase.rpc("shift_minors", { p_store: storeId }); for (const m of (mn ?? []) as { person_id: string }[]) minorSet.add(m.person_id); }
+
+  // 提出状況・登録状況
+  const sub = { submitted: 0, draft: 0, none: 0, todo: 0 };
+  if (periodRow?.id) {
+    const { data: ss } = await supabase.rpc("shift_submission_status", { p_store: storeId, p_period: periodRow.id });
+    for (const r of (ss ?? []) as { status: string }[]) { if (r.status === "submitted") sub.submitted++; else if (r.status === "draft") sub.draft++; else if (r.status === "none") sub.none++; else sub.todo++; }
+  }
+  const unregistered = roster.filter((a) => a.people && !a.people.auth_user_id).length;
+  const prevStart = (() => { const n = new Date(per.start + "T00:00:00Z"); n.setUTCDate(0); return shiftPeriodFor(n.toISOString().slice(0, 10)).start; })();
+  const nextStart = (() => { const n = new Date(per.end + "T00:00:00Z"); n.setUTCDate(n.getUTCDate() + 1); return n.toISOString().slice(0, 10); })();
 
   const dur = (segs: { start: number; end: number }[]) => (segs ?? []).reduce((a, s) => a + (s.end - s.start), 0);
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
@@ -67,16 +75,17 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   for (const r of ofRows) if (r.people?.display_name) nameById.set(r.person_id, r.people.display_name);
 
   // 行の並び：名簿 → それ以外（ヘルプで来た人など）。キーは person_id、無ければ name。
-  const order: { key: string; personId: string | null; name: string; part: boolean }[] = [];
+  const order: { key: string; personId: string | null; name: string; kindLabel: string }[] = [];
   const seen = new Set<string>();
-  const addP = (personId: string | null, name: string) => {
+  const labelFor = (pid: string | null) => (pid && kindOf.get(pid) === "part") ? "バイト" : (pid && kindOf.get(pid) === "employee") ? "社員" : "";
+  const addP = (personId: string | null, name: string, kindLabel: string) => {
     const key = personId ?? "n:" + name;
     if (seen.has(key)) return; seen.add(key);
-    order.push({ key, personId, name, part: personId ? partSet.has(personId) : true });
+    order.push({ key, personId, name, kindLabel });
   };
-  for (const a of roster) addP(a.person_id, nameById.get(a.person_id) ?? "（名前なし）");
-  for (const r of shRows) addP(r.person_id, r.person_id ? (nameById.get(r.person_id) ?? r.name) : r.name);
-  for (const h of hpRows) if (h.to_store === storeId) addP(h.person_id, h.person_id ? (nameById.get(h.person_id) ?? h.name) : h.name);
+  for (const a of roster) addP(a.person_id, nameById.get(a.person_id) ?? "（名前なし）", labelFor(a.person_id));
+  for (const r of shRows) addP(r.person_id, r.person_id ? (nameById.get(r.person_id) ?? r.name) : r.name, labelFor(r.person_id));
+  for (const h of hpRows) if (h.to_store === storeId) addP(h.person_id, h.person_id ? (nameById.get(h.person_id) ?? h.name) : h.name, "ヘルプ");
 
   const d10 = (s: string) => s.slice(0, 10);
   const people: HPerson[] = order.map((o) => {
@@ -89,7 +98,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
       else if (h.from_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_out", segs: h.segments }; }
     for (const r of ofRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "off", segs: [] };
     for (const r of rqRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "req", segs: [{ start: r.start_min, end: r.end_min }] };
-    return { key: o.key, name: o.name, part: o.part, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days };
+    return { key: o.key, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days };
   });
 
   const cmap = new Map(((counts ?? []) as { business_date: string; lunch: number; dinner: number; need_lunch: number; need_dinner: number }[]).map((c) => [d10(c.business_date), c]));
@@ -101,22 +110,19 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4">
+    <div className="relative left-1/2 w-screen max-w-[100vw] -translate-x-1/2 px-4 pb-[calc(130px+env(safe-area-inset-bottom))] pt-4">
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
-        <h1 className="text-xl font-bold text-white">シフト作成（{store.name}）</h1>
+        <h1 className="text-xl font-bold text-white">シフト作成</h1>
         <Link href={`/shift/manage?s=${storeId}`} className="ml-auto rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">希望の確認</Link>
         <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">店の設定</Link>
       </div>
-      {stores.length > 1 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {stores.map((s) => <Link key={s.id} href={`/shift/build?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-amber-400 text-black font-bold" : "border border-white/15 bg-black/25 text-white/80"}`}>{s.name}{s.id === storeId ? "（作る）" : ""}</Link>)}
-        </div>
-      )}
       <ShiftHalfTable
-        storeId={storeId} editable={editable}
-        periodStart={per.start} periodEnd={per.end} deadline={per.deadline}
+        storeId={storeId} storeName={store.name} editable={editable}
+        stores={stores.map((s) => ({ id: s.id, name: s.name }))}
+        periodStart={per.start} periodEnd={per.end} deadline={per.deadline} prevStart={prevStart} nextStart={nextStart}
         periodId={(periodRow?.id as string | undefined) ?? null} status={(periodRow?.status as string | undefined) ?? "collecting"}
+        sub={sub} unregistered={unregistered}
         people={people} days={days}
       />
     </div>
