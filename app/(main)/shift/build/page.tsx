@@ -75,10 +75,10 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
   const nameById = new Map<string, string>();
   for (const a of roster) nameById.set(a.person_id, a.people?.display_name ?? "（名前なし）");
-  type ShiftRow = { person_id: string | null; name: string; business_date: string; segments: { start: number; end: number }[]; work: string; by_request: boolean };
+  type ShiftRow = { person_id: string | null; name: string; business_date: string; segments: { start: number; end: number; memo?: string }[]; work: string; by_request: boolean };
   type ReqRow = { person_id: string; business_date: string; start_min: number; end_min: number; people: { display_name: string } | null };
   type OffRow = { person_id: string; business_date: string; people: { display_name: string } | null };
-  type HelpRow = { person_id: string | null; name: string; business_date: string; segments: { start: number; end: number }[]; from_store: string; to_store: string };
+  type HelpRow = { person_id: string | null; name: string; business_date: string; segments: { start: number; end: number; memo?: string }[]; from_store: string; to_store: string };
   const shRows = (shifts ?? []) as ShiftRow[];
   const rqRows = (reqs ?? []) as unknown as ReqRow[];
   const ofRows = (offs ?? []) as unknown as OffRow[];
@@ -108,19 +108,22 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const reqMap = new Map<string, Map<string, { start: number; end: number }>>();
   for (const r of rqRows) { const m = reqMap.get(r.person_id) ?? reqMap.set(r.person_id, new Map()).get(r.person_id)!; m.set(d10(r.business_date), { start: r.start_min, end: r.end_min }); }
   // 編集用：その人・その日のブロック（自店のシフト＝store_id=storeId／ヘルプ＝to_store）
-  type Blk = { start: number; end: number; store_id: string; work: string };
+  type Blk = { start: number; end: number; store_id: string; work: string; memo?: string };
   const blockMap: Record<string, Record<string, Blk[]>> = {};
   const pushBlk = (pid: string | null, date: string, b: Blk) => { if (!pid) return; ((blockMap[pid] ??= {})[date] ??= []).push(b); };
-  for (const r of shRows) if (r.person_id) for (const s of (r.segments ?? [])) pushBlk(r.person_id, d10(r.business_date), { start: s.start, end: s.end, store_id: storeId, work: r.work || "store" });
-  for (const h of hpRows) if (h.from_store === storeId && h.person_id) for (const s of (h.segments ?? [])) pushBlk(h.person_id, d10(h.business_date), { start: s.start, end: s.end, store_id: h.to_store, work: "store" });
+  for (const r of shRows) if (r.person_id) for (const s of (r.segments ?? [])) pushBlk(r.person_id, d10(r.business_date), { start: s.start, end: s.end, store_id: storeId, work: r.work || "store", memo: s.memo ?? "" });
+  for (const h of hpRows) if (h.from_store === storeId && h.person_id) for (const s of ((h.segments ?? []) as { start: number; end: number; memo?: string }[])) pushBlk(h.person_id, d10(h.business_date), { start: s.start, end: s.end, store_id: h.to_store, work: "store", memo: s.memo ?? "" });
+  // 日ごとのメモ
+  const { data: dnRows } = await supabase.from("shift_day_notes").select("business_date, note").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end);
+  const noteMap = new Map(((dnRows ?? []) as { business_date: string; note: string }[]).map((n) => [d10(n.business_date), n.note]));
 
   const people: HPerson[] = order.map((o) => {
     const cells: HPerson["cells"] = {};
     let hours = 0, days = 0;
     const match = (pid: string | null, nm: string) => (o.personId ? pid === o.personId : nm === o.name);
-    for (const r of shRows) if (match(r.person_id, r.name)) { const date = d10(r.business_date); const h = dur(r.segments) / 60; hours += h; if (r.work === "store") days++; cells[date] = { kind: r.work === "store" ? "store" : "other", segs: r.segments, work: r.work, byRequest: r.by_request }; }
+    for (const r of shRows) if (match(r.person_id, r.name)) { const date = d10(r.business_date); const h = dur(r.segments) / 60; hours += h; if (r.work === "store") days++; cells[date] = { kind: r.work === "store" ? "store" : "other", segs: r.segments, work: r.work, byRequest: r.by_request, memo: (r.segments ?? []).map((s) => s.memo).filter(Boolean).join(" / ") || undefined }; }
     for (const h of hpRows) { const date = d10(h.business_date); if (cells[date]) continue;
-      if (h.to_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_in", segs: h.segments };
+      if (h.to_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_in", segs: h.segments, memo: (h.segments ?? []).map((s) => s.memo).filter(Boolean).join(" / ") || undefined };
       else if (h.from_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_out", segs: h.segments }; }
     for (const r of ofRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "off", segs: [] };
     for (const r of rqRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "req", segs: [{ start: r.start_min, end: r.end_min }] };
@@ -143,7 +146,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const d0 = new Date(per.start + "T00:00:00Z"), dEnd = new Date(per.end + "T00:00:00Z");
   for (let d = new Date(d0); d <= dEnd; d.setUTCDate(d.getUTCDate() + 1)) {
     const ds = d.toISOString().slice(0, 10); const c = cmap.get(ds);
-    days.push({ date: ds, dow: d.getUTCDay(), lunch: c?.lunch ?? 0, dinner: c?.dinner ?? 0, needLunch: c?.need_lunch ?? 0, needDinner: c?.need_dinner ?? 0 });
+    days.push({ date: ds, dow: d.getUTCDay(), lunch: c?.lunch ?? 0, dinner: c?.dinner ?? 0, needLunch: c?.need_lunch ?? 0, needDinner: c?.need_dinner ?? 0, note: noteMap.get(ds) ?? "" });
   }
 
   return (

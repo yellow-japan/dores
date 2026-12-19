@@ -120,9 +120,15 @@ export async function shiftWantClose(i: { want: string; status: "filled" | "clos
   return { ok: !error, error: err(error) };
 }
 // 店長：1人・1日のブロック（時間×店×種類）をまとめて保存（③のマス・④）
-export async function shiftSavePersonDay(i: { store: string; date: string; person: string; blocks: { start: number; end: number; store_id: string; work: string; by_request?: boolean }[] }) {
+export async function shiftSavePersonDay(i: { store: string; date: string; person: string; blocks: { start: number; end: number; store_id: string; work: string; memo?: string; by_request?: boolean }[] }) {
   const sb = await createClient();
   const { error } = await sb.rpc("shift_save_person_day", { p_store: i.store, p_date: i.date, p_person: i.person, p_blocks: i.blocks });
+  return { ok: !error, error: err(error) };
+}
+// 店長：この日のメモ（お店ぜんたい）
+export async function setShiftDayNote(i: { store: string; date: string; note: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("set_shift_day_note", { p_store: i.store, p_date: i.date, p_note: i.note });
   return { ok: !error, error: err(error) };
 }
 // 本部：仕事の種類を足す/直す

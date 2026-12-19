@@ -2,16 +2,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder } from "@/app/(main)/shift/actions";
+import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder, setShiftDayNote } from "@/app/(main)/shift/actions";
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
 import TimeSelect, { tlabel } from "@/components/shift/TimeSelect";
 
-type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean; reqText?: string; changed?: boolean };
-type Blk = { start: number; end: number; store_id: string; work: string };
+type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean; reqText?: string; changed?: boolean; memo?: string };
+type Blk = { start: number; end: number; store_id: string; work: string; memo?: string };
 export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
-const toT = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number };
+export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number; note?: string };
 const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", highschool: "高校生", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 const segText = (segs: { start: number; end: number }[]) => segs.map((s) => `${hhmm(s.start)}-${hhmm(s.end)}`).join(" / ");
@@ -39,7 +37,7 @@ export default function ShiftHalfTable(props: {
   const [checks, setChecks] = useState<{ kind: string; business_date: string | null; detail: string }[] | null>(null);
   const [dlEdit, setDlEdit] = useState(false);
   const [dl, setDl] = useState(props.deadline);
-  const [edit, setEdit] = useState<{ person: string; name: string; date: string; blocks: Blk[] } | null>(null);
+  const [edit, setEdit] = useState<{ person: string; name: string; date: string; blocks: Blk[]; dayNote: string; dayNote0: string } | null>(null);
   // 並び：custom＝保存した順（props.people の順）。ほかは一時表示。
   const [sortBy, setSortBy] = useState<"custom" | "name" | "kind" | "hours" | "days">("custom");
   const [order, setOrder] = useState<HPerson[]>(props.people);
@@ -57,12 +55,14 @@ export default function ShiftHalfTable(props: {
     if (!props.editable || !p.personId) return;
     const bl = (props.blockMap[p.personId]?.[date] ?? []).map((b) => ({ ...b }));
     if (bl.length === 0) bl.push({ start: 600, end: 1380, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" });
-    setEdit({ person: p.personId, name: p.name, date, blocks: bl });
+    const note = props.days.find((d) => d.date === date)?.note ?? "";
+    setEdit({ person: p.personId, name: p.name, date, blocks: bl, dayNote: note, dayNote0: note });
   }
   async function saveBlocks() {
     if (!edit) return;
     setBusy(true); setMsg("");
     const r = await shiftSavePersonDay({ store: props.storeId, date: edit.date, person: edit.person, blocks: edit.blocks });
+    if (r.ok && edit.dayNote !== edit.dayNote0) await setShiftDayNote({ store: props.storeId, date: edit.date, note: edit.dayNote });
     setBusy(false);
     if (r.ok) { setEdit(null); router.refresh(); } else setMsg(r.error ?? "保存できませんでした");
   }
@@ -80,7 +80,7 @@ export default function ShiftHalfTable(props: {
     if (c.kind === "req") return showReq ? <span className="text-[11px] text-amber-200">{segText(c.segs)}</span> : null;
     if (c.kind === "help_out") return <span className="text-[11px] text-white/55 line-through">→ヘルプ</span>;
     const label = c.kind === "help_in" ? "ヘルプ" : c.work && c.work !== "store" ? ({ meeting: "MTG", recruit: "採用", conference: "会議" } as Record<string, string>)[c.work] ?? "" : "";
-    return <span className="text-[13px] font-medium leading-tight text-white">{label && <span className="mr-0.5 text-[10px] opacity-80">{label}</span>}{segText(c.segs)}</span>;
+    return <span className="flex flex-col items-center leading-tight"><span className="text-[13px] font-medium text-white">{label && <span className="mr-0.5 text-[10px] opacity-80">{label}</span>}{segText(c.segs)}</span>{c.memo && <span className="max-w-full truncate text-[10px] text-amber-200/90" title={c.memo}>📝{c.memo}</span>}</span>;
   }
   const isShift = (c?: Cell) => c && (c.kind === "store" || c.kind === "other" || c.kind === "help_in");
   const cellCls = (c: Cell | undefined) => {
@@ -166,6 +166,7 @@ export default function ShiftHalfTable(props: {
                     <div className={`text-sm font-bold ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{Number(d.date.slice(8, 10))} <span className="text-[10px] font-normal">{DOW[d.dow]}</span></div>
                     <div className="text-[10px] text-white/70">ラ {hn(d.lunch, d.needLunch)}</div>
                     <div className="text-[10px] text-white/70">デ {hn(d.dinner, d.needDinner)}</div>
+                    {d.note && <div className="mt-0.5 truncate text-[9px] text-amber-200/90" title={d.note}>📝{d.note}</div>}
                   </Link>
                 </th>
               ))}
@@ -242,11 +243,16 @@ export default function ShiftHalfTable(props: {
                     {props.workTypes.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
                   </select>
                   <button onClick={() => setEdit((s) => s && { ...s, blocks: s.blocks.filter((_, j) => j !== i) })} className="ml-auto text-xs text-rose-300">消す</button>
+                  <input value={b.memo ?? ""} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, memo: e.target.value } : x) })} placeholder="このコマのメモ（例：レジ締め・新人フォロー）" maxLength={60} className="w-full rounded border border-white/20 bg-black/35 px-2 py-1 text-[13px] text-white placeholder:text-white/35" />
                 </div>
               ))}
               <button onClick={() => setEdit((s) => s && { ...s, blocks: [...s.blocks, { start: s.blocks.at(-1)?.end ?? 600, end: 1380, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }] })} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">＋ 時間を足す</button>
             </div>
             {edit.blocks.some((b) => b.end <= b.start) && <p className="mt-2 text-xs text-rose-300">終わりは開始より後にしてください</p>}
+            <div className="mt-3 border-t border-white/10 pt-2">
+              <label className="text-[11px] text-white/60">この日のメモ（お店ぜんたい・{md(edit.date)}）</label>
+              <input value={edit.dayNote} onChange={(e) => setEdit((s) => s && { ...s, dayNote: e.target.value })} placeholder="例：棚卸しの日・13時に業者さん" maxLength={120} className="mt-1 w-full rounded-lg border border-white/20 bg-black/35 px-2 py-1.5 text-[13px] text-white placeholder:text-white/35" />
+            </div>
             {msg && <p className="mt-2 text-xs text-rose-300">{msg}</p>}
             <div className="mt-3 flex items-center gap-2">
               <button onClick={saveBlocks} disabled={busy || edit.blocks.some((b) => b.end <= b.start)} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black disabled:opacity-50">保存</button>
