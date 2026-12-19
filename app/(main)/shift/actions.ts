@@ -137,6 +137,18 @@ export async function shiftCoverCandidates(i: { store: string; date: string; sta
   const { data, error } = await sb.rpc("shift_cover_candidates", { p_store: i.store, p_date: i.date, p_start: i.start, p_end: i.end });
   return { ok: !error, error: err(error), rows: (data ?? []) as { person_id: string; name: string; rank: number; month_count: number; week_hours: number; under18: boolean }[] };
 }
+// 店長：半月の締切を変える（公開前だけ）
+export async function shiftSetDeadline(i: { period: string; date: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("shift_period_set_deadline", { p_period: i.period, p_date: i.date });
+  return { ok: !error, error: err(error) };
+}
+// 店長：半月の期間を作る（その日の半月。無ければ作る）
+export async function shiftEnsurePeriod(i: { store: string; date: string }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("shift_period_ensure", { p_store: i.store, p_date: i.date });
+  return { ok: !error, error: err(error) };
+}
 // 店長：公開前チェック
 export async function shiftPublishCheck(i: { period: string }) {
   const sb = await createClient();
