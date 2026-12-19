@@ -58,6 +58,9 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const unregistered = roster.filter((a) => a.people && !a.people.auth_user_id).length;
   const prevStart = (() => { const n = new Date(per.start + "T00:00:00Z"); n.setUTCDate(0); return shiftPeriodFor(n.toISOString().slice(0, 10)).start; })();
   const nextStart = (() => { const n = new Date(per.end + "T00:00:00Z"); n.setUTCDate(n.getUTCDate() + 1); return n.toISOString().slice(0, 10); })();
+  // 仕事の種類（会社ごと・見えるもの）
+  const { data: wtRows } = await supabase.rpc("my_shift_work_types");
+  const workTypes = ((wtRows ?? []) as { key: string; label: string; counts_sph: boolean; hidden: boolean }[]).filter((w) => !w.hidden).map((w) => ({ key: w.key, label: w.label }));
 
   const dur = (segs: { start: number; end: number }[]) => (segs ?? []).reduce((a, s) => a + (s.end - s.start), 0);
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
@@ -88,6 +91,13 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   for (const h of hpRows) if (h.to_store === storeId) addP(h.person_id, h.person_id ? (nameById.get(h.person_id) ?? h.name) : h.name, "ヘルプ");
 
   const d10 = (s: string) => s.slice(0, 10);
+  // 編集用：その人・その日のブロック（自店のシフト＝store_id=storeId／ヘルプ＝to_store）
+  type Blk = { start: number; end: number; store_id: string; work: string };
+  const blockMap: Record<string, Record<string, Blk[]>> = {};
+  const pushBlk = (pid: string | null, date: string, b: Blk) => { if (!pid) return; ((blockMap[pid] ??= {})[date] ??= []).push(b); };
+  for (const r of shRows) if (r.person_id) for (const s of (r.segments ?? [])) pushBlk(r.person_id, d10(r.business_date), { start: s.start, end: s.end, store_id: storeId, work: r.work || "store" });
+  for (const h of hpRows) if (h.from_store === storeId && h.person_id) for (const s of (h.segments ?? [])) pushBlk(h.person_id, d10(h.business_date), { start: s.start, end: s.end, store_id: h.to_store, work: "store" });
+
   const people: HPerson[] = order.map((o) => {
     const cells: HPerson["cells"] = {};
     let hours = 0, days = 0;
@@ -98,7 +108,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
       else if (h.from_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_out", segs: h.segments }; }
     for (const r of ofRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "off", segs: [] };
     for (const r of rqRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "req", segs: [{ start: r.start_min, end: r.end_min }] };
-    return { key: o.key, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days };
+    return { key: o.key, personId: o.personId, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days };
   });
 
   const cmap = new Map(((counts ?? []) as { business_date: string; lunch: number; dinner: number; need_lunch: number; need_dinner: number }[]).map((c) => [d10(c.business_date), c]));
@@ -124,6 +134,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
         periodId={(periodRow?.id as string | undefined) ?? null} status={(periodRow?.status as string | undefined) ?? "collecting"}
         sub={sub} unregistered={unregistered}
         people={people} days={days}
+        workTypes={workTypes} blockMap={blockMap}
       />
     </div>
   );

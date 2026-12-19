@@ -4,6 +4,7 @@ import { featureStates, stateOf } from "@/lib/widgets";
 import { getViewableStores } from "@/lib/store-page";
 import StoreShiftSettings, { type Settings } from "@/components/shift/StoreShiftSettings";
 import CompanyRuleEditor from "@/components/shift/CompanyRuleEditor";
+import WorkTypesEditor, { type WorkType } from "@/components/shift/WorkTypesEditor";
 import InviteActions from "@/components/people/InviteActions";
 import { getIsMas } from "@/lib/data";
 import { kindOfCode } from "@/lib/people";
@@ -40,6 +41,9 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
   const invSet = new Set<string>();
   if (notReg.length > 0) { const { data: inv } = await supabase.from("registration_invites").select("person_id").eq("status", "active").in("person_id", notReg.map((p) => p.id)); for (const i of (inv ?? []) as { person_id: string }[]) invSet.add(i.person_id); }
 
+  const { data: wtRows } = isMas ? await supabase.rpc("my_shift_work_types") : { data: [] };
+  const workTypes = (wtRows ?? []) as WorkType[];
+
   const cr = (Array.isArray(crRows) ? crRows[0] : crRows) as { part_rule_on: boolean; part_starts: number[]; part_end: number } | null;
   const companyRule = { on: cr?.part_rule_on ?? false, starts: cr?.part_starts ?? [600, 630], end: cr?.part_end ?? 1380 };
   const nmap: Record<string, number> = {};
@@ -65,6 +69,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
         </div>
       )}
       <div className="mt-3"><CompanyRuleEditor canEdit={isMas} initial={companyRule} /></div>
+      {isMas && <div className="mt-4"><WorkTypesEditor types={workTypes} /></div>}
       <div className="mt-4"><StoreShiftSettings storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} /></div>
 
       {/* スタッフの登録 */}

@@ -4,7 +4,7 @@
 // kind: part=アルバイト, staff=社員, helpin=よそから来たヘルプ(この店で時給計算), helpstaff=社員のヘルプ(時間だけ・費用は元の店), timee=タイミー
 // work: その時間の仕事の種類。store=店舗勤務（人時売上に入る）, meeting/recruit/conference=人件費には入るが人時売上の時間には入らない。なし＝store（旧データ互換）。
 export type WorkType = "store" | "meeting" | "recruit" | "conference";
-export const WORK_LABEL: Record<WorkType, string> = { store: "店舗勤務", meeting: "ミーティング", recruit: "採用", conference: "会議" };
+export const WORK_LABEL: Record<WorkType, string> = { store: "営業", meeting: "ミーティング", recruit: "採用", conference: "会議" };
 const WORK_RANK: Record<WorkType, number> = { store: 0, meeting: 1, recruit: 2, conference: 3 };
 export type LaborLine = { gid?: string | null; person_id?: string | null; name: string; kind: "part" | "staff" | "helpin" | "helpstaff" | "timee"; start: number; end: number; work?: WorkType; position?: string; from_store?: string | null; source?: string | null };
 export type LaborSetting = {

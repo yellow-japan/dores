@@ -2,11 +2,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { shiftPublish, shiftPublishCheck, shiftSetDeadline } from "@/app/(main)/shift/actions";
+import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay } from "@/app/(main)/shift/actions";
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
 
 type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean };
-export type HPerson = { key: string; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
+type Blk = { start: number; end: number; store_id: string; work: string };
+export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
+const toT = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number };
 const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", highschool: "高校生", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
@@ -25,6 +28,7 @@ export default function ShiftHalfTable(props: {
   periodId: string | null; status: string;
   sub: { submitted: number; draft: number; none: number; todo: number }; unregistered: number;
   people: HPerson[]; days: HDay[];
+  workTypes: { key: string; label: string }[]; blockMap: Record<string, Record<string, Blk[]>>;
 }) {
   const router = useRouter();
   const [showReq, setShowReq] = useState(true);
@@ -33,6 +37,20 @@ export default function ShiftHalfTable(props: {
   const [checks, setChecks] = useState<{ kind: string; business_date: string | null; detail: string }[] | null>(null);
   const [dlEdit, setDlEdit] = useState(false);
   const [dl, setDl] = useState(props.deadline);
+  const [edit, setEdit] = useState<{ person: string; name: string; date: string; blocks: Blk[] } | null>(null);
+  function openEditor(p: HPerson, date: string) {
+    if (!props.editable || !p.personId) return;
+    const bl = (props.blockMap[p.personId]?.[date] ?? []).map((b) => ({ ...b }));
+    if (bl.length === 0) bl.push({ start: 600, end: 1380, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" });
+    setEdit({ person: p.personId, name: p.name, date, blocks: bl });
+  }
+  async function saveBlocks() {
+    if (!edit) return;
+    setBusy(true); setMsg("");
+    const r = await shiftSavePersonDay({ store: props.storeId, date: edit.date, person: edit.person, blocks: edit.blocks });
+    setBusy(false);
+    if (r.ok) { setEdit(null); router.refresh(); } else setMsg(r.error ?? "保存できませんでした");
+  }
 
   const published = props.status === "published" || props.status === "locked";
   const totalHours = Math.round(props.people.reduce((a, p) => a + p.hours, 0) * 10) / 10;
@@ -141,7 +159,7 @@ export default function ShiftHalfTable(props: {
                 {props.days.map((d) => {
                   const c = p.cells[d.date];
                   return (
-                    <td key={d.date} className={`relative min-w-16 border-b border-l border-white/8 px-1 text-center align-middle sm:min-w-[72px] ${cellCls(c)}`} style={{ height: 52 }}>
+                    <td key={d.date} onClick={() => openEditor(p, d.date)} className={`relative min-w-16 border-b border-l border-white/8 px-1 text-center align-middle sm:min-w-[72px] ${cellCls(c)} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
                       {cellInner(c)}
                       {c?.byRequest && <span className="absolute right-0.5 top-0.5 rounded bg-amber-400 px-1 text-[9px] font-bold text-black">お願い</span>}
                     </td>
@@ -160,6 +178,42 @@ export default function ShiftHalfTable(props: {
           </tbody>
         </table>
       </div>
+
+      {/* マスを押したときのブロック編集（時間×店×種類） */}
+      {edit && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" onClick={() => setEdit(null)}>
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#141416] p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-white">{edit.name}・{md(edit.date)} の時間</p>
+              <button onClick={() => setEdit(null)} className="text-white/60">✕</button>
+            </div>
+            <p className="mt-0.5 text-[11px] text-white/45">時間のまとまりごとに、店（所属／ヘルプ先）と種類を選びます。ほかの店を選ぶとヘルプになります。</p>
+            <div className="mt-2 space-y-2">
+              {edit.blocks.map((b, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-1 rounded-lg border border-white/12 bg-black/25 px-2 py-1.5 text-sm text-white">
+                  <input type="time" value={toT(b.start)} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, start: toMin(e.target.value) } : x) })} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />
+                  〜
+                  <input type="time" value={toT(b.end)} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, end: toMin(e.target.value) } : x) })} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />
+                  <select value={b.store_id} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, store_id: e.target.value } : x) })} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white">
+                    <option value={props.storeId}>{props.stores.find((st) => st.id === props.storeId)?.name ?? "所属店"}（所属）</option>
+                    {props.stores.filter((st) => st.id !== props.storeId).map((st) => <option key={st.id} value={st.id}>{st.name}（ヘルプ）</option>)}
+                  </select>
+                  <select value={b.work} onChange={(e) => setEdit((s) => s && { ...s, blocks: s.blocks.map((x, j) => j === i ? { ...x, work: e.target.value } : x) })} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white">
+                    {props.workTypes.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
+                  </select>
+                  <button onClick={() => setEdit((s) => s && { ...s, blocks: s.blocks.filter((_, j) => j !== i) })} className="ml-auto text-xs text-rose-300">消す</button>
+                </div>
+              ))}
+              <button onClick={() => setEdit((s) => s && { ...s, blocks: [...s.blocks, { start: s.blocks.at(-1)?.end ?? 600, end: 1380, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }] })} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">＋ 時間を足す</button>
+            </div>
+            {msg && <p className="mt-2 text-xs text-rose-300">{msg}</p>}
+            <div className="mt-3 flex items-center gap-2">
+              <button onClick={saveBlocks} disabled={busy} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black disabled:opacity-50">保存</button>
+              <button onClick={() => setEdit((s) => s && { ...s, blocks: [] })} className="text-xs text-white/60">ぜんぶ消す</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
