@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay } from "@/app/(main)/shift/actions";
+import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder } from "@/app/(main)/shift/actions";
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
 
 type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean };
@@ -38,6 +38,19 @@ export default function ShiftHalfTable(props: {
   const [dlEdit, setDlEdit] = useState(false);
   const [dl, setDl] = useState(props.deadline);
   const [edit, setEdit] = useState<{ person: string; name: string; date: string; blocks: Blk[] } | null>(null);
+  // 並び：custom＝保存した順（props.people の順）。ほかは一時表示。
+  const [sortBy, setSortBy] = useState<"custom" | "name" | "kind" | "hours" | "days">("custom");
+  const [order, setOrder] = useState<HPerson[]>(props.people);
+  useEffect(() => { setOrder(props.people); }, [props.people]);
+  const display = sortBy === "custom" ? order
+    : [...order].sort((a, b) => sortBy === "name" ? a.name.localeCompare(b.name, "ja")
+      : sortBy === "kind" ? (a.kindLabel === b.kindLabel ? 0 : a.kindLabel === "社員" ? -1 : 1)
+        : sortBy === "hours" ? b.hours - a.hours : b.days - a.days);
+  async function move(i: number, dir: -1 | 1) {
+    const j = i + dir; if (j < 0 || j >= order.length) return;
+    const next = [...order];[next[i], next[j]] = [next[j], next[i]]; setOrder(next);
+    await setShiftMemberOrder({ store: props.storeId, personIds: next.map((p) => p.personId).filter((x): x is string => !!x) });
+  }
   function openEditor(p: HPerson, date: string) {
     if (!props.editable || !p.personId) return;
     const bl = (props.blockMap[p.personId]?.[date] ?? []).map((b) => ({ ...b }));
@@ -104,6 +117,9 @@ export default function ShiftHalfTable(props: {
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button onClick={() => setShowReq((v) => !v)} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">{showReq ? "希望をかくす" : "希望を表示"}</button>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} className="rounded-lg border border-white/20 bg-black/40 px-2 py-1 text-xs text-white/85">
+            <option value="custom">並び：自分で決めた順</option><option value="name">名前</option><option value="kind">社員→バイト</option><option value="hours">時間が多い順</option><option value="days">出勤日数</option>
+          </select>
           {props.editable && props.periodId && <button onClick={preflight} disabled={busy} className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-bold text-black disabled:opacity-50">{published ? "もう一度公開" : "公開する"}</button>}
           {!props.editable && <span className="text-xs text-white/55">この店は見るだけです</span>}
           <span className="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-white/70">
@@ -150,10 +166,18 @@ export default function ShiftHalfTable(props: {
             </tr>
           </thead>
           <tbody>
-            {props.people.map((p) => (
+            {display.map((p, pi) => (
               <tr key={p.key} className="odd:bg-white/[0.03]">
                 <th className={`${nameCol} border-b border-white/8 px-2 py-1 text-left align-top`}>
-                  <div className="truncate text-sm font-bold text-white">{p.name}</div>
+                  <div className="flex items-center gap-1">
+                    {props.editable && sortBy === "custom" && p.personId && (
+                      <span className="flex flex-col leading-none">
+                        <button onClick={() => move(pi, -1)} className="text-[9px] text-white/50 hover:text-white">▲</button>
+                        <button onClick={() => move(pi, 1)} className="text-[9px] text-white/50 hover:text-white">▼</button>
+                      </span>
+                    )}
+                    <span className="truncate text-sm font-bold text-white">{p.name}</span>
+                  </div>
                   <div className="truncate text-[11px] text-white/70">{p.kindLabel}{p.hours > 0 && `・${p.hours}h・${p.days}日`}{p.minor && <span className="ml-1 rounded bg-rose-500/30 px-1 text-[9px] text-rose-100">18歳未満</span>}</div>
                 </th>
                 {props.days.map((d) => {
@@ -167,7 +191,7 @@ export default function ShiftHalfTable(props: {
                 })}
               </tr>
             ))}
-            {props.people.length === 0 && <tr><td className="px-3 py-6 text-center text-sm text-white/55" colSpan={props.days.length + 1}>まだ希望・シフトがありません。</td></tr>}
+            {display.length === 0 && <tr><td className="px-3 py-6 text-center text-sm text-white/55" colSpan={props.days.length + 1}>まだ希望・シフトがありません。</td></tr>}
             <tr className="bg-black/40">
               <th className={`${nameCol} border-t border-white/15 px-2 py-1 text-left text-[11px] text-white/70`}>店舗勤務の人数</th>
               {props.days.map((d) => {

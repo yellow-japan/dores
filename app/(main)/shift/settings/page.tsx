@@ -28,7 +28,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
   if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">店の設定ができるのは店長以上・SV・本部だけです。</div>;
 
   const [{ data: row }, { data: needRows }, { data: crRows }, isMas] = await Promise.all([
-    supabase.from("shift_store_setting").select("lunch_start, lunch_end, dinner_start, dinner_end, deadline_a_day, deadline_b_day, use_shifts, use_timecard").eq("store_id", storeId).maybeSingle(),
+    supabase.from("shift_store_setting").select("lunch_start, lunch_end, dinner_start, dinner_end, deadline_a_day, deadline_b_day, use_shifts, use_timecard, use_updated_at, people:use_updated_by(display_name)").eq("store_id", storeId).maybeSingle(),
     supabase.from("shift_need").select("dow_kind, slot, need_count").eq("store_id", storeId),
     supabase.rpc("my_shift_company_rule"),
     getIsMas(supabase),
@@ -57,6 +57,10 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
     needHolidayLunch: nmap["holiday:lunch"] ?? 0, needHolidayDinner: nmap["holiday:dinner"] ?? 0,
   };
 
+  const ua = row?.use_updated_at as string | undefined;
+  const uby = (row?.people as unknown as { display_name: string } | null)?.display_name;
+  const useLastChanged = ua ? `最後にオン/オフを変えた：${uby ?? "？"}・${ua.slice(5, 16).replace("T", " ")}` : "";
+
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +74,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
       )}
       <div className="mt-3"><CompanyRuleEditor canEdit={isMas} initial={companyRule} /></div>
       {isMas && <div className="mt-4"><WorkTypesEditor types={workTypes} /></div>}
-      <div className="mt-4"><StoreShiftSettings storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} /></div>
+      <div className="mt-4"><StoreShiftSettings storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} useLastChanged={useLastChanged} /></div>
 
       {/* スタッフの登録 */}
       <section className="mt-4 rounded-2xl border border-white/12 bg-black/25 p-4">

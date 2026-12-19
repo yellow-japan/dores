@@ -26,7 +26,7 @@ function NumStepper({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, initial }: { storeId: string; shiftsOn: boolean; timecardOn: boolean; initial: Settings }) {
+export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, initial, useLastChanged }: { storeId: string; shiftsOn: boolean; timecardOn: boolean; initial: Settings; useLastChanged?: string }) {
   const router = useRouter();
   const [useShifts, setUseShifts] = useState(initial.useShifts);
   const [useTimecard, setUseTimecard] = useState(initial.useTimecard);
@@ -44,10 +44,17 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // スイッチは押したときだけ保存（必要人数などの保存では use_* を送らない＝勝手に消えない）
+  async function toggleUse(which: "shifts" | "timecard", on: boolean) {
+    if (which === "shifts" && on && !initial.useShifts && !window.confirm("この店のアルバイト・社員にシフトの画面と通知が出ます。らくしふの貼り付けは使えなくなります。オンにしますか？")) return;
+    if (which === "shifts") setUseShifts(on); else setUseTimecard(on);
+    const r = await setShiftStoreSetting({ store: storeId, ...(which === "shifts" ? { use: on } : { useTc: on }) });
+    if (!r.ok) { setMsg({ ok: false, text: r.error ?? "変えられませんでした" }); if (which === "shifts") setUseShifts(!on); else setUseTimecard(!on); }
+    else { setMsg({ ok: true, text: on ? "オンにしました" : "オフにしました" }); router.refresh(); }
+  }
   async function save() {
-    if (useShifts && !initial.useShifts && !window.confirm("この店のアルバイト・社員にシフトの画面と通知が出ます。らくしふの貼り付けは使えなくなります。オンにしますか？")) return;
     setBusy(true); setMsg(null);
-    const r = await setShiftStoreSetting({ store: storeId, ls: lunchStart, le: lunchEnd, ds: dinnerStart, de: dinnerEnd, da: num(da), db: num(db), use: useShifts, useTc: useTimecard });
+    const r = await setShiftStoreSetting({ store: storeId, ls: lunchStart, le: lunchEnd, ds: dinnerStart, de: dinnerEnd, da: num(da), db: num(db) }); // use_* は送らない
     if (!r.ok) { setBusy(false); setMsg({ ok: false, text: r.error ?? "保存できませんでした" }); return; }
     // 必要人数（4つ）。1つでも失敗したらエラー。
     const needs: [("weekday" | "holiday"), ("lunch" | "dinner"), number][] = [
@@ -70,14 +77,14 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
       <section className={panel}>
         <p className="text-sm font-bold text-white">この店で使う機能</p>
         <label className="mt-2 flex items-center gap-2 text-sm text-white/90">
-          <input type="checkbox" disabled={!shiftsOn} checked={useShifts} onChange={(e) => setUseShifts(e.target.checked)} className="h-4 w-4" />
+          <input type="checkbox" disabled={!shiftsOn} checked={useShifts} onChange={(e) => toggleUse("shifts", e.target.checked)} className="h-4 w-4" />
           この店でシフト機能を使う{!shiftsOn && <span className="text-xs text-white/45">（会社でまだ使えません）</span>}
         </label>
         <label className="mt-1 flex items-center gap-2 text-sm text-white/90">
-          <input type="checkbox" disabled={!timecardOn} checked={useTimecard} onChange={(e) => setUseTimecard(e.target.checked)} className="h-4 w-4" />
+          <input type="checkbox" disabled={!timecardOn} checked={useTimecard} onChange={(e) => toggleUse("timecard", e.target.checked)} className="h-4 w-4" />
           この店でタイムカードを使う{!timecardOn && <span className="text-xs text-white/45">（会社でまだ使えません）</span>}
         </label>
-        <p className="mt-1 text-[11px] text-white/45">シフトをオンにすると、この店のアルバイト・社員にシフトの画面と通知が出ます。らくしふの貼り付けは使えなくなります。</p>
+        <p className="mt-1 text-[11px] text-white/45">スイッチは押すとすぐ切り替わります（下の「保存」は時間帯・締切・必要人数ぶん）。{useLastChanged}</p>
       </section>
 
       {/* 時間帯 */}

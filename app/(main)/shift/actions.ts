@@ -168,8 +168,15 @@ export async function shiftPublishCheck(i: { period: string }) {
   return { ok: !error, error: err(error), rows: (data ?? []) as { kind: string; business_date: string | null; detail: string }[] };
 }
 // 店の設定（時間帯・締切・シフト機能ON）
-export async function setShiftStoreSetting(i: { store: string; ls: number; le: number; ds: number; de: number; da: number; db: number; use: boolean; useTc: boolean }) {
+// use/useTc は省略すると「今のまま」（必要人数・時間帯の保存で消さない）。スイッチを押したときだけ渡す。
+export async function setShiftStoreSetting(i: { store: string; ls?: number; le?: number; ds?: number; de?: number; da?: number; db?: number; use?: boolean; useTc?: boolean }) {
   const sb = await createClient();
-  const { error } = await sb.rpc("set_shift_store_setting", { p_store: i.store, p_ls: i.ls, p_le: i.le, p_ds: i.ds, p_de: i.de, p_da: i.da, p_db: i.db, p_use: i.use, p_use_tc: i.useTc });
+  const { error } = await sb.rpc("set_shift_store_setting", { p_store: i.store, p_ls: i.ls ?? null, p_le: i.le ?? null, p_ds: i.ds ?? null, p_de: i.de ?? null, p_da: i.da ?? null, p_db: i.db ?? null, p_use: i.use ?? null, p_use_tc: i.useTc ?? null });
+  return { ok: !error, error: err(error) };
+}
+// 店長：名前の並び順を保存
+export async function setShiftMemberOrder(i: { store: string; personIds: string[] }) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("set_shift_member_order", { p_store: i.store, p_person_ids: i.personIds });
   return { ok: !error, error: err(error) };
 }

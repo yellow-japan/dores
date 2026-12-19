@@ -89,6 +89,10 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   for (const a of roster) addP(a.person_id, nameById.get(a.person_id) ?? "（名前なし）", labelFor(a.person_id));
   for (const r of shRows) addP(r.person_id, r.person_id ? (nameById.get(r.person_id) ?? r.name) : r.name, labelFor(r.person_id));
   for (const h of hpRows) if (h.to_store === storeId) addP(h.person_id, h.person_id ? (nameById.get(h.person_id) ?? h.name) : h.name, "ヘルプ");
+  // 保存した並び順（自分で決めた順）を先頭に。無い人はそのあと（新しく入った人は下）。
+  const { data: moRows } = await supabase.from("shift_member_order").select("person_id, sort_order").eq("store_id", storeId);
+  const moMap = new Map(((moRows ?? []) as { person_id: string; sort_order: number }[]).map((r) => [r.person_id, r.sort_order]));
+  order.sort((a, b) => { const sa = a.personId ? moMap.get(a.personId) : undefined; const sb = b.personId ? moMap.get(b.personId) : undefined; if (sa != null && sb != null) return sa - sb; if (sa != null) return -1; if (sb != null) return 1; return 0; });
 
   const d10 = (s: string) => s.slice(0, 10);
   // 編集用：その人・その日のブロック（自店のシフト＝store_id=storeId／ヘルプ＝to_store）

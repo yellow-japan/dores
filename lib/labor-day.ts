@@ -29,7 +29,11 @@ export async function loadLaborDay(supabase: SupabaseClient, storeId: string, da
     break_threshold_h: Number(setRow.break_threshold_h), break_minutes: setRow.break_minutes,
     open_min: setRow.open_min, close_min: setRow.close_min, biz_days: setRow.biz_days,
   } : DEFAULT_SETTING;
-  const members = ((asg ?? []) as unknown as { person_id: string; people: { display_name: string } | null }[]).map((a) => ({ id: a.person_id, name: a.people?.display_name ?? "（名前なし）" }));
+  const { data: moRows } = await supabase.from("shift_member_order").select("person_id, sort_order").eq("store_id", storeId);
+  const moMap = new Map(((moRows ?? []) as { person_id: string; sort_order: number }[]).map((r) => [r.person_id, r.sort_order]));
+  const members = ((asg ?? []) as unknown as { person_id: string; people: { display_name: string } | null }[])
+    .map((a) => ({ id: a.person_id, name: a.people?.display_name ?? "（名前なし）" }))
+    .sort((a, b) => { const sa = moMap.get(a.id), sb = moMap.get(b.id); if (sa != null && sb != null) return sa - sb; if (sa != null) return -1; if (sb != null) return 1; return 0; });
   const holidays = ((hol ?? []) as { holiday_date: string }[]).map((h) => h.holiday_date);
 
   const [{ data: canEdit }, { data: isMas }, { data: sssRow }] = await Promise.all([
