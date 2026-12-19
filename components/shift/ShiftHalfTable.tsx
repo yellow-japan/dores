@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { shiftPublish, shiftPublishCheck, shiftSetDeadline } from "@/app/(main)/shift/actions";
-import { hhmm } from "@/lib/shifts";
+import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
 
 type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean };
 export type HPerson = { key: string; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
@@ -73,9 +73,9 @@ export default function ShiftHalfTable(props: {
             </select>
           )}
           <span className="flex items-center gap-1">
-            <Link href={`/shift/build?s=${props.storeId}&p=${props.prevStart}`} className="rounded border border-white/20 px-1.5 text-white/80">◀</Link>
-            <b>{md(props.periodStart)}〜{md(props.periodEnd)}</b>
-            <Link href={`/shift/build?s=${props.storeId}&p=${props.nextStart}`} className="rounded border border-white/20 px-1.5 text-white/80">▶</Link>
+            <Link href={`/shift/build?s=${props.storeId}&p=${props.prevStart}`} className="rounded border border-white/20 px-1.5 text-xs text-white/80">◀ {halfLabel(props.prevStart)}</Link>
+            <b>{halfLabelFull(props.periodStart, props.periodEnd)}</b>
+            <Link href={`/shift/build?s=${props.storeId}&p=${props.nextStart}`} className="rounded border border-white/20 px-1.5 text-xs text-white/80">{halfLabel(props.nextStart)} ▶</Link>
           </span>
           <span className={`rounded-full px-2 py-0.5 text-xs ${published ? "bg-emerald-400/20 text-emerald-200" : "bg-white/10 text-white/80"}`}>{published ? "公開済み" : "作成中"}</span>
           {!published && (dlEdit

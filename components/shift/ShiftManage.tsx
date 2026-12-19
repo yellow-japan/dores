@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { setShiftNeed, shiftPublish } from "@/app/(main)/shift/actions";
+import { halfLabelFull } from "@/lib/shifts";
 
 export type MDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number; dayOff: string[]; holiday: boolean };
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
@@ -48,7 +49,7 @@ export default function ShiftManage(props: {
     <div className="mt-3 space-y-4">
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-white">{md(props.periodStart)}〜{md(props.periodEnd)}　締切 {md(props.deadline)}</p>
+          <p className="text-sm text-white">{halfLabelFull(props.periodStart, props.periodEnd)}　締切 {md(props.deadline)}</p>
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${props.status === "published" ? "bg-emerald-600 text-white" : "bg-white/15 text-white/80"}`}>{props.status === "published" ? "公開済み" : props.status === "building" ? "作成中" : "希望受付中"}</span>
         </div>
         {props.subCounts

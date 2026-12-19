@@ -4,7 +4,9 @@ import { featureStates, stateOf } from "@/lib/widgets";
 import { getViewableStores } from "@/lib/store-page";
 import StoreShiftSettings, { type Settings } from "@/components/shift/StoreShiftSettings";
 import CompanyRuleEditor from "@/components/shift/CompanyRuleEditor";
+import InviteActions from "@/components/people/InviteActions";
 import { getIsMas } from "@/lib/data";
+import { kindOfCode } from "@/lib/people";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,14 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
     supabase.rpc("my_shift_company_rule"),
     getIsMas(supabase),
   ]);
+  // スタッフの登録状況（まだ登録していない人＋登録リンク）
+  const { data: asg } = await supabase.from("assignments").select("person_id, people(id, display_name, employee_code, auth_user_id, employment_status)").eq("store_id", storeId).is("end_on", null);
+  type P = { id: string; display_name: string; employee_code: string | null; auth_user_id: string | null; employment_status: string };
+  const ppl = ((asg ?? []) as unknown as { people: P | null }[]).map((a) => a.people).filter((p): p is P => !!p && p.employment_status === "active");
+  const notReg = ppl.filter((p) => !p.auth_user_id);
+  const invSet = new Set<string>();
+  if (notReg.length > 0) { const { data: inv } = await supabase.from("registration_invites").select("person_id").eq("status", "active").in("person_id", notReg.map((p) => p.id)); for (const i of (inv ?? []) as { person_id: string }[]) invSet.add(i.person_id); }
+
   const cr = (Array.isArray(crRows) ? crRows[0] : crRows) as { part_rule_on: boolean; part_starts: number[]; part_end: number } | null;
   const companyRule = { on: cr?.part_rule_on ?? false, starts: cr?.part_starts ?? [600, 630], end: cr?.part_end ?? 1380 };
   const nmap: Record<string, number> = {};
@@ -55,7 +65,24 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
         </div>
       )}
       <div className="mt-3"><CompanyRuleEditor canEdit={isMas} initial={companyRule} /></div>
-      <StoreShiftSettings storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} />
+      <div className="mt-4"><StoreShiftSettings storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} /></div>
+
+      {/* スタッフの登録 */}
+      <section className="mt-4 rounded-2xl border border-white/12 bg-black/25 p-4">
+        <h2 className="text-base font-bold text-white">スタッフの登録</h2>
+        <p className="mt-0.5 text-sm text-white/85">DO&rsquo;reS に登録 {ppl.length - notReg.length}/{ppl.length}人</p>
+        <p className="mt-0.5 text-[11px] text-white/45">登録していない人には、シフトの画面も通知も届きません。</p>
+        {notReg.length > 0 ? (
+          <ul className="mt-2 space-y-1">
+            {notReg.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-1 border-t border-white/8 pt-1">
+                <span className="text-sm text-white/85">{p.display_name}<span className="ml-1 text-[10px] text-white/45">{kindOfCode(p.employee_code ?? "") === "part" ? "バイト" : "社員"}</span></span>
+                <InviteActions personId={p.id} personName={p.display_name} hasActiveInvite={invSet.has(p.id)} />
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-sm text-emerald-300">全員が登録ずみです。</p>}
+      </section>
     </div>
   );
 }

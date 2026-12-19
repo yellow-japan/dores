@@ -50,6 +50,15 @@ export function isOverForRequest(req: DayReq, priorCounts: { lunch: number; dinn
   };
 }
 
+// 半月の表記：「1月前半（1/1〜1/15）」。start は期間の開始日（YYYY-MM-DD）。
+export function halfLabel(start: string): string {
+  return `${Number(start.slice(5, 7))}月${Number(start.slice(8, 10)) <= 15 ? "前半" : "後半"}`;
+}
+export function halfLabelFull(start: string, end: string): string {
+  const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
+  return `${halfLabel(start)}（${md(start)}〜${md(end)}）`;
+}
+
 export const SLOT_LABEL = { lunch: "ランチ", dinner: "ディナー" } as const;
 export const hhmm = (min: number) => `${pad(Math.floor((min % 1440) / 60))}:${pad(min % 60)}`;
 

@@ -115,7 +115,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
         <h1 className="text-xl font-bold text-white">シフト作成</h1>
         <Link href={`/shift/manage?s=${storeId}`} className="ml-auto rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">希望の確認</Link>
-        <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">店の設定</Link>
+        <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">設定</Link>
       </div>
       <ShiftHalfTable
         storeId={storeId} storeName={store.name} editable={editable}
