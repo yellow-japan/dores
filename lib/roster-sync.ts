@@ -66,6 +66,7 @@ export type DoresState = {
   curStore: Map<string, string>;
   grants: { person_id: string; role: string; scope_id: string }[];
   pidToLegacy: Map<string, string>;
+  reservedPersons: Set<string>; // DO'reS で所属変更の予約がある人（ポータルの異動で上書きしない）
 };
 
 // ポータルの3シート＋本番の今の状態を読み、ルールどおりに「やること」を組み立てる（書き込みはしない）。
@@ -75,12 +76,13 @@ export async function planRosterSync(sb: SupabaseClient, tenantId: string, cfg: 
     readSheet(cfg.spreadsheet_id, cfg.sheet_emp, token),
     readSheet(cfg.spreadsheet_id, cfg.sheet_part, token),
   ]);
-  const [codes, ppl, ext, asg, grants] = await Promise.all([
+  const [codes, ppl, ext, asg, grants, resv] = await Promise.all([
     page(sb, "person_codes", "person_id,code,note", (q) => (q as { eq: (a: string, b: string) => unknown }).eq("kind", "legacy")),
     page(sb, "people", "id,employment_status,auth_user_id,display_name", (q) => (q as { eq: (a: string, b: string) => unknown }).eq("tenant_id", tenantId)),
     page(sb, "store_external_ids", "external_id,store_id", (q) => (q as { eq: (a: string, b: string) => unknown }).eq("provider", "dinii")),
     page(sb, "assignments", "person_id,store_id,end_on", (q) => (q as { is: (a: string, b: null) => unknown }).is("end_on", null)),
     page(sb, "role_grants", "person_id,role,scope,scope_id,end_on", (q) => (q as { is: (a: string, b: null) => unknown }).is("end_on", null)),
+    page(sb, "assignment_reservations", "person_id,status", (q) => (q as { eq: (a: string, b: string) => unknown }).eq("status", "pending")),
   ]);
   const curStore = new Map<string, string>();
   for (const a of asg) if (a.store_id) curStore.set(String(a.person_id), String(a.store_id));
@@ -91,6 +93,7 @@ export async function planRosterSync(sb: SupabaseClient, tenantId: string, cfg: 
     curStore,
     grants: grants.map((g) => ({ person_id: String(g.person_id), role: String(g.role), scope_id: String(g.scope_id) })),
     pidToLegacy: new Map(codes.map((c) => [String(c.person_id), String(c.code)])),
+    reservedPersons: new Set(resv.map((r) => String(r.person_id))),
   };
   return buildPlan({ store, emp, part }, st);
 }
@@ -107,7 +110,7 @@ export function buildPlan(sheets: Sheets, st: DoresState): RosterPlan {
     op: isFc(cell(r, sI.name)) ? "fc" : "direct", lea: cell(r, sI.lea), sv: cell(r, sI.sv),
   }));
 
-  const { legacyToPid, person, extToStore, curStore, grants, pidToLegacy } = st;
+  const { legacyToPid, person, extToStore, curStore, grants, pidToLegacy, reservedPersons } = st;
   const ops: Op[] = []; const review: ReviewItem[] = [];
   const nameOf = (pid: string) => person.get(pid)?.name ?? "";
   const registered = (pid: string) => person.get(pid)?.registered === true;
@@ -140,6 +143,7 @@ export function buildPlan(sheets: Sheets, st: DoresState): RosterPlan {
     const transferring = !!(wantStore && curr && curr !== wantStore);
     const nameToPass = registered(pid) ? nameOf(pid) : portalName;      // 登録済みはニックネームを変えない
     const nameChanges = !registered(pid) && portalName && portalName !== nameOf(pid);
+    if (transferring && reservedPersons.has(pid)) { review.push({ type: "transfer", legacy, reason: "DO'reSで所属変更を予約ずみ（自動では上書きしません）" }); return; }
     if (transferring) ops.push({ op: "transfer", kind, legacy, name: nameToPass, status: "active", store: storeDinii || null, leftOn: null });
     else if (nameChanges) ops.push({ op: "update_name", kind, legacy, name: portalName, status: "active", store: storeDinii || null, leftOn: null });
     // それ以外（変化なし・登録済みで店も同じ）は何もしない

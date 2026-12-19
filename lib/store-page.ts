@@ -360,7 +360,9 @@ export async function loadYLeagueCard(supabase: SupabaseClient, storeId: string,
 export type StaffMember = {
   person_id: string; name: string; rank: string | null; joined_on: string | null; position: string | null; isNew: boolean;
   pending?: string | null; // 退職予定日（未反映の退職があるとき）
+  transfer?: { id: string; toName: string; on: string } | null; // 所属変更の予約
 };
+export type IncomingTransfer = { reservationId: string; personId: string; name: string; fromStoreName: string | null; effectiveOn: string };
 export type PeopleSummary = {
   partCount: number; employeeCount: number; rankComposition: { rank: string; count: number }[];
   hiredThisMonth: number; rankUpThisSeason: number | null;
@@ -394,7 +396,7 @@ async function loadRosterRaw(supabase: SupabaseClient, storeId: string) {
   return { asgRows, people, ehByPerson, latestRank };
 }
 
-export async function loadStaffList(supabase: SupabaseClient, storeId: string): Promise<{ active: StaffMember[]; left: StaffMember[] }> {
+export async function loadStaffList(supabase: SupabaseClient, storeId: string): Promise<{ active: StaffMember[]; left: StaffMember[]; incoming: IncomingTransfer[] }> {
   const { asgRows, people, ehByPerson, latestRank } = await loadRosterRaw(supabase, storeId);
   const today = jstDate();
   const mk = (r: { person_id: string; position: string | null; start_on: string; end_on: string | null }): StaffMember => {
@@ -404,17 +406,28 @@ export async function loadStaffList(supabase: SupabaseClient, storeId: string): 
   };
   const partRows = asgRows.filter((r) => (ehByPerson.get(r.person_id) ?? []).some((e) => e.kind === "part_time"));
   const active = partRows.filter((r) => r.end_on == null).map(mk);
-  // 退職予定（未反映の退職）を在籍中アルバイトに付ける
+  // 退職予定（未反映の退職）・所属変更の予約を在籍中アルバイトに付ける
   if (active.length) {
-    const { data: pend } = await supabase
-      .from("resignations")
-      .select("person_id, left_on")
-      .is("applied_at", null).is("cancelled_at", null)
-      .in("person_id", active.map((m) => m.person_id));
+    const ids = active.map((m) => m.person_id);
+    const [{ data: pend }, { data: resv }] = await Promise.all([
+      supabase.from("resignations").select("person_id, left_on").is("applied_at", null).is("cancelled_at", null).in("person_id", ids),
+      supabase.from("assignment_reservations").select("id, person_id, to_store_id, effective_on").eq("status", "pending").in("person_id", ids),
+    ]);
     const pmap = new Map((((pend ?? []) as { person_id: string; left_on: string }[])).map((r) => [r.person_id, r.left_on]));
     for (const m of active) m.pending = pmap.get(m.person_id) ?? null;
+    const resvRows = ((resv ?? []) as { id: string; person_id: string; to_store_id: string; effective_on: string }[]);
+    const toIds = [...new Set(resvRows.map((r) => r.to_store_id))];
+    const nameMap = new Map<string, string>();
+    if (toIds.length) { const { data: st } = await supabase.from("stores").select("id, name").in("id", toIds); for (const s of (st ?? []) as { id: string; name: string }[]) nameMap.set(s.id, s.name); }
+    const rmap = new Map(resvRows.map((r) => [r.person_id, { id: r.id, toName: nameMap.get(r.to_store_id) ?? "別の店", on: r.effective_on }]));
+    for (const m of active) m.transfer = rmap.get(m.person_id) ?? null;
   }
-  return { active, left: partRows.filter((r) => r.end_on != null).map(mk) };
+  // この店に移ってくる予定の人（店長以上。権限が無ければ空）
+  let incoming: IncomingTransfer[] = [];
+  const { data: inc } = await supabase.rpc("incoming_transfers", { p_store: storeId });
+  if (Array.isArray(inc)) incoming = (inc as { reservation_id: string; person_id: string; name: string; from_store_name: string | null; effective_on: string }[])
+    .map((r) => ({ reservationId: r.reservation_id, personId: r.person_id, name: r.name, fromStoreName: r.from_store_name, effectiveOn: r.effective_on }));
+  return { active, left: partRows.filter((r) => r.end_on != null).map(mk), incoming };
 }
 
 export async function loadPeopleSummary(supabase: SupabaseClient, storeId: string): Promise<PeopleSummary> {

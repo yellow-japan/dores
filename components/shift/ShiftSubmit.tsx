@@ -5,7 +5,9 @@ import { shiftRequestUpsert, shiftRequestDelete, shiftDayOffSet, shiftAskReply, 
 import { hhmm, halfLabelFull } from "@/lib/shifts";
 
 export type DayRow = { date: string; dow: number; lunchOver: boolean; dinnerOver: boolean; dayOff: boolean;
-  req: { start: number; end: number; memo: string; helpOk: boolean; helpStores: string[] } | null };
+  req: { start: number; end: number; memo: string; helpOk: boolean; helpStores: string[] } | null;
+  store?: { id: string; name: string }; // 予約で途中から別の店に出す日だけ入る（提出先の札）
+};
 export type AskRow = { id: string; date: string; start: number | null; end: number | null; message: string };
 export type WantRow = { id: string; date: string; start: number; end: number; count: number; message: string };
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
@@ -14,7 +16,7 @@ const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h
 const toT = (min: number) => `${String(Math.floor((min % 1440) / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 export default function ShiftSubmit(props: {
-  storeId: string; personId: string; isEmployee: boolean; periodStart: string; periodEnd: string; deadline: string; today: string;
+  storeId: string; storeName?: string; personId: string; isEmployee: boolean; periodStart: string; periodEnd: string; deadline: string; today: string;
   days: DayRow[]; asks: AskRow[]; confirmed: { date: string; segments: { start: number; end: number }[]; byRequest?: boolean }[];
   otherStores: { id: string; name: string }[];
   partRule: { starts: number[]; end: number } | null; // アルバイトの提出の時間ルール（オンのとき）
@@ -22,8 +24,14 @@ export default function ShiftSubmit(props: {
   wants: WantRow[]; // この時間だけでも募集
   storeDays: { date: string; rows: { name: string; segs: { start: number; end: number }[]; work: string; byRequest: boolean }[] }[]; // お店のシフト（公開済み）
   myHelp: { date: string; segs: { start: number; end: number }[]; storeName: string }[]; // 自分がヘルプで行く日
+  submitStores?: { id: string; name: string }[]; // この半月に提出が関わる店（予約で2店になることがある）
+  split?: boolean; // 半月の途中で店が変わる
+  transferBand?: { toName: string; on: string; splitDate: string | null } | null; // 予約の案内バンド
 }) {
   const router = useRouter();
+  // その日の提出先の店（予約で途中から別の店になる日は days[].store が入る）
+  const storeFor = (date: string) => props.days.find((d) => d.date === date)?.store?.id ?? props.storeId;
+  const submitStores = props.submitStores && props.submitStores.length > 0 ? props.submitStores : [{ id: props.storeId, name: props.storeName ?? "お店" }];
   const [tab, setTab] = useState<"mine" | "store">("mine");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
@@ -41,23 +49,31 @@ export default function ShiftSubmit(props: {
 
   async function saveReq(date: string, helpOk = false, helpStores: string[] = []) {
     setBusy(date); setMsg("");
-    const r = await shiftRequestUpsert({ store: props.storeId, date, person: props.personId, start: toMin(start), end: toMin(end), memo: "", helpOk, helpStores });
+    const r = await shiftRequestUpsert({ store: storeFor(date), date, person: props.personId, start: toMin(start), end: toMin(end), memo: "", helpOk, helpStores });
     setBusy(""); if (r.ok) { setEditing(null); router.refresh(); } else setMsg(r.error ?? "入れられませんでした");
   }
-  async function delReq(date: string) { setBusy(date); const r = await shiftRequestDelete({ store: props.storeId, date, person: props.personId }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
-  async function toggleHelp(date: string, on: boolean, stores: string[]) { const r = props.days.find((d) => d.date === date)?.req; if (!r) return; setBusy(date); await shiftRequestUpsert({ store: props.storeId, date, person: props.personId, start: r.start, end: r.end, memo: r.memo, helpOk: on, helpStores: stores }); setBusy(""); router.refresh(); }
-  async function dayOff(date: string) { setBusy(date); const r = await shiftDayOffSet({ store: props.storeId, date }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
+  async function delReq(date: string) { setBusy(date); const r = await shiftRequestDelete({ store: storeFor(date), date, person: props.personId }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
+  async function toggleHelp(date: string, on: boolean, stores: string[]) { const r = props.days.find((d) => d.date === date)?.req; if (!r) return; setBusy(date); await shiftRequestUpsert({ store: storeFor(date), date, person: props.personId, start: r.start, end: r.end, memo: r.memo, helpOk: on, helpStores: stores }); setBusy(""); router.refresh(); }
+  async function dayOff(date: string) { setBusy(date); const r = await shiftDayOffSet({ store: storeFor(date), date }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
   async function reply(id: string, yes: boolean) { setBusy(id); const r = await shiftAskReply({ id, yes }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? ""); }
-  async function submit() { setBusy("submit"); setMsg(""); const r = await shiftSubmit({ store: props.storeId, date: props.periodStart }); setBusy(""); if (r.ok) { router.refresh(); setMsg("提出しました"); } else setMsg(r.error ?? ""); }
+  // 提出：関わる店ごとに1回ずつ（その店に出す最初の日で呼ぶ）
+  function firstDateFor(storeId: string) { return props.days.find((d) => storeFor(d.date) === storeId)?.date ?? props.periodStart; }
+  async function submit() {
+    setBusy("submit"); setMsg("");
+    for (const s of submitStores) { const r = await shiftSubmit({ store: s.id, date: firstDateFor(s.id) }); if (!r.ok) { setBusy(""); setMsg(r.error ?? ""); return; } }
+    setBusy(""); router.refresh(); setMsg("提出しました");
+  }
   async function submitNone() {
     if (!window.confirm("今回は入れる日なしで提出します（入れた希望は消えます）。よろしいですか？")) return;
-    setBusy("none"); setMsg(""); const r = await shiftSubmitNone({ store: props.storeId, date: props.periodStart }); setBusy(""); if (r.ok) router.refresh(); else setMsg(r.error ?? "");
+    setBusy("none"); setMsg("");
+    for (const s of submitStores) { const r = await shiftSubmitNone({ store: s.id, date: firstDateFor(s.id) }); if (!r.ok) { setBusy(""); setMsg(r.error ?? ""); return; } }
+    setBusy(""); router.refresh();
   }
   async function applyWant(id: string) { setBusy(id); setMsg(""); const r = await shiftWantApply({ want: id }); setBusy(""); if (r.ok) { router.refresh(); setMsg("募集に「入れます」を出しました"); } else setMsg(r.error ?? ""); }
   // B: アルバイトの時間ルール（オン）のとき、決まった時間を入れる
   async function saveRuleReq(date: string, s: number) {
     setBusy(date); setMsg("");
-    const r = await shiftRequestUpsert({ store: props.storeId, date, person: props.personId, start: s, end: props.partRule!.end, memo: "", helpOk: false, helpStores: [] });
+    const r = await shiftRequestUpsert({ store: storeFor(date), date, person: props.personId, start: s, end: props.partRule!.end, memo: "", helpOk: false, helpStores: [] });
     setBusy(""); if (r.ok) { setEditing(null); router.refresh(); } else setMsg(r.error ?? "入れられませんでした");
   }
   const SUBMIT_LABEL: Record<string, { text: string; cls: string }> = {
@@ -152,6 +168,16 @@ export default function ShiftSubmit(props: {
           <p className="text-xs text-white/70">締切 {md(props.deadline)}{past ? "（終了）" : `・あと${remain}日`}</p>
         </div>
         <div className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${(SUBMIT_LABEL[props.submitStatus] ?? SUBMIT_LABEL.todo).cls}`}>{(SUBMIT_LABEL[props.submitStatus] ?? SUBMIT_LABEL.todo).text}</div>
+        {!props.isEmployee && (
+          <p className="mt-1 text-sm font-bold text-white">提出先：<span className="text-amber-200">{submitStores.map((s) => s.name).join(" ／ ")}</span></p>
+        )}
+        {props.transferBand && (
+          <div className="mt-2 rounded-lg border border-amber-300/50 bg-amber-400/15 px-3 py-2 text-xs text-amber-100">
+            {props.transferBand.splitDate
+              ? <> {md(props.transferBand.splitDate)} から <b>{props.transferBand.toName}</b> に移ります。この半月は、それより前は今の店、{md(props.transferBand.splitDate)} からは {props.transferBand.toName} に提出します。</>
+              : <> {md(props.transferBand.on)} から <b>{props.transferBand.toName}</b> に移ります。この半月は {props.transferBand.toName} に提出します。</>}
+          </div>
+        )}
         {props.isEmployee ? (
           <>
             <p className="mt-1 text-xs text-white/70">休みたい日を1日えらんでください（この半月で1日）。もう一度押すと取り消し。</p>
@@ -190,7 +216,7 @@ export default function ShiftSubmit(props: {
               {props.days.map((d) => (
                 <div key={d.date} className="rounded-lg border border-white/12 bg-black/25 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-sm ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{md(d.date)}</span>
+                    <span className={`text-sm ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{md(d.date)}{d.store && <span className="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">{d.store.name}</span>}</span>
                     <span className="flex gap-1">
                       {d.lunchOver && <span className="rounded bg-orange-500/25 px-1.5 py-0.5 text-[11px] text-orange-200">ランチ人数オーバー</span>}
                       {d.dinnerOver && <span className="rounded bg-orange-500/25 px-1.5 py-0.5 text-[11px] text-orange-200">ディナー人数オーバー</span>}

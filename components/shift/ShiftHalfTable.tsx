@@ -6,9 +6,9 @@ import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, 
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
 import TimeSelect, { tlabel } from "@/components/shift/TimeSelect";
 
-type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean; reqText?: string; changed?: boolean; memo?: string };
+type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req" | "moved"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean; reqText?: string; changed?: boolean; memo?: string; moveLabel?: string };
 type Blk = { start: number; end: number; store_id: string; work: string; memo?: string };
-export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number };
+export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number; note?: string };
 export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number; note?: string };
 const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", highschool: "高校生", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
@@ -53,6 +53,7 @@ export default function ShiftHalfTable(props: {
   }
   function openEditor(p: HPerson, date: string) {
     if (!props.editable || !p.personId) return;
+    if (p.cells[date]?.kind === "moved") return; // 所属変更で入れられない日
     const bl = (props.blockMap[p.personId]?.[date] ?? []).map((b) => ({ ...b }));
     if (bl.length === 0) bl.push({ start: 600, end: 1380, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" });
     const note = props.days.find((d) => d.date === date)?.note ?? "";
@@ -76,6 +77,7 @@ export default function ShiftHalfTable(props: {
 
   function cellInner(c: Cell | undefined) {
     if (!c) return null;
+    if (c.kind === "moved") return <span className="text-[10px] text-white/45">{c.moveLabel === "まだ" ? "—" : c.moveLabel ?? "移動"}</span>;
     if (c.kind === "off") return <span className="text-[11px] font-medium text-white/70">休み希望</span>;
     if (c.kind === "req") return showReq ? <span className="text-[11px] text-amber-200">{segText(c.segs)}</span> : null;
     if (c.kind === "help_out") return <span className="text-[11px] text-white/55 line-through">→ヘルプ</span>;
@@ -90,6 +92,7 @@ export default function ShiftHalfTable(props: {
     else if (c.kind === "other") base = "bg-violet-600/40";
     else if (c.kind === "help_in") base = "bg-teal-600/40";
     else if (c.kind === "help_out") base = "bg-white/5";
+    else if (c.kind === "moved") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.05)_0_6px,transparent_6px_12px)] cursor-default";
     else if (c.kind === "off") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.10)_0_6px,transparent_6px_12px)]";
     else if (c.kind === "req") return "border border-dashed border-amber-300/60";
     // 作成中（未公開）のシフトはうすく＋点線
@@ -186,6 +189,7 @@ export default function ShiftHalfTable(props: {
                     <span className="truncate text-sm font-bold text-white">{p.name}</span>
                   </div>
                   <div className="truncate text-[11px] text-white/70">{p.kindLabel}{p.hours > 0 && `・${p.hours}h・${p.days}日`}{p.minor && <span className="ml-1 rounded bg-rose-500/30 px-1 text-[9px] text-rose-100">18歳未満</span>}</div>
+                  {p.note && <div className="truncate text-[10px] font-bold text-sky-300">{p.note}</div>}
                 </th>
                 {props.days.map((d) => {
                   const c = p.cells[d.date];

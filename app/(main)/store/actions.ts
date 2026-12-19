@@ -160,6 +160,35 @@ export async function cancelResign(personId: string) {
   return { ok: !error, error: err(error) };
 }
 
+// アルバイトの所属を変える／予約する（店長以上・自店/先の店）。今日=即・未来=予約。
+export async function transferPart(input: { personId: string; toStore: string; effectiveOn: string; reason: string | null; today: string }) {
+  const supabase = await createClient();
+  const now = input.effectiveOn <= input.today;
+  const { error } = now
+    ? await supabase.rpc("part_transfer_now", { p_person: input.personId, p_to_store: input.toStore, p_reason: input.reason || null })
+    : await supabase.rpc("part_transfer_reserve", { p_person: input.personId, p_to_store: input.toStore, p_effective_on: input.effectiveOn, p_reason: input.reason || null });
+  if (!error) { revalidatePath("/store"); revalidatePath(`/people/person/${input.personId}`); revalidatePath("/people"); }
+  return { ok: !error, error: err(error) };
+}
+
+// 所属変更の予約を取り消す（店長以上）
+export async function transferPartCancel(reservationId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("part_transfer_cancel", { p_reservation: reservationId });
+  if (!error) revalidatePath("/store");
+  return { ok: !error, error: err(error) };
+}
+
+// 移れる店の一覧（同じ会社・準備中も可。退職や所属の変更ができる人だけ呼べる）
+export async function transferStores(storeId: string) {
+  const supabase = await createClient();
+  const { data: cur } = await supabase.from("stores").select("company_id").eq("id", storeId).maybeSingle();
+  const companyId = (cur?.company_id as string | undefined) ?? null;
+  if (!companyId) return { ok: false as const, error: "店が見つかりません", stores: [] as { id: string; name: string }[] };
+  const { data, error } = await supabase.from("stores").select("id, name").eq("company_id", companyId).neq("id", storeId).neq("status", "closed").order("name");
+  return { ok: !error, error: err(error), stores: ((data ?? []) as { id: string; name: string }[]) };
+}
+
 // 店舗を追加（本部だけ）。採用の店舗選択には stores を見るので自動で出る。
 export async function addStore(input: { name: string; area: string; operation: "direct" | "fc"; status: "preparing" | "open" }) {
   const supabase = await createClient();

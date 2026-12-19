@@ -71,6 +71,21 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const changedSet = new Set<string>();
   if (published) { const { data: cl } = await supabase.from("shift_change_log").select("person_id, business_date").eq("store_id", storeId).eq("action", "edit").gte("business_date", per.start).lte("business_date", per.end); for (const c of (cl ?? []) as { person_id: string | null; business_date: string }[]) if (c.person_id) changedSet.add(c.person_id + ":" + c.business_date.slice(0, 10)); }
 
+  // 所属変更の予約：この店から出る人（移る日以降は入れられない）／この店へ来る人（移る日から出てくる）
+  const moveOut = new Map<string, { on: string; toName: string }>();
+  const moveIn: { person_id: string; name: string; on: string; fromName: string }[] = [];
+  if (editable) {
+    const [{ data: outRows }, { data: inRows }] = await Promise.all([
+      supabase.from("assignment_reservations").select("person_id, effective_on, stores:to_store_id(name)").eq("from_store_id", storeId).eq("status", "pending").lte("effective_on", per.end),
+      supabase.rpc("incoming_transfers", { p_store: storeId }),
+    ]);
+    for (const r of (outRows ?? []) as unknown as { person_id: string; effective_on: string; stores: { name: string } | null }[])
+      moveOut.set(r.person_id, { on: r.effective_on.slice(0, 10), toName: r.stores?.name ?? "別の店" });
+    for (const r of (inRows ?? []) as { person_id: string; name: string; effective_on: string; from_store_name: string | null }[])
+      if (r.effective_on.slice(0, 10) <= per.end) moveIn.push({ person_id: r.person_id, name: r.name, on: r.effective_on.slice(0, 10), fromName: r.from_store_name ?? "別の店" });
+  }
+  const moveInBy = new Map(moveIn.map((t) => [t.person_id, t]));
+
   const dur = (segs: { start: number; end: number }[]) => (segs ?? []).reduce((a, s) => a + (s.end - s.start), 0);
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
   const nameById = new Map<string, string>();
@@ -98,6 +113,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   for (const a of roster) addP(a.person_id, nameById.get(a.person_id) ?? "（名前なし）", labelFor(a.person_id));
   for (const r of shRows) addP(r.person_id, r.person_id ? (nameById.get(r.person_id) ?? r.name) : r.name, labelFor(r.person_id));
   for (const h of hpRows) if (h.to_store === storeId) addP(h.person_id, h.person_id ? (nameById.get(h.person_id) ?? h.name) : h.name, "ヘルプ");
+  for (const t of moveIn) addP(t.person_id, nameById.get(t.person_id) ?? t.name, "バイト");
   // 保存した並び順（自分で決めた順）を先頭に。無い人はそのあと（新しく入った人は下）。
   const { data: moRows } = await supabase.from("shift_member_order").select("person_id, sort_order").eq("store_id", storeId);
   const moMap = new Map(((moRows ?? []) as { person_id: string; sort_order: number }[]).map((r) => [r.person_id, r.sort_order]));
@@ -117,6 +133,8 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const { data: dnRows } = await supabase.from("shift_day_notes").select("business_date, note").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end);
   const noteMap = new Map(((dnRows ?? []) as { business_date: string; note: string }[]).map((n) => [d10(n.business_date), n.note]));
 
+  const allDates: string[] = [];
+  { const a = new Date(per.start + "T00:00:00Z"), b = new Date(per.end + "T00:00:00Z"); for (const d = new Date(a); d <= b; d.setUTCDate(d.getUTCDate() + 1)) allDates.push(d.toISOString().slice(0, 10)); }
   const people: HPerson[] = order.map((o) => {
     const cells: HPerson["cells"] = {};
     let hours = 0, days = 0;
@@ -138,7 +156,17 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
         if (!same) c.reqText = `提出 ${hhmm(rq.start)}-${hhmm(rq.end)}`;
       }
     }
-    return { key: o.key, personId: o.personId, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days };
+    // 所属変更の予約：この店から出る人は移る日以降を灰色に／来る人は移る日より前を灰色に
+    let note: string | undefined;
+    const out = o.personId ? moveOut.get(o.personId) : undefined;
+    const inc = o.personId ? moveInBy.get(o.personId) : undefined;
+    for (const ds of allDates) {
+      if (out && ds >= out.on) cells[ds] = { kind: "moved", segs: cells[ds]?.segs ?? [], moveLabel: `${out.toName}へ` };
+      else if (inc && ds < inc.on) cells[ds] = { kind: "moved", segs: [], moveLabel: "まだ" };
+    }
+    if (out) note = `${out.on.slice(5).replaceAll("-", "/")}〜 ${out.toName}へ`;
+    else if (inc) note = `${inc.on.slice(5).replaceAll("-", "/")}〜 ${inc.fromName}から`;
+    return { key: o.key, personId: o.personId, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days, note };
   });
 
   const cmap = new Map(((counts ?? []) as { business_date: string; lunch: number; dinner: number; need_lunch: number; need_dinner: number }[]).map((c) => [d10(c.business_date), c]));

@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import StoreBg from "@/components/store/StoreBg";
 import RetirePartButton from "@/components/store/RetirePartButton";
+import TransferPartButton from "@/components/store/TransferPartButton";
+import TransferCancelBadge from "@/components/store/TransferCancelBadge";
 import type {
-  Forecast, TodayData, WeekData, MonthSummary, PlQuick, StaffMember, PeopleSummary, MeetingRow,
+  Forecast, TodayData, WeekData, MonthSummary, PlQuick, StaffMember, PeopleSummary, MeetingRow, IncomingTransfer,
 } from "@/lib/store-page";
 import type { YLeagueResult } from "@/lib/y-league";
 
-type StaffListT = { active: StaffMember[]; left: StaffMember[] };
+type StaffListT = { active: StaffMember[]; left: StaffMember[]; incoming?: IncomingTransfer[] };
 type Show = Record<string, boolean>;
 type Data = {
   forecast?: Forecast | null;
@@ -563,17 +565,32 @@ function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data
                         <span className="font-medium text-white">{m.name}</span>
                         {m.isNew && <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-black">NEW 採用</span>}
                         {m.pending && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">退職予定 {m.pending.replaceAll("-", "/")}</span>}
+                        {m.transfer && <TransferCancelBadge reservationId={m.transfer.id} label={`${m.transfer.on.slice(5).replaceAll("-", "/")}〜 ${m.transfer.toName}へ`} canCancel={!!canRetire} />}
                       </div>
                       <div className="text-xs text-white/55">{m.position ? m.position + "・" : ""}入店 {m.joined_on ?? "—"}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {m.rank && <span className="rounded-full border border-white/15 bg-black/25 px-2.5 py-1 text-xs text-white/80">{m.rank}</span>}
+                      {canRetire && !m.pending && !m.transfer && <TransferPartButton personId={m.person_id} name={m.name} storeId={storeId} today={today ?? ""} />}
                       {canRetire && !m.pending && <RetirePartButton personId={m.person_id} name={m.name} storeId={storeId} today={today ?? ""} />}
                     </div>
                   </li>
                 ))}
                 {list.length === 0 && <Empty what="該当する人がいません" />}
               </ul>
+              {filter === "all" && (staff.incoming ?? []).length > 0 && (
+                <div className="mt-3 border-t border-white/10 pt-2">
+                  <div className="text-xs text-white/55">これから移ってくる予定（まだ人数には数えません）</div>
+                  <ul className="mt-1 space-y-1">
+                    {(staff.incoming ?? []).map((t) => (
+                      <li key={t.reservationId} className="flex items-center justify-between gap-2 text-sm text-white/55">
+                        <span><span className="text-white/80">{t.name}</span>　<span className="text-[11px]">{t.effectiveOn.slice(5).replaceAll("-", "/")}〜 {t.fromStoreName ?? "別の店"}から</span></span>
+                        {canRetire && <TransferCancelBadge reservationId={t.reservationId} label="取り消す" canCancel plain />}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {staff.left.length > 0 && <div className="mt-2 text-xs text-white/45">退職者・異動：{staff.left.length}人</div>}
             </>
           )}
