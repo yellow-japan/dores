@@ -104,7 +104,7 @@ export default function ShiftHalfTable(props: {
               {checks.map((c, i) => (
                 <li key={i}>
                   {c.business_date
-                    ? <Link href={`/labor?s=${props.storeId}&d=${String(c.business_date).slice(0, 10)}`} className="block rounded bg-black/30 px-2 py-1 hover:bg-black/50">
+                    ? <Link href={`/shift/day?s=${props.storeId}&d=${String(c.business_date).slice(0, 10)}`} className="block rounded bg-black/30 px-2 py-1 hover:bg-black/50">
                         <span className="rounded bg-amber-400/20 px-1 text-[10px] text-amber-100">{CHECK_LABEL[c.kind] ?? c.kind}</span> <span className="text-white/85">{md(String(c.business_date).slice(0, 10))} {c.detail}</span>
                       </Link>
                     : <span className="block rounded bg-black/30 px-2 py-1"><span className="rounded bg-amber-400/20 px-1 text-[10px] text-amber-100">{CHECK_LABEL[c.kind] ?? c.kind}</span> <span className="text-white/85">{c.detail}</span></span>}
@@ -127,7 +127,7 @@ export default function ShiftHalfTable(props: {
               <th className="sticky left-0 z-10 bg-neutral-900 px-2 py-1.5 text-xs font-medium text-white/70">名前</th>
               {props.days.map((d) => (
                 <th key={d.date} className="min-w-[72px] px-1 py-1 text-center">
-                  <Link href={`/labor?s=${props.storeId}&d=${d.date}`} className="block hover:bg-white/10 rounded">
+                  <Link href={`/shift/day?s=${props.storeId}&d=${d.date}`} className="block hover:bg-white/10 rounded">
                     <div className={`text-xs font-bold ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{Number(d.date.slice(8, 10))}<span className="ml-0.5 text-[10px] font-normal text-white/50">{DOW[d.dow]}</span></div>
                     <div className="flex items-center justify-center gap-0.5">L{diffBadge(d.lunch, d.needLunch)}</div>
                     <div className="flex items-center justify-center gap-0.5">D{diffBadge(d.dinner, d.needDinner)}</div>

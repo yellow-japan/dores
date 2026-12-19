@@ -91,6 +91,7 @@ export default function LaborSim(props: {
   dayRequests?: { personId: string | null; name: string; start: number; end: number }[];
   need?: { lunch: number; dinner: number };
   dayAsks?: { id: string; personId: string; name: string; start: number | null; end: number | null; status: string }[];
+  shiftMode?: boolean; // シフト作成の④画面（売上A/B/C選択を出さない・戻り先は半月の表・前後の日ボタン）
 }) {
   const router = useRouter();
   const sb = useMemo(() => createClient(), []);
@@ -99,7 +100,9 @@ export default function LaborSim(props: {
   const [markerMap, setMarkerMap] = useState<MarkerMap>(props.markerMap);
   const [rows, setRows] = useState<Row[]>(() => [...linesToRows(props.initialLines), ...buildHelpRows(props.initialHelp, props.storeId)]);
   const initialHelpRef = useRef<HelpRecord[]>(props.initialHelp);
-  const [salesMode, setSalesMode] = useState(props.initialSalesMode);
+  const basePath = props.shiftMode ? "/shift/day" : "/labor";
+  const autoMode = (sv: Sales): "target" | "budget" | "recent" | "actual" => ((["target", "budget", "recent", "actual"] as const).find((k) => typeof sv?.[k] === "number") ?? "target");
+  const [salesMode, setSalesMode] = useState(props.shiftMode ? autoMode(props.daySales) : props.initialSalesMode);
   const [manualSales, setManualSales] = useState<string>(props.initialManualSales?.toString() ?? "");
   const [sales, setSales] = useState<Sales>(props.daySales);
   const [addKind, setAddKind] = useState<"part" | "staff" | "timee" | "helpin" | "helpout">("part");
@@ -130,7 +133,7 @@ export default function LaborSim(props: {
   function switchStore(id: string) {
     if (id === props.storeId) return;
     if (isDirty() && !window.confirm("保存していない変更があります。切り替えますか？")) return;
-    router.push(`/labor?s=${id}&d=${date}`);
+    router.push(`${basePath}?s=${id}&d=${date}`);
   }
 
   // その日に有効な時給（履歴）。無ければ設定の既定。計算はこの時給を使う。
@@ -341,7 +344,7 @@ export default function LaborSim(props: {
   }
   async function changeDate(d: string) {
     setDate(d);
-    router.replace(`/labor?s=${props.storeId}&d=${d}`, { scroll: false }); // 見ていた日付をURLに（店ボタンに引き継ぐ）
+    router.replace(`${basePath}?s=${props.storeId}&d=${d}`, { scroll: false }); // 見ていた日付をURLに（店ボタンに引き継ぐ）
     const [{ data: plan }, { data: ds }, { data: help }] = await Promise.all([
       sb.from("labor_plan").select("lines, sales_mode, manual_sales").eq("store_id", props.storeId).eq("business_date", d).maybeSingle(),
       sb.rpc("labor_day_sales", { p_store: props.storeId, p_date: d }),
@@ -350,7 +353,7 @@ export default function LaborSim(props: {
     const recs = (help ?? []) as HelpRecord[];
     initialHelpRef.current = recs;
     const newRows = [...linesToRows((plan?.lines ?? []) as LaborLine[]), ...buildHelpRows(recs, props.storeId)];
-    const newMode = (plan?.sales_mode ?? "target") as "target";
+    const newMode = props.shiftMode ? autoMode((ds ?? { visible: true }) as Sales) : ((plan?.sales_mode ?? "target") as "target");
     const newManual = plan?.manual_sales?.toString() ?? "";
     setRows(newRows); setSalesMode(newMode); setManualSales(newManual);
     setSales((ds ?? { visible: true }) as Sales);
@@ -518,7 +521,11 @@ export default function LaborSim(props: {
             <p className="text-sm font-bold text-white">シフト作成（1日）</p>
             <div className="flex items-center gap-2">
               {props.need && <span className="text-xs text-white/75">必要 ランチ{props.need.lunch}・ディナー{props.need.dinner}</span>}
-              <button onClick={() => router.push(`/shift/build?s=${props.storeId}`)} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">半月の表へ</button>
+              {props.shiftMode && <span className="flex items-center gap-1">
+                <button onClick={() => changeDate(new Date(new Date(date + "T00:00:00Z").getTime() - 86400000).toISOString().slice(0, 10))} className="rounded-lg border border-white/25 px-2 py-1 text-xs text-white/85">◀前の日</button>
+                <button onClick={() => changeDate(new Date(new Date(date + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10))} className="rounded-lg border border-white/25 px-2 py-1 text-xs text-white/85">次の日▶</button>
+              </span>}
+              <button onClick={() => router.push(`/shift/build?s=${props.storeId}`)} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">‹ 半月の表</button>
             </div>
           </div>
           {ghostReqs.length > 0 ? (
@@ -640,7 +647,7 @@ export default function LaborSim(props: {
             </span>
           )}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {!props.shiftMode && <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {SALES.map((x) => {
             const v = x.k === "manual" ? null : sales[x.k];
             const disabled = x.k !== "manual" && (v == null);
@@ -652,8 +659,8 @@ export default function LaborSim(props: {
             );
           })}
           {salesMode === "manual" && <input type="number" value={manualSales} onChange={(e) => setManualSales(e.target.value)} placeholder="売上" className="w-28 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-right text-white" />}
-        </div>
-        {SALES.some((x) => x.k !== "manual" && sales[x.k] == null) && (
+        </div>}
+        {!props.shiftMode && SALES.some((x) => x.k !== "manual" && sales[x.k] == null) && (
           <p className="mt-1 text-xs text-white/75">「（未入力）」は、その売上がまだ無いので選べません。予算は予算管理、目標は店舗ページの今月タブで入れられます。</p>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">

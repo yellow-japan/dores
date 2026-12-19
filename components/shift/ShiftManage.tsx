@@ -55,7 +55,7 @@ export default function ShiftManage(props: {
           ? <p className="mt-1 text-sm text-white/85">提出済み <b className="text-emerald-200">{props.subCounts.submitted}</b>・途中 <b className="text-amber-200">{props.subCounts.draft}</b>・まだ <b className="text-white">{props.subCounts.todo}</b>・入れる日なし <b className="text-white/70">{props.subCounts.none}</b>　／　人数オーバーの日 <b className="text-orange-200">{overDays}</b> 日</p>
           : <p className="mt-1 text-sm text-white/85">提出 <b className="text-white">{props.submitted}</b> / {props.memberCount} 人　・　人数オーバーの日 <b className="text-orange-200">{overDays}</b> 日</p>}
         <div className="mt-2 flex flex-wrap gap-2">
-          <Link href={`/labor?s=${props.storeId}`} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">シフトを組む（シミュレーター）</Link>
+          <Link href={`/shift/build?s=${props.storeId}`} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">シフトを作る（半月の表）</Link>
           <button onClick={publish} disabled={busy} className="rounded-lg bg-amber-400 px-4 py-1.5 text-sm font-bold text-black disabled:opacity-50">公開する</button>
         </div>
         {msg && <p className="mt-1 text-sm text-amber-300">{msg}</p>}
