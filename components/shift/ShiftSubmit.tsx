@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { shiftRequestUpsert, shiftRequestDelete, shiftDayOffSet, shiftAskReply, shiftCopyPrev, shiftBulkFill, shiftSubmit, shiftSubmitNone, shiftWantApply } from "@/app/(main)/shift/actions";
-import { hhmm } from "@/lib/shifts";
+import { hhmm, halfLabelFull } from "@/lib/shifts";
 
 export type DayRow = { date: string; dow: number; lunchOver: boolean; dinnerOver: boolean; dayOff: boolean;
   req: { start: number; end: number; memo: string; helpOk: boolean; helpStores: string[] } | null };
@@ -148,7 +148,7 @@ export default function ShiftSubmit(props: {
       {/* 提出 */}
       <section className={panel}>
         <div className="flex items-center justify-between">
-          <p className="text-sm font-bold text-white">{props.isEmployee ? "休み希望を出す" : "シフトの提出"}</p>
+          <p className="text-sm font-bold text-white">{props.isEmployee ? "休み希望を出す" : "シフトの提出"}<span className="ml-1 font-normal text-white/70">{halfLabelFull(props.periodStart, props.periodEnd)}</span></p>
           <p className="text-xs text-white/70">締切 {md(props.deadline)}{past ? "（終了）" : `・あと${remain}日`}</p>
         </div>
         <div className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${(SUBMIT_LABEL[props.submitStatus] ?? SUBMIT_LABEL.todo).cls}`}>{(SUBMIT_LABEL[props.submitStatus] ?? SUBMIT_LABEL.todo).text}</div>
