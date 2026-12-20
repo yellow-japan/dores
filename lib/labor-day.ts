@@ -39,9 +39,10 @@ export async function loadLaborDay(supabase: SupabaseClient, storeId: string, da
   const [{ data: canEdit }, { data: isMas }, { data: sssRow }] = await Promise.all([
     supabase.rpc("can_manage_store_staff", { p_store_id: storeId }),
     supabase.rpc("is_mas"),
-    supabase.from("shift_store_setting").select("use_shifts").eq("store_id", storeId).maybeSingle(),
+    supabase.from("shift_store_setting").select("use_shifts, lunch_start, lunch_end, dinner_start, dinner_end").eq("store_id", storeId).maybeSingle(),
   ]);
   const useShifts = (sssRow?.use_shifts as boolean | undefined) === true;
+  const slots = { lunchStart: (sssRow?.lunch_start as number | undefined) ?? 660, lunchEnd: (sssRow?.lunch_end as number | undefined) ?? 840, dinnerStart: (sssRow?.dinner_start as number | undefined) ?? 1080, dinnerEnd: (sssRow?.dinner_end as number | undefined) ?? 1380 };
   // シフトの日データ（希望・必要人数・お願い）は常に読む。/labor は useShifts のときだけ画面に出す。
   const [{ data: reqs }, { data: needRows }, { data: asks }] = await Promise.all([
     supabase.from("shift_requests").select("person_id, start_min, end_min, people(display_name)").eq("store_id", storeId).eq("business_date", date),
@@ -64,6 +65,6 @@ export async function loadLaborDay(supabase: SupabaseClient, storeId: string, da
     initialSalesMode: (planRow?.sales_mode ?? "target") as "target",
     initialManualSales: (planRow?.manual_sales ?? null) as number | null,
     daySales: (dsRow ?? { visible: true }) as Record<string, number | null | boolean>,
-    canEdit: canEdit === true, isMas: isMas === true, useShifts, dayRequests, need, dayAsks,
+    canEdit: canEdit === true, isMas: isMas === true, useShifts, dayRequests, need, dayAsks, slots,
   };
 }

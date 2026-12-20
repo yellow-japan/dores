@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { transferPart, transferStores } from "@/app/(main)/store/actions";
+import { transferPart, transferStores, transferFloorShiftDays } from "@/app/(main)/store/actions";
 import ModalPortal from "@/components/ui/ModalPortal";
 
 // アルバイトの所属を変える／変更予約。移る店・いつから・理由を入れ、確認してから保存。
@@ -19,6 +19,8 @@ export default function TransferPartButton({ personId, name, storeId, today }: {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [shiftDays, setShiftDays] = useState(0);
+  const [keep, setKeep] = useState<boolean | null>(null); // 組みずみシフト：true=ヘルプで残す / false=消す
 
   async function openModal() {
     setOpen(true); setErr("");
@@ -26,15 +28,22 @@ export default function TransferPartButton({ personId, name, storeId, today }: {
     if (r.ok) { setStores(r.stores); setToStore(r.stores[0]?.id ?? ""); }
     else setErr(r.error ?? "店の一覧を読めませんでした");
   }
-  function reset() { setOpen(false); setConfirming(false); setStores(null); setToStore(""); setWhen("now"); setEffOn(today); setReason(""); setErr(""); }
+  function reset() { setOpen(false); setConfirming(false); setStores(null); setToStore(""); setWhen("now"); setEffOn(today); setReason(""); setErr(""); setShiftDays(0); setKeep(null); }
 
   const effective = when === "now" ? today : effOn;
   const toName = stores?.find((s) => s.id === toStore)?.name ?? "";
   const dateJa = effective.replaceAll("-", "/");
 
+  async function toConfirm() {
+    setErr("");
+    const d = await transferFloorShiftDays(personId, storeId, effective);
+    setShiftDays(d.days); setKeep(d.days > 0 ? false : null);
+    setConfirming(true);
+  }
+
   async function save() {
     setBusy(true); setErr("");
-    const res = await transferPart({ personId, toStore, effectiveOn: effective, reason: reason.trim() || null, today });
+    const res = await transferPart({ personId, toStore, effectiveOn: effective, reason: reason.trim() || null, today, keep: keep ?? false });
     setBusy(false);
     if (!res.ok) { setErr(res.error ?? "保存できませんでした"); setConfirming(false); return; }
     reset(); router.refresh();
@@ -83,7 +92,7 @@ export default function TransferPartButton({ personId, name, storeId, today }: {
                 {err && <p className="mt-2 text-xs text-rose-300">{err}</p>}
                 <div className="mt-4 flex justify-end gap-2">
                   <button onClick={reset} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">やめる</button>
-                  <button onClick={() => { setErr(""); setConfirming(true); }} disabled={!toStore}
+                  <button onClick={toConfirm} disabled={!toStore}
                     className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-bold text-white hover:bg-sky-400 disabled:opacity-50">確認へ</button>
                 </div>
               </>
@@ -93,6 +102,15 @@ export default function TransferPartButton({ personId, name, storeId, today }: {
                 <p className="mt-3 text-sm text-white/85"><b>{name}</b> さんを <b>{dateJa}</b> から <b>{toName}</b> へ。</p>
                 <p className="mt-1 text-[11px] text-white/55">それまでのシフトは今の店のままです。{when === "reserve" ? "予約した日の朝に自動で切り替わります。" : "今日から切り替わります。"}</p>
                 {reason.trim() && <p className="mt-1 text-xs text-white/55">理由：{reason.trim()}</p>}
+                {shiftDays > 0 && (
+                  <div className="mt-3 rounded-lg border border-amber-300/40 bg-amber-400/10 p-2">
+                    <p className="text-xs text-amber-100">{dateJa} 以降に、今の店で組んだシフトが <b>{shiftDays}日</b> あります。どうしますか？</p>
+                    <div className="mt-1.5 flex gap-1.5">
+                      <button onClick={() => setKeep(false)} className={`rounded-lg px-3 py-1 text-sm ${keep === false ? "bg-rose-500 font-bold text-white" : "border border-white/20 text-white/80"}`}>消す</button>
+                      <button onClick={() => setKeep(true)} className={`rounded-lg px-3 py-1 text-sm ${keep === true ? "bg-teal-500 font-bold text-white" : "border border-white/20 text-white/80"}`}>ヘルプとして残す</button>
+                    </div>
+                  </div>
+                )}
                 {err && <p className="mt-2 text-xs text-rose-300">{err}</p>}
                 <div className="mt-4 flex justify-end gap-2">
                   <button onClick={() => setConfirming(false)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">もどる</button>

@@ -160,15 +160,22 @@ export async function cancelResign(personId: string) {
   return { ok: !error, error: err(error) };
 }
 
-// アルバイトの所属を変える／予約する（店長以上・自店/先の店）。今日=即・未来=予約。
-export async function transferPart(input: { personId: string; toStore: string; effectiveOn: string; reason: string | null; today: string }) {
+// アルバイトの所属を変える／予約する（店長以上・自店/先の店）。今日=即・未来=予約。keep＝前店の組みずみシフトを残す(ヘルプ)/消す。
+export async function transferPart(input: { personId: string; toStore: string; effectiveOn: string; reason: string | null; today: string; keep?: boolean }) {
   const supabase = await createClient();
   const now = input.effectiveOn <= input.today;
   const { error } = now
-    ? await supabase.rpc("part_transfer_now", { p_person: input.personId, p_to_store: input.toStore, p_reason: input.reason || null })
-    : await supabase.rpc("part_transfer_reserve", { p_person: input.personId, p_to_store: input.toStore, p_effective_on: input.effectiveOn, p_reason: input.reason || null });
+    ? await supabase.rpc("part_transfer_now", { p_person: input.personId, p_to_store: input.toStore, p_reason: input.reason || null, p_keep: input.keep ?? false })
+    : await supabase.rpc("part_transfer_reserve", { p_person: input.personId, p_to_store: input.toStore, p_effective_on: input.effectiveOn, p_reason: input.reason || null, p_keep: input.keep ?? false });
   if (!error) { revalidatePath("/store"); revalidatePath(`/people/person/${input.personId}`); revalidatePath("/people"); }
   return { ok: !error, error: err(error) };
+}
+
+// 前の店で、移る日以降に組んだ店舗勤務シフトの日数（確認モーダル用）
+export async function transferFloorShiftDays(personId: string, fromStore: string, effectiveOn: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("transfer_floor_shift_days", { p_person: personId, p_from: fromStore, p_eff: effectiveOn });
+  return { ok: !error, days: (data as number | null) ?? 0 };
 }
 
 // 所属変更の予約を取り消す（店長以上）

@@ -27,7 +27,7 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
 
   const [{ data: need }, { data: counts }, { data: reqs }, { data: dayOff }, { data: periodRow }, { data: members }] = await Promise.all([
     supabase.from("shift_need").select("dow_kind, slot, need_count").eq("store_id", storeId),
-    supabase.rpc("shift_day_counts", { p_store: storeId, p_start: per.start, p_end: per.end }),
+    supabase.rpc("shift_day_coverage", { p_store: storeId, p_start: per.start, p_end: per.end }),
     supabase.from("shift_requests").select("person_id").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_day_off").select("person_id, business_date, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_periods").select("id, status").eq("store_id", storeId).eq("start_on", per.start).maybeSingle(),
@@ -65,7 +65,7 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
     (offMap.get(k) ?? offMap.set(k, []).get(k)!).push(nm);
   }
   const DOW = [0, 6];
-  const days: MDay[] = ((counts ?? []) as { business_date: string; lunch: number; dinner: number; need_lunch: number; need_dinner: number }[]).map((c) => {
+  const days: MDay[] = ((counts ?? []) as { business_date: string; wish_lunch_min: number; wish_dinner_min: number; need_lunch: number; need_dinner: number }[]).map((c) => ({ business_date: c.business_date, lunch: c.wish_lunch_min, dinner: c.wish_dinner_min, need_lunch: c.need_lunch, need_dinner: c.need_dinner })).map((c) => {
     const ds = c.business_date.slice(0, 10); const dow = new Date(ds + "T00:00:00Z").getUTCDay();
     return { date: ds, dow, lunch: c.lunch, dinner: c.dinner, needLunch: c.need_lunch, needDinner: c.need_dinner, dayOff: offMap.get(ds) ?? [], holiday: DOW.includes(dow) };
   });

@@ -85,14 +85,18 @@ export default function ShiftSubmit(props: {
   async function copyPrev() {
     setBusy("copy"); setMsg("");
     const r = await shiftCopyPrev({ store: props.storeId, personId: props.personId, periodStart: props.periodStart, periodEnd: props.periodEnd });
-    setBusy(""); if (r.n > 0) { router.refresh(); setMsg(`前回から${r.n}日ぶんコピーしました`); } else setMsg("コピーできる前回の希望がありませんでした");
+    setBusy("");
+    const fail = (r.failed ?? []).length > 0 ? `（${(r.failed ?? []).map(md).join("・")}は入れられませんでした）` : "";
+    if (r.n > 0) { router.refresh(); setMsg(`前回から${r.n}日ぶんコピーしました${fail}`); } else setMsg(`コピーできる前回の希望がありませんでした${fail}`);
   }
   async function bulkFill() {
     const empty = props.days.filter((d) => !d.req).map((d) => d.date);
     if (empty.length === 0) { setMsg("入れていない日がありません"); return; }
     setBusy("bulk"); setMsg("");
     const r = await shiftBulkFill({ store: props.storeId, personId: props.personId, dates: empty, start: toMin(bStart), end: toMin(bEnd) });
-    setBusy(""); setBulkOpen(false); if (r.n > 0) { router.refresh(); setMsg(`${r.n}日に ${bStart}〜${bEnd} を入れました`); } else setMsg("入れられませんでした");
+    setBusy(""); setBulkOpen(false);
+    const fail = (r.failed ?? []).length > 0 ? `（${(r.failed ?? []).map(md).join("・")}は入れられませんでした）` : "";
+    if (r.n > 0) { router.refresh(); setMsg(`${r.n}日に ${bStart}〜${bEnd} を入れました${fail}`); } else setMsg(`入れられませんでした${fail}`);
   }
 
   const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl";

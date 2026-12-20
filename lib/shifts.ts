@@ -26,14 +26,23 @@ export function shiftPeriodFor(dateStr: string, deadlineADay = 20, deadlineBDay 
 const overlaps = (s1: number, e1: number, s2: number, e2: number) => s1 < e2 && e1 > s2;
 
 export type DayReq = { start: number; end: number };
-// その日の希望群から、ランチ/ディナーに重なる人数を数える
-export function slotCounts(reqs: DayReq[], slots: SlotTimes = DEFAULT_SLOTS): { lunch: number; dinner: number } {
-  let lunch = 0, dinner = 0;
-  for (const r of reqs) {
-    if (overlaps(r.start, r.end, slots.lunchStart, slots.lunchEnd)) lunch++;
-    if (overlaps(r.start, r.end, slots.dinnerStart, slots.dinnerEnd)) dinner++;
+// 時間帯 [winStart, winEnd) を stepMin ごとに区切り、「同時にいる人数の最少」を返す（人手不足を見逃さない）。
+export function minConcurrent(reqs: DayReq[], winStart: number, winEnd: number, stepMin = 15): number {
+  if (winEnd <= winStart) return 0;
+  let min = Infinity;
+  for (let g = winStart; g < winEnd; g += stepMin) {
+    let c = 0;
+    for (const r of reqs) if (r.start <= g && r.end > g) c++;
+    if (c < min) min = c;
   }
-  return { lunch, dinner };
+  return min === Infinity ? 0 : min;
+}
+// その日の希望群から、ランチ/ディナーに「同時にいる最少人数」を数える（少しでも重なる人を全部数えない）。
+export function slotCounts(reqs: DayReq[], slots: SlotTimes = DEFAULT_SLOTS): { lunch: number; dinner: number } {
+  return {
+    lunch: minConcurrent(reqs, slots.lunchStart, slots.lunchEnd),
+    dinner: minConcurrent(reqs, slots.dinnerStart, slots.dinnerEnd),
+  };
 }
 
 export type NeedCounts = { lunch: number; dinner: number };

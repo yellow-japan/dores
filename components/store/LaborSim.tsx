@@ -90,6 +90,7 @@ export default function LaborSim(props: {
   useShifts?: boolean;
   dayRequests?: { personId: string | null; name: string; start: number; end: number }[];
   need?: { lunch: number; dinner: number };
+  slots?: { lunchStart: number; lunchEnd: number; dinnerStart: number; dinnerEnd: number }; // 必要人数を当てるランチ/ディナーの時間（店の設定）
   dayAsks?: { id: string; personId: string; name: string; start: number | null; end: number | null; status: string }[];
   shiftMode?: boolean; // シフト作成の④画面（売上A/B/C選択を出さない・戻り先は半月の表・前後の日ボタン）
 }) {
@@ -262,7 +263,14 @@ export default function LaborSim(props: {
   const laborRate = salesValue != null && salesValue > 0 ? calc.laborCost / salesValue : null;
 
   // 時間帯の人数（山）。店舗勤務だけ数える（ミーティング等・他店へ出すヘルプは数えない）。
-  const headcount = useMemo(() => cols.map((m) => rows.filter((r) => r.dir !== "out" && r.work === "store" && cellOn(r, m)).length), [cols, rows, step]);
+  //  30分ごとに「ちょうどその時間にいる人数」を数える。1時間表示の棒は、その1時間の中の最少〜最多（色は最少）。
+  const headcount = useMemo(() => {
+    const at = (m: number) => rows.filter((r) => r.dir !== "out" && r.work === "store" && r.cells.includes(m)).length;
+    return cols.map((m) => {
+      if (step === 60) { const a = at(m), b = at(m + 30); return { min: Math.min(a, b), max: Math.max(a, b) }; }
+      const a = at(m); return { min: a, max: a };
+    });
+  }, [cols, rows, step]);
   // タブごとの人数・時間（小さく表示）。時間は休憩を引いたあとの計算値（calc）に合わせる。
   const tabStat = useMemo(() => {
     const out: Record<WorkType, { people: number; hours: number }> = {
@@ -272,7 +280,8 @@ export default function LaborSim(props: {
     for (const r of rows) { if (r.dir === "out" || r.cells.length === 0) continue; out[r.work].people++; }
     return out;
   }, [rows, calc]);
-  const maxHc = Math.max(1, ...headcount);
+  const maxHc = Math.max(1, ...headcount.map((h) => h.max));
+  const SL = props.slots ?? { lunchStart: 660, lunchEnd: 840, dinnerStart: 1080, dinnerEnd: 1380 };
 
   function toggle(rowIdx: number, m: number, to?: boolean) {
     setRows((rs) => rs.map((r, i) => {
@@ -688,13 +697,14 @@ export default function LaborSim(props: {
         </div>
         <div className="flex items-end gap-px border-b border-white/25 pb-0" style={{ minHeight: 52 }}>
           {cols.map((m, i) => {
-            const need = (m >= 660 && m < 900) ? (props.need?.lunch ?? 0) : (m >= 1020 && m < 1380) ? (props.need?.dinner ?? 0) : 0;
-            const hc = headcount[i];
-            const barCls = need > 0 ? (hc < need ? "bg-sky-400" : hc > need ? "bg-orange-400" : "bg-emerald-400") : "bg-amber-400";
+            const need = (m >= SL.lunchStart && m < SL.lunchEnd) ? (props.need?.lunch ?? 0) : (m >= SL.dinnerStart && m < SL.dinnerEnd) ? (props.need?.dinner ?? 0) : 0;
+            const hc = headcount[i]; // {min,max} ＝ その時間帯に同時にいる人数（1時間表示は最少〜最多）
+            const barCls = need > 0 ? (hc.min < need ? "bg-sky-400" : hc.min > need ? "bg-orange-400" : "bg-emerald-400") : "bg-amber-400";
+            const label = hc.max === 0 ? "" : hc.min === hc.max ? `${hc.min}` : `${hc.min}〜${hc.max}`;
             return (
               <div key={m} className={`relative flex flex-1 flex-col items-center justify-end ${m === 720 || m === 1020 ? "border-l-2 border-white/40" : m % 60 === 0 ? "border-l border-white/15" : ""}`} style={{ height: 48 }}>
-                <span className="mb-0.5 text-[10px] font-bold text-white">{hc > 0 ? hc : ""}</span>
-                <div className={`w-full rounded-t ${barCls}`} style={{ height: `${Math.max(hc > 0 ? 3 : 0, (hc / maxHc) * 40)}px` }} title={`${hhmm(m % 1440)} ${hc}人${need > 0 ? `／必要${need}` : ""}`} />
+                <span className="mb-0.5 text-[10px] font-bold text-white">{label}</span>
+                <div className={`w-full rounded-t ${barCls}`} style={{ height: `${Math.max(hc.min > 0 ? 3 : 0, (hc.min / maxHc) * 40)}px` }} title={`${hhmm(m % 1440)} ${label}人${need > 0 ? `／必要${need}` : ""}`} />
                 {need > 0 && <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/70" style={{ bottom: `${Math.min(40, (need / maxHc) * 40)}px` }} />}
               </div>
             );

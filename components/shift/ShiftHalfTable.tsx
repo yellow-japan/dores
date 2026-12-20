@@ -9,7 +9,8 @@ import TimeSelect, { tlabel } from "@/components/shift/TimeSelect";
 type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req" | "moved"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean; reqText?: string; changed?: boolean; memo?: string; moveLabel?: string };
 type Blk = { start: number; end: number; store_id: string; work: string; memo?: string };
 export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number; note?: string };
-export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number; note?: string };
+export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number; note?: string;
+  lunchMax?: number; dinnerMax?: number; wishLunch?: number; wishDinner?: number };
 const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", highschool: "高校生", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 const segText = (segs: { start: number; end: number }[]) => segs.map((s) => `${hhmm(s.start)}-${hhmm(s.end)}`).join(" / ");
@@ -18,6 +19,12 @@ const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
 function hn(have: number, need: number) {
   const cls = need <= 0 ? "text-white/55" : have < need ? "text-sky-300" : have > need ? "text-orange-300" : "text-emerald-300";
   return <span className={cls}>{have}/{need || "–"}</span>;
+}
+// 組んだ 最少(〜最多)/必要（色は最少で）＋ 希望を小さく灰色
+function cov(min: number, max: number | undefined, need: number, wish: number | undefined) {
+  const cls = need <= 0 ? "text-white/55" : min < need ? "text-sky-300" : min > need ? "text-orange-300" : "text-emerald-300";
+  const n = max != null && max !== min ? `${min}〜${max}` : `${min}`;
+  return <span><span className={cls}>{n}/{need || "–"}</span>{wish ? <span className="ml-0.5 text-white/35">希{wish}</span> : null}</span>;
 }
 
 export default function ShiftHalfTable(props: {
@@ -167,8 +174,8 @@ export default function ShiftHalfTable(props: {
                 <th key={d.date} className="min-w-16 border-b border-l border-white/10 bg-[#141416] px-1 py-1 text-center sm:min-w-[72px]">
                   <Link href={`/shift/day?s=${props.storeId}&d=${d.date}`} className="block rounded hover:bg-white/10">
                     <div className={`text-sm font-bold ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{Number(d.date.slice(8, 10))} <span className="text-[10px] font-normal">{DOW[d.dow]}</span></div>
-                    <div className="text-[10px] text-white/70">ラ {hn(d.lunch, d.needLunch)}</div>
-                    <div className="text-[10px] text-white/70">デ {hn(d.dinner, d.needDinner)}</div>
+                    <div className="text-[10px] text-white/70">ラ {cov(d.lunch, d.lunchMax, d.needLunch, d.wishLunch)}</div>
+                    <div className="text-[10px] text-white/70">デ {cov(d.dinner, d.dinnerMax, d.needDinner, d.wishDinner)}</div>
                     {d.note && <div className="mt-0.5 truncate text-[9px] text-amber-200/90" title={d.note}>📝{d.note}</div>}
                   </Link>
                 </th>

@@ -40,7 +40,7 @@ export default async function ShiftDayPage({ searchParams }: { searchParams: Pro
         initialLines={p.initialLines as LaborLine[]} initialHelp={p.initialHelp as never}
         initialSalesMode={p.initialSalesMode} initialManualSales={p.initialManualSales}
         daySales={p.daySales} canEdit={p.canEdit} isMas={p.isMas}
-        useShifts dayRequests={p.dayRequests} need={p.need} dayAsks={p.dayAsks}
+        useShifts dayRequests={p.dayRequests} need={p.need} dayAsks={p.dayAsks} slots={p.slots}
       />
     </div>
   );

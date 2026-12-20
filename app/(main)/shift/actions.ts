@@ -28,26 +28,29 @@ export async function shiftCopyPrev(i: { store: string; personId: string; period
   const taken = new Set(((curReqs ?? []) as { business_date: string }[]).map((r) => r.business_date.slice(0, 10)));
   const prevSorted = ((prevReqs ?? []) as { business_date: string; start_min: number; end_min: number; memo: string | null }[]).slice().sort((a, b) => a.business_date.localeCompare(b.business_date));
   const prev0 = new Date(prev.start + "T00:00:00Z").getTime();
-  let n = 0;
+  let n = 0; const failed: string[] = [];
   for (const pr of prevSorted) {
     const off = Math.round((new Date(pr.business_date.slice(0, 10) + "T00:00:00Z").getTime() - prev0) / 86400000);
     const tgt = target[off];
     if (!tgt || taken.has(tgt)) continue;
-    const { error } = await sb.rpc("shift_request_upsert", { p_store: i.store, p_date: tgt, p_person: i.personId, p_start: pr.start_min, p_end: pr.end_min, p_memo: pr.memo, p_help_ok: false, p_help_stores: [] });
-    if (!error) { n++; taken.add(tgt); }
+    // その日の提出先の店に入れる（予約で途中から別の店になる人に対応）
+    const { data: sid } = await sb.rpc("shift_submit_store", { p_person: i.personId, p_date: tgt });
+    const { error } = await sb.rpc("shift_request_upsert", { p_store: (sid as string | null) ?? i.store, p_date: tgt, p_person: i.personId, p_start: pr.start_min, p_end: pr.end_min, p_memo: pr.memo, p_help_ok: false, p_help_stores: [] });
+    if (!error) { n++; taken.add(tgt); } else failed.push(tgt);
   }
-  return { ok: true as const, n };
+  return { ok: true as const, n, failed };
 }
 
-// 同じ時間を、まだ入れていない日にまとめて入れる
+// 同じ時間を、まだ入れていない日にまとめて入れる（日ごとにその日の提出先の店へ）
 export async function shiftBulkFill(i: { store: string; personId: string; dates: string[]; start: number; end: number }) {
   const sb = await createClient();
-  let n = 0;
+  let n = 0; const failed: string[] = [];
   for (const date of i.dates) {
-    const { error } = await sb.rpc("shift_request_upsert", { p_store: i.store, p_date: date, p_person: i.personId, p_start: i.start, p_end: i.end, p_memo: null, p_help_ok: false, p_help_stores: [] });
-    if (!error) n++;
+    const { data: sid } = await sb.rpc("shift_submit_store", { p_person: i.personId, p_date: date });
+    const { error } = await sb.rpc("shift_request_upsert", { p_store: (sid as string | null) ?? i.store, p_date: date, p_person: i.personId, p_start: i.start, p_end: i.end, p_memo: null, p_help_ok: false, p_help_stores: [] });
+    if (!error) n++; else failed.push(date);
   }
-  return { ok: true as const, n };
+  return { ok: true as const, n, failed };
 }
 
 // 社員の休み希望（押す＝設定・同じ日で取り消し・半月1日）

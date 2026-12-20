@@ -36,7 +36,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
     supabase.from("shifts").select("person_id, name, business_date, segments, work, by_request").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_requests").select("person_id, business_date, start_min, end_min, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_day_off").select("person_id, business_date, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
-    supabase.rpc("shift_day_counts", { p_store: storeId, p_start: per.start, p_end: per.end }),
+    supabase.rpc("shift_day_coverage", { p_store: storeId, p_start: per.start, p_end: per.end }),
     supabase.from("labor_help").select("person_id, name, business_date, segments, from_store, to_store").gte("business_date", per.start).lte("business_date", per.end).or(`from_store.eq.${storeId},to_store.eq.${storeId}`),
   ]);
 
@@ -169,12 +169,16 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
     return { key: o.key, personId: o.personId, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days, note };
   });
 
-  const cmap = new Map(((counts ?? []) as { business_date: string; lunch: number; dinner: number; need_lunch: number; need_dinner: number }[]).map((c) => [d10(c.business_date), c]));
+  type Cov = { business_date: string; built_lunch_min: number; built_lunch_max: number; built_dinner_min: number; built_dinner_max: number; wish_lunch_min: number; wish_dinner_min: number; need_lunch: number; need_dinner: number };
+  const cmap = new Map(((counts ?? []) as Cov[]).map((c) => [d10(c.business_date), c]));
   const days: HDay[] = [];
   const d0 = new Date(per.start + "T00:00:00Z"), dEnd = new Date(per.end + "T00:00:00Z");
   for (let d = new Date(d0); d <= dEnd; d.setUTCDate(d.getUTCDate() + 1)) {
     const ds = d.toISOString().slice(0, 10); const c = cmap.get(ds);
-    days.push({ date: ds, dow: d.getUTCDay(), lunch: c?.lunch ?? 0, dinner: c?.dinner ?? 0, needLunch: c?.need_lunch ?? 0, needDinner: c?.need_dinner ?? 0, note: noteMap.get(ds) ?? "" });
+    days.push({ date: ds, dow: d.getUTCDay(),
+      lunch: c?.built_lunch_min ?? 0, lunchMax: c?.built_lunch_max ?? 0, wishLunch: c?.wish_lunch_min ?? 0,
+      dinner: c?.built_dinner_min ?? 0, dinnerMax: c?.built_dinner_max ?? 0, wishDinner: c?.wish_dinner_min ?? 0,
+      needLunch: c?.need_lunch ?? 0, needDinner: c?.need_dinner ?? 0, note: noteMap.get(ds) ?? "" });
   }
 
   return (
