@@ -27,7 +27,7 @@ say "■ 作業中の札（$CARDS_DIR）"
 found=0
 for c in "$CARDS_DIR"/*.md; do
   [ -f "$c" ] || continue
-  [ "$(basename "$c")" = "prod-sql-run.md" ] && continue
+  case "$(basename "$c")" in prod-sql-run.md|README.md) continue;; esac
   found=1
   say "  ◆ $(basename "$c" .md)"
   grep -E '^- (指示書|さわるファイル・フォルダ|変える表・関数（マイグレーション）|dores-dev|状態|本番で Run する SQL)：' "$c" | sed 's/^/    /'
