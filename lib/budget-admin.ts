@@ -14,6 +14,7 @@ export type BudgetRow = {
   sales: number | null; profit: number | null; guests: number | null; avgSpend: number | null; guestsMode: "by_aov" | "by_guests";
   costRate: number | null; laborRate: number | null; // ％（0〜100）で入力
   dailyStatus: "未設定" | "設定済み" | "手直しあり";
+  editedDays: number;   // 手で直した日・休みの日の数
   lastYearSales: number | null; lastYearAvgSpend: number | null;
   prevSales: number | null; prevProfit: number | null; prevGuests: number | null; prevAvgSpend: number | null;
   prevCostRate: number | null; prevLaborRate: number | null;
@@ -32,16 +33,16 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     supabase.from("areas").select("id, name").order("name"),
     supabase.from("store_budget").select(SEL).eq("month", ms),
     supabase.from("store_budget").select(SEL).eq("month", prev),
-    supabase.from("store_budget_daily").select("store_id, is_edited").gte("business_date", ms).lt("business_date", monthRangeEnd(ms)),
+    supabase.from("store_budget_daily").select("store_id, is_edited, is_closed").gte("business_date", ms).lt("business_date", monthRangeEnd(ms)),
     supabase.from("store_daily_sales").select("store_id, net_sales, guests").gte("business_date", lyMs).lt("business_date", monthRangeEnd(lyMs)),
   ]);
   const stores = (storesData ?? []) as { id: string; name: string; area_id: string | null; status: string }[];
   const budMap = new Map(((bud ?? []) as BudgetDb[]).map((b) => [b.store_id, b]));
   const prevMap = new Map(((prevBud ?? []) as BudgetDb[]).map((b) => [b.store_id, b]));
-  const dailyByStore = new Map<string, { any: boolean; edited: boolean }>();
-  for (const d of (daily ?? []) as { store_id: string; is_edited: boolean }[]) {
-    const e = dailyByStore.get(d.store_id) ?? { any: false, edited: false };
-    e.any = true; if (d.is_edited) e.edited = true; dailyByStore.set(d.store_id, e);
+  const dailyByStore = new Map<string, { any: boolean; edited: number }>();
+  for (const d of (daily ?? []) as { store_id: string; is_edited: boolean; is_closed: boolean }[]) {
+    const e = dailyByStore.get(d.store_id) ?? { any: false, edited: 0 };
+    e.any = true; if (d.is_edited || d.is_closed) e.edited++; dailyByStore.set(d.store_id, e);
   }
   const lyByStore = new Map<string, number>();
   const lyGuestsByStore = new Map<string, number>();
@@ -66,7 +67,8 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
       guestsMode: b?.guests_mode === "by_guests" ? "by_guests" : "by_aov",
       costRate: b?.budget_cost_rate != null ? Number(b.budget_cost_rate) * 100 : null,
       laborRate: ratePct(b?.labor_budget, b?.sales_budget),
-      dailyStatus: !dl?.any ? "未設定" : dl.edited ? "手直しあり" : "設定済み",
+      dailyStatus: !dl?.any ? "未設定" : dl.edited > 0 ? "手直しあり" : "設定済み",
+      editedDays: dl?.edited ?? 0,
       lastYearSales: lyS, lastYearAvgSpend: lyS != null && lyG > 0 ? Math.round(lyS / lyG) : null,
       prevSales: pb?.sales_budget ?? null, prevProfit: pb?.operating_profit_budget ?? null, prevGuests: pb?.guests_budget ?? null,
       prevAvgSpend: pb?.avg_spend_budget != null ? Number(pb.avg_spend_budget) : null,
