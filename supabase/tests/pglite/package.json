@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "DO'reS の pglite 回帰テスト（全マイグレーションを読み込んで関数・RLSを確かめる）。実行は run-all.sh",
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17"
+  }
+}
