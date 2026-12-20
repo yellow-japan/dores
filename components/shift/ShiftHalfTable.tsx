@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder, setShiftDayNote, shiftSaveBulk } from "@/app/(main)/shift/actions";
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
@@ -49,7 +50,9 @@ export default function ShiftHalfTable(props: {
   const [selMode, setSelMode] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set()); // `${personId}|${date}`
   const [bulkBlocks, setBulkBlocks] = useState<Blk[]>([{ start: 1020, end: 1320, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }]);
-  const dragging = useRef<null | { pi: number; di: number }>(null);
+  const dragging = useRef<null | { pi: number; di: number; x: number; y: number; moved: boolean; type: string }>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const selKey = (pid: string, date: string) => `${pid}|${date}`;
   function toggleKeys(keys: string[], add?: boolean) {
     setSel((prev) => { const n = new Set(prev); const on = add ?? !keys.every((k) => n.has(k)); for (const k of keys) { if (on) n.add(k); else n.delete(k); } return n; });
@@ -78,7 +81,12 @@ export default function ShiftHalfTable(props: {
   const [sortBy, setSortBy] = useState<"custom" | "name" | "kind" | "hours" | "days">("custom");
   const [order, setOrder] = useState<HPerson[]>(props.people);
   useEffect(() => { setOrder(props.people); }, [props.people]);
-  useEffect(() => { const up = () => { dragging.current = null; }; window.addEventListener("mouseup", up); return () => window.removeEventListener("mouseup", up); }, []);
+  useEffect(() => {
+    const move = (e: PointerEvent) => { const dr = dragging.current; if (dr && Math.abs(e.clientX - dr.x) + Math.abs(e.clientY - dr.y) > 10) dr.moved = true; };
+    const up = () => { dragging.current = null; };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  }, []);
   const display = sortBy === "custom" ? order
     : [...order].sort((a, b) => sortBy === "name" ? a.name.localeCompare(b.name, "ja")
       : sortBy === "kind" ? (a.kindLabel === b.kindLabel ? 0 : a.kindLabel === "社員" ? -1 : 1)
@@ -244,11 +252,11 @@ export default function ShiftHalfTable(props: {
                   const selected = selMode && p.personId && sel.has(selKey(p.personId, d.date));
                   return (
                     <td key={d.date}
-                      onClick={() => { if (selMode) { if (p.personId) toggleKeys([selKey(p.personId, d.date)]); } else openEditor(p, d.date); }}
-                      onMouseDown={() => { if (selMode && p.personId) { dragging.current = { pi, di }; toggleKeys([selKey(p.personId, d.date)]); } }}
-                      onMouseEnter={() => { if (selMode && dragging.current && p.personId) selectRect(dragging.current.pi, dragging.current.di, pi, di); }}
-                      onMouseUp={() => { dragging.current = null; }}
-                      className={`relative min-w-16 border-b border-l border-white/8 px-1 text-center align-middle sm:min-w-[72px] ${cellCls(c)} ${selected ? "outline outline-2 -outline-offset-2 outline-sky-400" : ""} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
+                      onClick={() => { if (!selMode) openEditor(p, d.date); }}
+                      onPointerDown={(e) => { if (!selMode || !p.personId) return; dragging.current = { pi, di, x: e.clientX, y: e.clientY, moved: false, type: e.pointerType }; if (e.pointerType === "mouse") toggleKeys([selKey(p.personId, d.date)]); }}
+                      onPointerEnter={(e) => { if (selMode && dragging.current && dragging.current.type === "mouse" && e.buttons === 1 && p.personId) selectRect(dragging.current.pi, dragging.current.di, pi, di); }}
+                      onPointerUp={() => { const dr = dragging.current; if (selMode && dr && dr.type !== "mouse" && !dr.moved && p.personId) toggleKeys([selKey(p.personId, d.date)]); dragging.current = null; }}
+                      className={`relative min-w-16 touch-pan-y border-b border-l border-white/8 px-1 text-center align-middle select-none sm:min-w-[72px] ${cellCls(c)} ${selected ? "outline outline-2 -outline-offset-2 outline-sky-400" : ""} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
                       {cellInner(c)}
                       {c?.reqText && <span className="absolute inset-x-0 bottom-0 truncate text-[10px] leading-tight text-white/55">{c.reqText}</span>}
                       {c?.byRequest && <span className="absolute left-0.5 top-0.5 rounded bg-amber-400 px-1 text-[9px] font-bold text-black">お願い</span>}
@@ -320,11 +328,17 @@ export default function ShiftHalfTable(props: {
         </div>
       )}
 
-      {/* まとめて登録の下バー */}
-      {selMode && sel.size > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#141416]/95 p-3 backdrop-blur">
+      {/* まとめて登録の下バー（ドックの上に固定。③の親が transform を持つため body へポータル） */}
+      {mounted && selMode && sel.size > 0 && createPortal(
+        <div className="fixed inset-x-0 z-40 border-t border-white/15 bg-[#141416]/97 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.5)] backdrop-blur" style={{ bottom: "calc(84px + env(safe-area-inset-bottom))" }}>
           <div className="mx-auto max-w-3xl space-y-2">
             <p className="text-xs text-white/80"><b className="text-sky-200">{sel.size}マス選択中</b>（{selPersons}人×{selDays}日）</p>
+            <div className="flex flex-wrap gap-1">
+              {[...props.companyRule.starts.map((s) => ({ s, e: props.companyRule.end })), { s: 1020, e: props.companyRule.end }].map((qk, k) => (
+                <button key={k} onClick={() => setBulkBlocks([{ start: qk.s, end: qk.e, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }])}
+                  className="rounded-lg border border-white/25 px-2 py-0.5 text-xs text-white/85">{tlabel(qk.s)}〜{tlabel(qk.e)}</button>
+              ))}
+            </div>
             <div className="space-y-1.5">
               {bulkBlocks.map((b, i) => (
                 <div key={i} className={`flex flex-wrap items-center gap-1 rounded-lg border px-2 py-1 text-sm text-white ${b.end <= b.start ? "border-rose-400/60 bg-rose-500/10" : "border-white/12 bg-black/25"}`}>
@@ -350,8 +364,8 @@ export default function ShiftHalfTable(props: {
               <button onClick={() => setSel(new Set())} className="rounded-xl border border-white/25 px-3 py-2 text-sm text-white/85">えらび直す</button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body)}
     </div>
   );
 }
