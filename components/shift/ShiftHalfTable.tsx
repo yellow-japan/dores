@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder, setShiftDayNote } from "@/app/(main)/shift/actions";
+import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder, setShiftDayNote, shiftSaveBulk } from "@/app/(main)/shift/actions";
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
 import TimeSelect, { tlabel } from "@/components/shift/TimeSelect";
 
@@ -45,10 +45,40 @@ export default function ShiftHalfTable(props: {
   const [dlEdit, setDlEdit] = useState(false);
   const [dl, setDl] = useState(props.deadline);
   const [edit, setEdit] = useState<{ person: string; name: string; date: string; blocks: Blk[]; dayNote: string; dayNote0: string } | null>(null);
+  // まとめて登録
+  const [selMode, setSelMode] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set()); // `${personId}|${date}`
+  const [bulkBlocks, setBulkBlocks] = useState<Blk[]>([{ start: 1020, end: 1320, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }]);
+  const dragging = useRef<null | { pi: number; di: number }>(null);
+  const selKey = (pid: string, date: string) => `${pid}|${date}`;
+  function toggleKeys(keys: string[], add?: boolean) {
+    setSel((prev) => { const n = new Set(prev); const on = add ?? !keys.every((k) => n.has(k)); for (const k of keys) { if (on) n.add(k); else n.delete(k); } return n; });
+  }
+  function selectRect(aPi: number, aDi: number, bPi: number, bDi: number) {
+    const lo = Math.min(aPi, bPi), hi = Math.max(aPi, bPi), ld = Math.min(aDi, bDi), hd = Math.max(aDi, bDi);
+    const keys: string[] = [];
+    for (let p = lo; p <= hi; p++) { const pid = display[p]?.personId; if (!pid) continue; for (let d = ld; d <= hd; d++) if (props.days[d]) keys.push(selKey(pid, props.days[d].date)); }
+    toggleKeys(keys, true);
+  }
+  async function runBulk(mode: "set" | "request" | "clear") {
+    const cells = [...sel].map((k) => { const i = k.indexOf("|"); return { person: k.slice(0, i), date: k.slice(i + 1) }; });
+    if (cells.length === 0) return;
+    setBusy(true); setMsg("");
+    const blocks = bulkBlocks.map((b) => ({ start: b.start, end: b.end, store_id: b.store_id, work: b.work }));
+    const r = await shiftSaveBulk({ store: props.storeId, cells, blocks, mode });
+    setBusy(false);
+    if (!r.ok) { setMsg(r.error ?? "できませんでした"); return; }
+    const extra = [r.blocked ? `${r.blocked}マスは移る先の店なので飛ばしました` : "", r.skipped ? `${r.skipped}マスは希望がなく飛ばしました` : ""].filter(Boolean).join("・");
+    setMsg(`${r.done}マスに反映しました${extra ? "（" + extra + "）" : ""}`);
+    setSel(new Set()); router.refresh();
+  }
+  const selPersons = new Set([...sel].map((k) => k.slice(0, k.indexOf("|")))).size;
+  const selDays = new Set([...sel].map((k) => k.slice(k.indexOf("|") + 1))).size;
   // 並び：custom＝保存した順（props.people の順）。ほかは一時表示。
   const [sortBy, setSortBy] = useState<"custom" | "name" | "kind" | "hours" | "days">("custom");
   const [order, setOrder] = useState<HPerson[]>(props.people);
   useEffect(() => { setOrder(props.people); }, [props.people]);
+  useEffect(() => { const up = () => { dragging.current = null; }; window.addEventListener("mouseup", up); return () => window.removeEventListener("mouseup", up); }, []);
   const display = sortBy === "custom" ? order
     : [...order].sort((a, b) => sortBy === "name" ? a.name.localeCompare(b.name, "ja")
       : sortBy === "kind" ? (a.kindLabel === b.kindLabel ? 0 : a.kindLabel === "社員" ? -1 : 1)
@@ -137,6 +167,7 @@ export default function ShiftHalfTable(props: {
             <option value="custom">並び：自分で決めた順</option><option value="name">名前</option><option value="kind">社員→バイト</option><option value="hours">時間が多い順</option><option value="days">出勤日数</option>
           </select>
           {props.editable && props.periodId && <button onClick={preflight} disabled={busy} className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-bold text-black disabled:opacity-50">{published ? "もう一度公開" : "公開する"}</button>}
+          {props.editable && <button onClick={() => { setSelMode((v) => !v); setSel(new Set()); }} className={`rounded-lg px-3 py-1 text-xs font-bold ${selMode ? "bg-sky-400 text-black" : "border border-sky-400/40 text-sky-200"}`}>{selMode ? "まとめて登録をやめる" : "まとめて登録"}</button>}
           {!props.editable && <span className="text-xs text-white/55">この店は見るだけです</span>}
           <span className="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-white/70">
             <span className="rounded bg-emerald-600/50 px-1.5">店舗勤務</span>
@@ -170,14 +201,22 @@ export default function ShiftHalfTable(props: {
           <thead className="sticky top-0 z-20">
             <tr>
               <th className={`${nameCol} top-0 z-30 border-b border-white/15 px-2 py-1.5 text-xs font-medium text-white/80`}>名前</th>
-              {props.days.map((d) => (
+              {props.days.map((d, di) => (
                 <th key={d.date} className="min-w-16 border-b border-l border-white/10 bg-[#141416] px-1 py-1 text-center sm:min-w-[72px]">
+                  {selMode ? (
+                    <button onClick={() => toggleKeys(display.filter((p) => p.personId).map((p) => selKey(p.personId!, d.date)))} className="block w-full rounded hover:bg-white/10"
+                      aria-label="この日を全員えらぶ">
+                      <div className={`text-sm font-bold ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{Number(d.date.slice(8, 10))} <span className="text-[10px] font-normal">{DOW[d.dow]}</span></div>
+                      <div className="text-[9px] text-sky-300">列をえらぶ</div>
+                    </button>
+                  ) : (
                   <Link href={`/shift/day?s=${props.storeId}&d=${d.date}`} className="block rounded hover:bg-white/10">
                     <div className={`text-sm font-bold ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{Number(d.date.slice(8, 10))} <span className="text-[10px] font-normal">{DOW[d.dow]}</span></div>
                     <div className="text-[10px] text-white/70">ラ {cov(d.lunch, d.lunchMax, d.needLunch, d.wishLunch)}</div>
                     <div className="text-[10px] text-white/70">デ {cov(d.dinner, d.dinnerMax, d.needDinner, d.wishDinner)}</div>
                     {d.note && <div className="mt-0.5 truncate text-[9px] text-amber-200/90" title={d.note}>📝{d.note}</div>}
                   </Link>
+                  )}
                 </th>
               ))}
             </tr>
@@ -193,15 +232,23 @@ export default function ShiftHalfTable(props: {
                         <button onClick={() => move(pi, 1)} className="text-[9px] text-white/50 hover:text-white">▼</button>
                       </span>
                     )}
-                    <span className="truncate text-sm font-bold text-white">{p.name}</span>
+                    {selMode && p.personId
+                      ? <button onClick={() => toggleKeys(props.days.map((d) => selKey(p.personId!, d.date)))} className="truncate text-left text-sm font-bold text-sky-200 underline decoration-dotted">{p.name}<span className="ml-1 text-[9px] text-sky-300">行</span></button>
+                      : <span className="truncate text-sm font-bold text-white">{p.name}</span>}
                   </div>
                   <div className="truncate text-[11px] text-white/70">{p.kindLabel}{p.hours > 0 && `・${p.hours}h・${p.days}日`}{p.minor && <span className="ml-1 rounded bg-rose-500/30 px-1 text-[9px] text-rose-100">18歳未満</span>}</div>
                   {p.note && <div className="truncate text-[10px] font-bold text-sky-300">{p.note}</div>}
                 </th>
-                {props.days.map((d) => {
+                {props.days.map((d, di) => {
                   const c = p.cells[d.date];
+                  const selected = selMode && p.personId && sel.has(selKey(p.personId, d.date));
                   return (
-                    <td key={d.date} onClick={() => openEditor(p, d.date)} className={`relative min-w-16 border-b border-l border-white/8 px-1 text-center align-middle sm:min-w-[72px] ${cellCls(c)} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
+                    <td key={d.date}
+                      onClick={() => { if (selMode) { if (p.personId) toggleKeys([selKey(p.personId, d.date)]); } else openEditor(p, d.date); }}
+                      onMouseDown={() => { if (selMode && p.personId) { dragging.current = { pi, di }; toggleKeys([selKey(p.personId, d.date)]); } }}
+                      onMouseEnter={() => { if (selMode && dragging.current && p.personId) selectRect(dragging.current.pi, dragging.current.di, pi, di); }}
+                      onMouseUp={() => { dragging.current = null; }}
+                      className={`relative min-w-16 border-b border-l border-white/8 px-1 text-center align-middle sm:min-w-[72px] ${cellCls(c)} ${selected ? "outline outline-2 -outline-offset-2 outline-sky-400" : ""} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
                       {cellInner(c)}
                       {c?.reqText && <span className="absolute inset-x-0 bottom-0 truncate text-[10px] leading-tight text-white/55">{c.reqText}</span>}
                       {c?.byRequest && <span className="absolute left-0.5 top-0.5 rounded bg-amber-400 px-1 text-[9px] font-bold text-black">お願い</span>}
@@ -268,6 +315,39 @@ export default function ShiftHalfTable(props: {
             <div className="mt-3 flex items-center gap-2">
               <button onClick={saveBlocks} disabled={busy || edit.blocks.some((b) => b.end <= b.start)} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black disabled:opacity-50">保存</button>
               <button onClick={() => setEdit((s) => s && { ...s, blocks: [] })} className="text-xs text-white/60">ぜんぶ消す</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* まとめて登録の下バー */}
+      {selMode && sel.size > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#141416]/95 p-3 backdrop-blur">
+          <div className="mx-auto max-w-3xl space-y-2">
+            <p className="text-xs text-white/80"><b className="text-sky-200">{sel.size}マス選択中</b>（{selPersons}人×{selDays}日）</p>
+            <div className="space-y-1.5">
+              {bulkBlocks.map((b, i) => (
+                <div key={i} className={`flex flex-wrap items-center gap-1 rounded-lg border px-2 py-1 text-sm text-white ${b.end <= b.start ? "border-rose-400/60 bg-rose-500/10" : "border-white/12 bg-black/25"}`}>
+                  <TimeSelect value={b.start} min={360} max={1680} onChange={(m) => setBulkBlocks((bs) => bs.map((x, j) => j === i ? { ...x, start: m } : x))} />
+                  〜
+                  <TimeSelect value={b.end} min={375} max={1740} onChange={(m) => setBulkBlocks((bs) => bs.map((x, j) => j === i ? { ...x, end: m } : x))} />
+                  <select value={b.store_id} onChange={(e) => setBulkBlocks((bs) => bs.map((x, j) => j === i ? { ...x, store_id: e.target.value } : x))} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white">
+                    <option value={props.storeId}>{props.stores.find((st) => st.id === props.storeId)?.name ?? "所属店"}（所属）</option>
+                    {props.stores.filter((st) => st.id !== props.storeId).map((st) => <option key={st.id} value={st.id}>{st.name}（ヘルプ）</option>)}
+                  </select>
+                  <select value={b.work} onChange={(e) => setBulkBlocks((bs) => bs.map((x, j) => j === i ? { ...x, work: e.target.value } : x))} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white">
+                    {props.workTypes.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
+                  </select>
+                  {bulkBlocks.length > 1 && <button onClick={() => setBulkBlocks((bs) => bs.filter((_, j) => j !== i))} className="text-xs text-rose-300">消す</button>}
+                </div>
+              ))}
+              <button onClick={() => setBulkBlocks((bs) => [...bs, { start: bs.at(-1)?.end ?? 1020, end: 1320, store_id: props.storeId, work: props.workTypes[0]?.key ?? "store" }])} className="rounded-lg border border-white/25 px-2.5 py-0.5 text-xs text-white/85">＋ 時間を足す</button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => runBulk("set")} disabled={busy || bulkBlocks.some((b) => b.end <= b.start)} className="rounded-xl bg-amber-400 px-3 py-2 text-sm font-black text-black disabled:opacity-50">この内容で入れる</button>
+              <button onClick={() => runBulk("request")} disabled={busy} className="rounded-xl border border-emerald-300/50 bg-emerald-400/10 px-3 py-2 text-sm font-bold text-emerald-100">希望どおりに入れる</button>
+              <button onClick={() => runBulk("clear")} disabled={busy} className="rounded-xl border border-rose-300/50 bg-rose-500/10 px-3 py-2 text-sm font-bold text-rose-200">消す</button>
+              <button onClick={() => setSel(new Set())} className="rounded-xl border border-white/25 px-3 py-2 text-sm text-white/85">えらび直す</button>
             </div>
           </div>
         </div>

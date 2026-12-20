@@ -31,7 +31,10 @@ function linesToRows(lines: LaborLine[]): Row[] {
     const key = (l.gid || (l.person_id || l.name || "?") + ":" + l.kind) + ":" + work;
     let r = byKey.get(key);
     if (!r) { r = { key, name: l.name, kind: l.kind, work, personId: l.person_id ?? null, cells: [] }; byKey.set(key, r); }
-    for (let m = l.start; m < l.end; m += CELL) r.cells.push(m);
+    // ④は30分のマスなので、15分の時間（例 10:15）は30分の格子にそろえる。
+    //  そろえないと格子に乗らず、山の人数から漏れていた（③の過不足は15分で正しく数えている）。
+    const s = Math.round(l.start / CELL) * CELL, e = Math.max(s + CELL, Math.round(l.end / CELL) * CELL);
+    for (let m = s; m < e; m += CELL) if (!r.cells.includes(m)) r.cells.push(m);
   }
   return [...byKey.values()];
 }

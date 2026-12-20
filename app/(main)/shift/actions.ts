@@ -128,6 +128,13 @@ export async function shiftSavePersonDay(i: { store: string; date: string; perso
   const { error } = await sb.rpc("shift_save_person_day", { p_store: i.store, p_date: i.date, p_person: i.person, p_blocks: i.blocks });
   return { ok: !error, error: err(error) };
 }
+// 店長：まとめて登録（③の表でマスを複数えらんで一度に）。mode set/request/clear
+export async function shiftSaveBulk(i: { store: string; cells: { person: string; date: string }[]; blocks: { start: number; end: number; store_id: string; work: string; memo?: string }[]; mode: "set" | "request" | "clear" }) {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("shift_save_bulk", { p_store: i.store, p_cells: i.cells, p_blocks: i.blocks, p_mode: i.mode });
+  const r = (data ?? {}) as { done?: number; blocked?: number; skipped?: number };
+  return { ok: !error, error: err(error), done: r.done ?? 0, blocked: r.blocked ?? 0, skipped: r.skipped ?? 0 };
+}
 // 店長：この日のメモ（お店ぜんたい）
 export async function setShiftDayNote(i: { store: string; date: string; note: string }) {
   const sb = await createClient();
