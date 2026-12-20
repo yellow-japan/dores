@@ -197,7 +197,7 @@ export default function BudgetAdminView(props: {
                       <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.profit} onChange={(e) => setV(r.store_id, "profit", e.target.value)} className={inp} /></td>
                       <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.avgSpend} onChange={(e) => setCalc(r.store_id, "avgSpend", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-50 ${v.mode === "by_aov" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
                       <td className="px-2 py-2 text-right"><input inputMode="numeric" disabled={!r.canEdit} value={v.guests} onChange={(e) => setCalc(r.store_id, "guests", e.target.value)} className={`w-16 rounded-md border px-2 py-1 text-right text-white disabled:opacity-50 ${v.mode === "by_guests" ? "border-amber-400/50 bg-black/30" : "border-white/15 bg-black/30"}`} /></td>
-                      <td className={`px-2 py-2 text-center text-xs ${statusCls[r.dailyStatus]}`}>{r.dailyStatus}</td>
+                      <td className={`px-2 py-2 text-center text-xs ${statusCls[r.dailyStatus]}`}>{r.dailyStatus === "手直しあり" ? `手直し ${r.editedDays}日` : r.dailyStatus}</td>
                       <td className="px-2 py-2 text-right text-white/75">{yen(r.lastYearSales)}</td>
                       <td className="px-2 py-2 text-right">{props.storeBudgetAvailable && <Link href={`/store/budget?s=${r.store_id}&m=${props.month}`} className="text-xs text-white/75 underline">日割り</Link>}</td>
                     </tr>
