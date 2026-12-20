@@ -11,6 +11,7 @@ export default function BudgetForm(props: {
   storeId: string; storeName: string; month: string;
   initial: { sales: number | null; profit: number | null; costRate: number | null; guests: number | null } | null;
   weights: Record<number, number>;
+  calendar?: React.ReactNode;
 }) {
   const router = useRouter();
   const [sales, setSales] = useState(props.initial?.sales?.toString() ?? "");
@@ -41,7 +42,7 @@ export default function BudgetForm(props: {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 pb-28 pt-4">
+    <div className="mx-auto max-w-md px-4 pb-28 pt-4 md:max-w-2xl">
       <StoreBg />
       <Link href={`/store?s=${props.storeId}&tab=month`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
       <h1 className="mt-2 text-xl font-bold text-white">予算（本部）— {props.storeName}</h1>
@@ -73,6 +74,7 @@ export default function BudgetForm(props: {
       </div>
 
       {msg && <p className="mt-3 text-sm text-amber-300">{msg}</p>}
+      {props.calendar}
     </div>
   );
 }
