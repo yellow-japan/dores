@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { jstDate, monthStart } from "@/lib/store-page";
 import BudgetForm from "@/components/store/BudgetForm";
+import DailyCalendar from "@/components/store/DailyCalendar";
+import { loadDailyCalendar } from "@/lib/daily-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +15,11 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   if (can !== true) return <div className="mx-auto max-w-md p-6 text-white/80">予算を入力できるのは本部です。</div>;
 
   const month = sp.m ? monthStart(sp.m) : monthStart(jstDate());
-  const [{ data: store }, { data: bud }, { data: wk }] = await Promise.all([
+  const [{ data: store }, { data: bud }, { data: wk }, days] = await Promise.all([
     supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
     supabase.from("store_budget").select("sales_budget, operating_profit_budget, budget_cost_rate, guests_budget").eq("store_id", storeId).eq("month", month).maybeSingle(),
     supabase.from("store_budget_weekday").select("weekday, weight").eq("store_id", storeId),
+    loadDailyCalendar(supabase, "budget", storeId, month),
   ]);
   const weights: Record<number, number> = {};
   for (const w of (wk ?? []) as { weekday: number; weight: number }[]) weights[w.weekday] = Number(w.weight);
@@ -29,6 +32,8 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
         costRate: bud.budget_cost_rate != null ? Number(bud.budget_cost_rate) * 100 : null, guests: bud.guests_budget,
       } : null}
       weights={weights}
+      calendar={<DailyCalendar kind="budget" storeId={storeId} month={month}
+        monthAmount={bud?.sales_budget != null ? Number(bud.sales_budget) : null} days={days} />}
     />
   );
 }
