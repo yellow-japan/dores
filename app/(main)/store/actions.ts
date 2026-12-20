@@ -31,11 +31,27 @@ export async function saveWeekday(storeId: string, weekday: number, weight: numb
   return { ok: !error, error: err(error) };
 }
 
-// 日別の手直し（予算 or 目標）
-export async function saveDaily(kind: "budget" | "target", storeId: string, date: string, amount: number, closed: boolean) {
+// 日別の手直し（予算=本部 / 目標=店長）。休みは closed=true。保存すると同じ月の自動の日が割り振り直される。
+export async function saveDaily(kind: "budget" | "target", storeId: string, date: string, amount: number | null, closed: boolean) {
   const supabase = await createClient();
-  const fn = kind === "budget" ? "set_budget_daily" : "set_target_daily";
+  const fn = kind === "budget" ? "set_budget_day" : "set_target_day";
   const { error } = await supabase.rpc(fn, { p_store: storeId, p_date: date, p_amount: amount, p_closed: closed });
+  return { ok: !error, error: err(error) };
+}
+
+// 日別を自動にもどす（1日）
+export async function resetDaily(kind: "budget" | "target", storeId: string, date: string) {
+  const supabase = await createClient();
+  const fn = kind === "budget" ? "reset_budget_day" : "reset_target_day";
+  const { error } = await supabase.rpc(fn, { p_store: storeId, p_date: date });
+  return { ok: !error, error: err(error) };
+}
+
+// 月の手直し・休みを全部やめて自動にもどす
+export async function resetDailyMonth(kind: "budget" | "target", storeId: string, month: string) {
+  const supabase = await createClient();
+  const fn = kind === "budget" ? "reset_budget_month" : "reset_target_month";
+  const { error } = await supabase.rpc(fn, { p_store: storeId, p_month: monthStart(month) });
   return { ok: !error, error: err(error) };
 }
 
