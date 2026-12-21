@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { scoreTypeCheck } from "@/lib/type-check";
+import { scoreTypeCheck, typeCheckComplete, type V4Picks, type V4Positions } from "@/lib/type-check";
 
 // 応募の送信だけサーバー経由にする（IP はサーバーでしか分からないため）。
 //  受け取った IP はそのまま DB 関数に渡し、関数側でハッシュ化して保存する（生IPは残さない）。
@@ -25,13 +25,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "不正なリクエストです。" }, { status: 400 });
   }
 
-  // タイプ診断は画面の result を信じず、サーバーで計算し直して入れる。
-  const payload = body.payload as { answers?: { type_check?: { picks?: Record<string, string>; durationSec?: number } } };
+  // タイプ診断は画面の result を信じず、サーバーで計算し直して入れる（版を見て v4／v3 を使い分ける）。
+  const payload = body.payload as { answers?: { type_check?: { version?: string; picks?: unknown; positions?: V4Positions; durationSec?: number } } };
   const tc = payload?.answers?.type_check;
   if (tc && tc.picks && typeof tc.picks === "object") {
-    const result = scoreTypeCheck(tc.picks, Number(tc.durationSec) || 0);
+    if (tc.version === "v4" && !typeCheckComplete(tc.picks as V4Picks)) {
+      return NextResponse.json({ error: "「あなたについて」の18問すべてで、近い・遠いを1つずつ選んでください。" }, { status: 400 });
+    }
     tc.durationSec = Number(tc.durationSec) || 0;
-    (tc as { result?: unknown }).result = result;
+    (tc as { result?: unknown }).result = scoreTypeCheck({ version: tc.version, picks: tc.picks, durationSec: tc.durationSec, positions: tc.positions });
   }
 
   const supabase = await createClient(); // ログインなし＝anon として RLS のもとで実行

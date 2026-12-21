@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { TYPE_CHECK_VERSION } from "@/lib/type-check";
-import TypeCheckSection from "@/components/recruiting/TypeCheckSection";
+import TypeCheckSection, { type TypeCheckAnswer } from "@/components/recruiting/TypeCheckSection";
 
 // 応募アンケート（ログインなし）。面接官が作った有効URLでだけ答えられる。書き込みは関数経由だけ。
 type Meta = { valid: boolean; label?: string; stores?: { id: string; name: string }[]; sources?: { id: string; name: string }[]; type_check?: boolean };
@@ -41,9 +41,7 @@ export default function ApplyForm({ token }: { token: string }) {
   const [night, setNight] = useState("");       // 23時半まで入れる日はあるか
   const [sunday, setSunday] = useState("");
   const [effort, setEffort] = useState("");
-  const [tcPicks, setTcPicks] = useState<Record<string, string>>({});
-  const [tcDone, setTcDone] = useState(false);
-  const [tcDur, setTcDur] = useState(0);
+  const [tc, setTc] = useState<TypeCheckAnswer | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -55,11 +53,11 @@ export default function ApplyForm({ token }: { token: string }) {
   async function submit() {
     setErr("");
     if (!name.trim()) { setErr("お名前を入れてください。"); return; }
-    if (meta?.type_check && !tcDone) { setErr("「あなたについて」の20問すべてにお答えください。"); return; }
+    if (meta?.type_check && !tc?.allAnswered) { setErr("「あなたについて」の18問すべてで、近い・遠いを1つずつ選んでください。"); return; }
     setBusy(true);
     try {
       const answers: Record<string, unknown> = { week, morning, night, sunday, effort };
-      if (meta?.type_check) answers.type_check = { version: TYPE_CHECK_VERSION, picks: tcPicks, durationSec: tcDur };
+      if (meta?.type_check && tc) answers.type_check = { version: TYPE_CHECK_VERSION, picks: tc.picks, positions: tc.positions, durationSec: tc.durationSec };
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -131,7 +129,7 @@ export default function ApplyForm({ token }: { token: string }) {
       <div><label className={label}>今まで頑張ってきたことがあったら教えてください</label>
         <textarea value={effort} onChange={(e) => setEffort(e.target.value)} className={`${field} min-h-[72px]`} placeholder="部活・勉強・仕事・趣味など、なんでもどうぞ" /></div>
 
-      {meta.type_check && <TypeCheckSection onChange={(p, all, dur) => { setTcPicks(p); setTcDone(all); setTcDur(dur); }} />}
+      {meta.type_check && <TypeCheckSection onChange={setTc} />}
 
       {err && <p className="rounded-lg bg-rose-600/90 px-3 py-2 text-sm text-white">{err}</p>}
       <button type="button" onClick={submit} disabled={busy}

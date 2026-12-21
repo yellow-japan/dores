@@ -1,16 +1,21 @@
-// アルバイト採用「イエロータイプ診断」v3（設問・判定・説明）。公開OK（個人情報ではない）。サーバーと画面で同じ関数を使う。
-//  正本：Project「アルバイト採用_イエロータイプ診断_設問案v3.md」。点数ではなくタイプ。良い悪いはない。
+// アルバイト採用「イエロータイプ診断」（設問・判定・説明）。公開OK（個人情報ではない）。サーバーと画面で同じ関数を使う。
+//  v4（今）：18問。各問で「いちばん近い（most）」と「いちばん遠い（least）」を1つずつ。most＋1・least−1。
+//  v3（前・保存上の版名は "v1"）：20問で1つ選ぶ。古い答えも読めるよう計算を残す。点数ではなくタイプ。良い悪いはない。
+//  ※ここは import なし（テストが node でそのまま読み込む）。
 
 export type TypeKey = "sun" | "support" | "care" | "challenge" | "steady";
-export const TYPE_CHECK_VERSION = "v1";
+export const TYPE_CHECK_VERSION = "v4";
+const V3_STORED = "v1"; // v3 の答えは version "v1" で保存されている
+// 保存された版名 → 画面に出す版（v4 以外は v3）
+export const versionLabel = (v: string | null | undefined): "v3" | "v4" => (v === "v4" ? "v4" : "v3");
 
-export type TypeInfo = { key: TypeKey; emoji: string; name: string; feature: string; good: string; grow: string; ask: string };
+export type TypeInfo = { key: TypeKey; emoji: string; name: string; feature: string; good: string; grow: string; ask: string; weakTip: string };
 export const TYPES: Record<TypeKey, TypeInfo> = {
-  sun: { key: "sun", emoji: "☀️", name: "太陽タイプ", feature: "明るく元気で、いるだけで場がパッと明るくなる。笑顔が自然に出る。", good: "お出迎え・お見送り、お客様との会話、忙しい時間の声出し。", grow: "「その笑顔でお店が明るくなってる」と明るさをほめる。ていねいさ（確認・片付け）は一緒にやりながら覚えてもらう。", ask: "最近、人を笑顔にしたことはありますか？" },
-  support: { key: "support", emoji: "🤝", name: "サポータータイプ", feature: "やさしく、困っている人を放っておけない。チームを下から支える。", good: "新人のフォロー、ホールとキッチンの間のつなぎ、助け合いが多いシフト。", grow: "「ありがとう、助かった」をしっかり伝える。抱え込みすぎていないか、ときどき声をかける。", ask: "誰かのために動いて、喜ばれたことはありますか？" },
-  care: { key: "care", emoji: "👀", name: "気配りタイプ", feature: "よく周りを見ていて、言われる前に気づく。人の気持ちを考えられる。", good: "お客様の様子に合わせた声かけ、空いたお皿やグラスへの気づき、先回りの準備。", grow: "気づいたことを「言葉にして動く」練習をする。気配りに気づいたらすぐほめる。", ask: "人に言われる前に、自分から動けたことはありますか？" },
-  challenge: { key: "challenge", emoji: "🔥", name: "チャレンジタイプ", feature: "行動が早く、まずやってみる。目標があると燃える。", good: "ピークタイムの動き、新しい仕事を覚えること、目標のあるイベントや売上づくり。", grow: "小さな目標を一緒に決めて、達成したら一緒に喜ぶ。急ぎすぎたときはていねいさも大事と伝える。", ask: "あきらめずに、やり切ったことを教えてください。" },
-  steady: { key: "steady", emoji: "🌱", name: "コツコツタイプ", feature: "まじめで素直。言われたことをきちんと守り、ていねいに積み上げる。", good: "仕込み・準備、清掃や整理整頓、決まった手順の仕事、長く続けて頼れる存在に。", grow: "手順をはっきり伝える。できたことを具体的にほめる。慣れたら少しずつ人前に出る役も任せる。", ask: "ずっと続けていることはありますか？" },
+  sun: { key: "sun", emoji: "☀️", name: "太陽タイプ", feature: "明るく元気で、いるだけで場がパッと明るくなる。笑顔が自然に出る。", good: "お出迎え・お見送り、お客様との会話、忙しい時間の声出し。", grow: "「その笑顔でお店が明るくなってる」と明るさをほめる。ていねいさ（確認・片付け）は一緒にやりながら覚えてもらう。", ask: "最近、人を笑顔にしたことはありますか？", weakTip: "静かな作業は、終わりを決めて任せる" },
+  support: { key: "support", emoji: "🤝", name: "サポータータイプ", feature: "やさしく、困っている人を放っておけない。チームを下から支える。", good: "新人のフォロー、ホールとキッチンの間のつなぎ、助け合いが多いシフト。", grow: "「ありがとう、助かった」をしっかり伝える。抱え込みすぎていないか、ときどき声をかける。", ask: "誰かのために動いて、喜ばれたことはありますか？", weakTip: "自分の仕事を先に終えてから手伝うよう伝える" },
+  care: { key: "care", emoji: "👀", name: "気配りタイプ", feature: "よく周りを見ていて、言われる前に気づく。人の気持ちを考えられる。", good: "お客様の様子に合わせた声かけ、空いたお皿やグラスへの気づき、先回りの準備。", grow: "気づいたことを「言葉にして動く」練習をする。気配りに気づいたらすぐほめる。", ask: "人に言われる前に、自分から動けたことはありますか？", weakTip: "気づいたことを短く口に出す練習" },
+  challenge: { key: "challenge", emoji: "🔥", name: "チャレンジタイプ", feature: "行動が早く、まずやってみる。目標があると燃える。", good: "ピークタイムの動き、新しい仕事を覚えること、目標のあるイベントや売上づくり。", grow: "小さな目標を一緒に決めて、達成したら一緒に喜ぶ。急ぎすぎたときはていねいさも大事と伝える。", ask: "あきらめずに、やり切ったことを教えてください。", weakTip: "同じ作業の大切さと終わりの目安を伝える" },
+  steady: { key: "steady", emoji: "🌱", name: "コツコツタイプ", feature: "まじめで素直。言われたことをきちんと守り、ていねいに積み上げる。", good: "仕込み・準備、清掃や整理整頓、決まった手順の仕事、長く続けて頼れる存在に。", grow: "手順をはっきり伝える。できたことを具体的にほめる。慣れたら少しずつ人前に出る役も任せる。", ask: "ずっと続けていることはありますか？", weakTip: "予定が変わるときは早めに伝える" },
 };
 export const BALANCE = { emoji: "🌈", name: "バランスタイプ", feature: "いろいろな良さを少しずつ持っていて、場面に合わせて動ける。", good: "どのポジションでも。いろいろ試して得意を一緒に見つける。", grow: "", ask: "自分でいちばん得意だと思うことは何ですか？" };
 
@@ -21,7 +26,8 @@ export type TCQuestion = { id: string; q: string; options: TCOption[] };
 const O = (sun: string, support: string, care: string, challenge: string, steady: string): TCOption[] => [
   { key: "sun", label: sun }, { key: "support", label: support }, { key: "care", label: care }, { key: "challenge", label: challenge }, { key: "steady", label: steady },
 ];
-export const QUESTIONS: TCQuestion[] = [
+// v3（20問・1つ選ぶ）。古い答えの計算用に残す。
+export const QUESTIONS_V3: TCQuestion[] = [
   { id: "Q1", q: "新しいクラスやバイト先で、初めて会う人がいたら？", options: O("自分から明るく話しかける", "困っていそうな人がいたら、声をかける", "相手の様子を見て、話しやすいタイミングで話す", "早くなじめるよう、どんどん輪に入っていく", "まずは、あいさつをきちんとする") },
   { id: "Q2", q: "友だちからよく言われるのは？", options: O("「一緒にいると元気になる」", "「やさしいね」", "「よく気がつくね」", "「行動が早いね」", "「まじめで、しっかりしてるね」") },
   { id: "Q3", q: "グループ作業で、なりやすい役は？", options: O("場を盛り上げる役", "みんなを手伝う役", "足りないところに気づいて、補う役", "先頭に立って進める役", "決まったことを、きちんと仕上げる役") },
@@ -44,20 +50,111 @@ export const QUESTIONS: TCQuestion[] = [
   { id: "Q20", q: "アルバイトで、やってみたいことは？", options: O("お客さんと楽しく話したい", "仲間と助け合って働きたい", "お客さんに喜ばれる工夫をしたい", "いろいろな仕事ができるようになりたい", "1つ1つの仕事を、きちんと覚えたい") },
 ];
 
-export type TypeResult = { version: string; counts: Record<TypeKey, number>; main: TypeKey[]; sub: TypeKey | null; balance: boolean; speedFlag: boolean };
-const KEYS: TypeKey[] = ["sun", "support", "care", "challenge", "steady"];
+// v4（18問・近い／遠い）。正本：代表 2026-12-21 の設問表。
+export const QUESTIONS: TCQuestion[] = [
+  { id: "Q1", q: "初めての場所（新しいクラス・バイト先）で", options: O("自分から話しかけるほう", "困っている人がいると声をかけるほう", "まず周りの様子を見るほう", "すぐ輪に入っていくほう", "あいさつをきちんとして、少しずつなじむほう") },
+  { id: "Q2", q: "友だちから言われそうなのは", options: O("「一緒にいると楽しい」", "「やさしいね」", "「よく気がつくね」", "「行動が早いね」", "「まじめだね」") },
+  { id: "Q3", q: "グループ作業で、なりやすい役", options: O("雰囲気を明るくする役", "みんなを手伝う役", "足りないところに気づく役", "先頭に立って進める役", "決めたことを仕上げる役") },
+  { id: "Q4", q: "注意されたとき、まず", options: O("「ありがとうございます！」と明るく返す", "迷惑をかけた人に謝る", "相手がどうしてほしかったか考える", "すぐやり直す", "言われたことをメモして覚える") },
+  { id: "Q5", q: "自分の分が先に終わった", options: O("周りに声をかけて励ます", "「手伝うことある？」と聞く", "遅れていそうな所を見つけて手伝う", "次の作業を先に始める", "自分の分をもう一度見直す") },
+  { id: "Q6", q: "掃除や片付けをするとき", options: O("しゃべりながら楽しくやる", "人がやりたがらない所をやる", "汚れやすい所に先に気づく", "とにかく早く終わらせる", "手順どおり、すみずみまでやる") },
+  { id: "Q7", q: "新しく来た人がひとりでいたら", options: O("話しかけて、みんなに紹介する", "困っていることがないか聞く", "何に困っていそうか見て、そっと助ける", "「一緒にやろう」と誘う", "聞かれたことを、ていねいに教える") },
+  { id: "Q8", q: "友だちの元気がないとき", options: O("笑わせて元気づける", "じっくり話を聞く", "何かあったか、さりげなく聞く", "気分転換に連れ出す", "いつもどおりに接する") },
+  { id: "Q9", q: "手が空いたとき", options: O("周りに話しかける", "困っている人がいないか探す", "次に要りそうな準備をする", "自分で次の仕事を見つけてやる", "次にやることを聞きに行く") },
+  { id: "Q10", q: "よく分からないまま何かを頼まれた", options: O("「了解です！」とまず引き受ける", "頼んだ人が助かるならやる", "何のためか考えながらやる", "とりあえずやってみる", "やり方を確かめてからやる") },
+  { id: "Q11", q: "忙しくてバタバタのとき", options: O("声を出して乗り切る", "周りと声をかけ合う", "次に起きることを考えて先に動く", "スピードを上げる", "落ち着いて1つずつやる") },
+  { id: "Q12", q: "なかなかできないことがあったら", options: O("楽しみながら続ける", "できる人に教わる", "できる人のやり方をよく見る", "できるまで何度もやる", "練習を毎日少しずつ続ける") },
+  { id: "Q13", q: "うれしいのは", options: O("みんなで盛り上がったとき", "「ありがとう」と言われたとき", "気配りに気づいてもらえたとき", "目標を達成したとき", "きちんとやったことを認められたとき") },
+  { id: "Q14", q: "ほめられることが多いのは", options: O("明るさ", "やさしさ", "気がきくところ", "やる気・行動力", "まじめさ・ていねいさ") },
+  { id: "Q15", q: "苦手になりやすいのは", options: O("ひとりで黙々とやる作業", "人に頼ること", "思ったことをすぐ口に出すこと", "同じことのくり返し", "急な予定変更") },
+  { id: "Q16", q: "約束の時間に遅れそうなとき", options: O("明るく「ごめん！」と連絡する", "待たせる相手のことが気になる", "相手が困らないよう早めに連絡する", "急いで何とか間に合わせる", "そもそも早めに出るようにしている") },
+  { id: "Q17", q: "休みの日の過ごし方に近いのは", options: O("友だちと出かける", "誰かの用事を手伝う", "気になっていたことを片付ける", "新しいことをやってみる", "いつもの習慣を続ける") },
+  { id: "Q18", q: "アルバイトでやってみたいのは", options: O("お客さんと楽しく話す", "仲間と助け合って働く", "お客さんに喜ばれる工夫をする", "いろいろな仕事をできるようになる", "1つ1つの仕事をきちんと覚える") },
+];
 
-// 判定：picks＝{Q1:'sun',...}（20問）。durationSec＝答えた秒数。
-export function scoreTypeCheck(picks: Record<string, string>, durationSec: number): TypeResult {
+// しきい値（スタッフで試した結果で v4.1 で直す）
+export const V4_RULES = {
+  BALANCE_MAX: 4,   // 最高点がこれ以下＝バランス
+  WEAK_MAX: -4,     // 最低点がこれ以下＝苦手寄り
+  SPEED_SEC: 90,    // これ未満＝速すぎる
+  PATTERN_SAME: 14, // 近い・遠いの画面の位置が同じ問題がこれ以上＝同じ位置ばかり
+};
+
+export type V4Pick = { most?: TypeKey; least?: TypeKey };
+export type V4Picks = Record<string, V4Pick>;
+export type V4Positions = Record<string, { most?: number; least?: number }>; // 画面での上からの位置（0〜4）
+
+export type TypeResult = {
+  version: string;
+  counts?: Record<TypeKey, number>;   // v3：選んだ数
+  scores?: Record<TypeKey, number>;   // v4：−18〜＋18
+  main: TypeKey[]; sub: TypeKey | null; balance: boolean;
+  weak?: TypeKey[] | null;            // v4：苦手寄り（無ければ null）
+  speedFlag: boolean;
+  patternFlag?: boolean;              // v4
+};
+const KEYS: TypeKey[] = ["sun", "support", "care", "challenge", "steady"];
+const isKey = (k: unknown): k is TypeKey => typeof k === "string" && (KEYS as string[]).includes(k);
+
+// 「近い」「遠い」を押したとき（画面とテストで同じ）。同じ答えで両方は押せない＝何も変えない。
+export function applyPick(picks: V4Picks, qid: string, key: TypeKey, kind: "most" | "least"): V4Picks {
+  const cur = picks[qid] ?? {};
+  const other = kind === "most" ? cur.least : cur.most;
+  if (other === key) return picks;
+  return { ...picks, [qid]: { ...cur, [kind]: key } };
+}
+export const v4Done = (p: V4Pick | undefined) => !!p && isKey(p.most) && isKey(p.least) && p.most !== p.least;
+// 全問で両方そろっているか
+export function typeCheckComplete(picks: V4Picks): boolean {
+  return QUESTIONS.every((q) => v4Done(picks?.[q.id]));
+}
+
+function scoreV3(picks: Record<string, string>, durationSec: number): TypeResult {
   const counts: Record<TypeKey, number> = { sun: 0, support: 0, care: 0, challenge: 0, steady: 0 };
-  for (const q of QUESTIONS) { const k = picks[q.id] as TypeKey; if (k && k in counts) counts[k]++; }
+  for (const q of QUESTIONS_V3) { const k = picks[q.id] as TypeKey; if (k && k in counts) counts[k]++; }
   const maxCount = Math.max(...KEYS.map((k) => counts[k]));
   const main = KEYS.filter((k) => counts[k] === maxCount);
   // サブ＝メインの次に多い（1個以上。無ければ null）
   const subCount = Math.max(0, ...KEYS.filter((k) => counts[k] < maxCount).map((k) => counts[k]));
   const sub = subCount > 0 ? (KEYS.find((k) => counts[k] === subCount) ?? null) : null;
   const balance = maxCount <= 5; // いちばん多いタイプが5個以下＝バランス
-  return { version: TYPE_CHECK_VERSION, counts, main, sub, balance, speedFlag: durationSec < 60 };
+  return { version: V3_STORED, counts, main, sub, balance, speedFlag: durationSec < 60 };
+}
+
+function scoreV4(picks: V4Picks, durationSec: number, positions?: V4Positions): TypeResult {
+  const scores: Record<TypeKey, number> = { sun: 0, support: 0, care: 0, challenge: 0, steady: 0 };
+  for (const q of QUESTIONS) {
+    const p = picks?.[q.id];
+    if (!v4Done(p)) continue;
+    scores[p!.most!]++; scores[p!.least!]--;
+  }
+  const max = Math.max(...KEYS.map((k) => scores[k]));
+  const min = Math.min(...KEYS.map((k) => scores[k]));
+  const main = KEYS.filter((k) => scores[k] === max);
+  const rest = KEYS.filter((k) => scores[k] < max);
+  const second = rest.length ? Math.max(...rest.map((k) => scores[k])) : 0;
+  const sub = second > 0 ? (rest.find((k) => scores[k] === second) ?? null) : null;
+  const weak = min <= V4_RULES.WEAK_MAX ? KEYS.filter((k) => scores[k] === min) : null;
+  // 近い・遠いの位置の組が同じ問題の数（いちばん多い組）
+  const pairCount = new Map<string, number>();
+  for (const q of QUESTIONS) {
+    const ps = positions?.[q.id];
+    if (ps?.most == null || ps?.least == null) continue;
+    const k = `${ps.most}-${ps.least}`; pairCount.set(k, (pairCount.get(k) ?? 0) + 1);
+  }
+  const samePos = Math.max(0, ...pairCount.values());
+  return {
+    version: TYPE_CHECK_VERSION, scores, main, sub,
+    balance: max <= V4_RULES.BALANCE_MAX, weak,
+    speedFlag: durationSec < V4_RULES.SPEED_SEC,
+    patternFlag: samePos >= V4_RULES.PATTERN_SAME,
+  };
+}
+
+// 判定：版を見て v4／v3 の計算を使い分ける。durationSec＝答えた秒数。
+export function scoreTypeCheck(input: { version?: string; picks: unknown; durationSec: number; positions?: V4Positions }): TypeResult {
+  if (input.version === "v4") return scoreV4((input.picks ?? {}) as V4Picks, input.durationSec, input.positions);
+  return scoreV3((input.picks ?? {}) as Record<string, string>, input.durationSec);
 }
 
 // 分析・名簿用の1語（balance優先、次にメイン先頭）
@@ -70,4 +167,73 @@ export function typeLabel(main: string[], sub: string | null, balance: boolean):
   const mains = main.map((k) => `${TYPES[k as TypeKey]?.emoji ?? ""} ${TYPES[k as TypeKey]?.name ?? k}`).join(" × ");
   const subLabel = sub ? `（サブ：${TYPES[sub as TypeKey]?.emoji ?? ""} ${TYPES[sub as TypeKey]?.name ?? sub}）` : "";
   return mains + subLabel;
+}
+
+// ---- 診断のたしかめ（本部だけ・名前なし）。DB の type_check_validation_data() の元データから割合を出す ----
+export const VALIDATION_RULES = {
+  SKEW_SHARE: 0.7, // 「近い」が1つの答えにこれ以上集まる問題に印
+  LOW_HIT: 0.3,    // その問題の「近い」が最終メインと同じ割合がこれ未満の問題に印
+  BALANCE_TRY: [2, 3, 4, 5, 6, 7, 8], // バランスのしきい値を変えたときの試算
+};
+export type ValidationData = {
+  responses: { who: number | null; source: string; version: string; picks: V4Picks | Record<string, string> | null; result: TypeResult | null }[];
+  pairs: { rating: string; main: string[] | null; version: string }[];
+};
+const rate = (a: number, b: number) => (b > 0 ? a / b : null);
+
+export function computeValidation(d: ValidationData) {
+  // 1) 見立てと診断が合った割合（見立てのタイプが診断のメインに入っていれば「合った」。タイプ別＝診断のメイン先頭ごと）
+  const byType = Object.fromEntries(KEYS.map((k) => [k, { total: 0, match: 0 }])) as Record<TypeKey, { total: number; match: number }>;
+  let total = 0, match = 0;
+  for (const p of d.pairs) {
+    const main = p.main ?? [];
+    const hit = main.includes(p.rating);
+    total++; if (hit) match++;
+    const k = main[0];
+    if (isKey(k)) { byType[k].total++; if (hit) byType[k].match++; }
+  }
+
+  // 2)3) 問題ごと（v4 の答えだけ）
+  const v4 = d.responses.filter((r) => r.version === "v4" && r.result?.scores && r.picks);
+  const questions = QUESTIONS.map((q) => {
+    const most = Object.fromEntries(KEYS.map((k) => [k, 0])) as Record<TypeKey, number>;
+    const least = Object.fromEntries(KEYS.map((k) => [k, 0])) as Record<TypeKey, number>;
+    let n = 0, hit = 0;
+    for (const r of v4) {
+      const p = (r.picks as V4Picks)[q.id];
+      if (!v4Done(p)) continue;
+      n++; most[p!.most!]++; least[p!.least!]++;
+      if (r.result!.main.includes(p!.most!)) hit++;
+    }
+    const top = Math.max(...KEYS.map((k) => most[k]));
+    const topShare = rate(top, n);
+    const hitRate = rate(hit, n);
+    return { id: q.id, q: q.q, n, most, least, topShare, skewed: topShare != null && topShare >= VALIDATION_RULES.SKEW_SHARE,
+      hitRate, lowHit: hitRate != null && hitRate < VALIDATION_RULES.LOW_HIT };
+  });
+
+  // 4) 2回答えた人：最後の2回でメインが同じか（メインが重なれば同じ）
+  const byWho = new Map<number, string[][]>();
+  for (const r of d.responses) {
+    if (r.who == null || r.version !== "v4" || !r.result) continue;
+    byWho.set(r.who, [...(byWho.get(r.who) ?? []), r.result.main]);
+  }
+  let retestPeople = 0, retestSame = 0;
+  for (const mains of byWho.values()) {
+    if (mains.length < 2) continue;
+    retestPeople++;
+    const [a, b] = mains.slice(-2);
+    if (a.some((k) => b.includes(k))) retestSame++;
+  }
+
+  // 5) バランスのしきい値の試算（最高点がしきい値以下の人数）
+  const maxes = v4.map((r) => Math.max(...KEYS.map((k) => r.result!.scores![k])));
+  const balanceSim = VALIDATION_RULES.BALANCE_TRY.map((t) => ({ threshold: t, count: maxes.filter((m) => m <= t).length, current: t === V4_RULES.BALANCE_MAX }));
+
+  return {
+    agreement: { total, match, rate: rate(match, total), byType },
+    questions, v4Count: v4.length,
+    retest: { people: retestPeople, same: retestSame, rate: rate(retestSame, retestPeople) },
+    balanceSim,
+  };
 }
