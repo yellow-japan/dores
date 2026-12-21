@@ -36,8 +36,13 @@ else
   build_and_test "$DIR" "取り込んだ後"
 fi
 
+# 番号の重なり：この作業で足したファイルが重なったら止まる（main にもとからある重なりは知らせるだけ）
 dups="$(ls "$DIR/supabase/migrations" | grep -oE '^[0-9]{14}' | sort | uniq -d)"
-[ -n "$dups" ] && stop "マイグレーションの番号が main のものと重なりました：$dups（scripts/work/new-migration.sh で作り直してください）"
+mine="$(git -C "$DIR" diff --name-only --diff-filter=A "$BASE...HEAD" -- supabase/migrations/ | xargs -n1 basename 2>/dev/null | grep -oE '^[0-9]{14}')"
+for n in $dups; do
+  if printf '%s\n' "$mine" | grep -qx "$n"; then stop "この作業のマイグレーションの番号が main のものと重なりました：$n（scripts/work/new-migration.sh で作り直してください）"; fi
+  say "⚠️ main にもとから同じ番号のマイグレーションがあります（この作業とは関係なし・代表に報告）：$(ls "$DIR/supabase/migrations" | grep "^$n" | tr '\n' ' ')"
+done
 
 sqls="$(git -C "$DIR" diff --name-only --diff-filter=A "$BASE...HEAD" -- supabase/migrations/ | xargs -n1 basename 2>/dev/null | sort)"
 set_card_field "$CARD" "状態" "報告済み（Push 待ち）"
