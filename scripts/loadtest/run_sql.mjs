@@ -18,8 +18,16 @@ if (!url) bail(".env.loadtest.local に LOADTEST_DB_URL（dev の接続文字列
 if (!ref) bail(".env.loadtest.local に LOADTEST_DEV_PROJECT_REF がありません。");
 if (!url.includes(ref)) bail(`安全のため中止：接続文字列に dev の ref(${ref}) が含まれていません。本番には流しません。`);
 
+// 接続文字列を手で分解（パスワードの特殊文字で URL パーサが壊れるのを避ける。最後の @ をホスト区切りにする）。
+const m = url.match(/^postgres(?:ql)?:\/\/([^:]+):(.*)@([^/@]+)\/([^?]+)(?:\?.*)?$/);
+if (!m) bail("LOADTEST_DB_URL の形が読めません（postgresql://user:pass@host:port/db の形で入れてください）。");
+const [, dbUser, dbPass, hostport, dbName] = m;
+const [dbHost, dbPort] = hostport.split(":");
+// パスワードは LOADTEST_DB_PASSWORD を優先（URLに入れると特殊文字で壊れやすいため）。
+const pass = e.LOADTEST_DB_PASSWORD || dbPass;
+if (!pass) bail("DBパスワードが空です。.env.loadtest.local に LOADTEST_DB_PASSWORD=<devのDBパスワード> を足してください。");
 const sql = readFileSync(file, "utf8");
-const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+const client = new pg.Client({ host: dbHost, port: dbPort ? Number(dbPort) : 5432, user: dbUser, password: pass, database: dbName, ssl: { rejectUnauthorized: false } });
 console.log(`dev(${ref}) に ${file} を流します…（${(sql.length / 1024).toFixed(0)}KB）`);
 await client.connect();
 try { await client.query(sql); console.log("✅ 完了"); }
