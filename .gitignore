@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 生成物（全マイグレーションを1本化したdevリセット用・大きい）
+scripts/loadtest/dev_reset_all.sql
