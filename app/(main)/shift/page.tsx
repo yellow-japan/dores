@@ -5,7 +5,7 @@ import { getMe } from "@/lib/data";
 import { featureStates, stateOf } from "@/lib/widgets";
 import { getViewableStores, jstDate } from "@/lib/store-page";
 import { shiftPeriodFor } from "@/lib/shifts";
-import ShiftSubmit, { type DayRow, type AskRow } from "@/components/shift/ShiftSubmit";
+import ShiftSubmit, { type DayRow, type AskRow, type ConfirmedDay } from "@/components/shift/ShiftSubmit";
 
 export const dynamic = "force-dynamic";
 
@@ -119,7 +119,7 @@ export default async function ShiftPage({ searchParams }: { searchParams: Promis
     supabase.from("shift_requests").select("business_date, start_min, end_min, memo, help_ok, help_stores").eq("person_id", me.id).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_day_off").select("business_date").eq("person_id", me.id).gte("business_date", per.start).lte("business_date", per.end),
     supabase.from("shift_asks").select("id, business_date, start_min, end_min, message, status").eq("person_id", me.id).eq("status", "sent").order("business_date"),
-    supabase.from("shifts").select("business_date, segments, by_request").eq("person_id", me.id).gte("business_date", today).order("business_date"),
+    supabase.from("shifts").select("business_date, segments, work, by_request, stores:store_id(name)").eq("person_id", me.id).gte("business_date", today).order("business_date"),
     supabase.from("stores").select("id, name").neq("id", storeId).neq("status", "closed").order("name"),
     supabase.from("shift_wants").select("id, business_date, start_min, end_min, count, message").in("store_id", distinctStores.map((s) => s.id)).eq("status", "open").gte("business_date", per.start).lte("business_date", per.end).order("business_date"),
     supabase.from("shifts").select("business_date, person_id, segments, work, by_request, people(display_name)").eq("store_id", storeId).gte("business_date", today).order("business_date"),
@@ -128,8 +128,6 @@ export default async function ShiftPage({ searchParams }: { searchParams: Promis
   const storeDays = Object.values(((storeShifts ?? []) as unknown as { business_date: string; person_id: string | null; segments: { start: number; end: number }[]; work: string; by_request: boolean; people: { display_name: string } | null }[])
     .reduce((acc, s) => { const d = s.business_date.slice(0, 10); (acc[d] ??= { date: d, rows: [] }).rows.push({ name: s.people?.display_name ?? "—", segs: s.segments ?? [], work: s.work, byRequest: s.by_request }); return acc; }, {} as Record<string, { date: string; rows: { name: string; segs: { start: number; end: number }[]; work: string; byRequest: boolean }[] }>))
     .sort((a, b) => a.date.localeCompare(b.date));
-  const myHelpDays = ((myHelp ?? []) as unknown as { business_date: string; segments: { start: number; end: number }[]; to_store: string; stores: { name: string } | null }[])
-    .map((h) => ({ date: h.business_date.slice(0, 10), segs: h.segments ?? [], storeName: h.stores?.name ?? "よその店" }));
   const wantRows = ((wants ?? []) as { id: string; business_date: string; start_min: number; end_min: number; count: number; message: string | null }[])
     .map((w) => ({ id: w.id, date: w.business_date.slice(0, 10), start: w.start_min, end: w.end_min, count: w.count, message: w.message ?? "" }));
 
@@ -152,7 +150,21 @@ export default async function ShiftPage({ searchParams }: { searchParams: Promis
   }
   const askRows: AskRow[] = ((asks ?? []) as { id: string; business_date: string; start_min: number | null; end_min: number | null; message: string | null; status: string }[])
     .map((a) => ({ id: a.id, date: a.business_date.slice(0, 10), start: a.start_min, end: a.end_min, message: a.message ?? "" }));
-  const confirmedDays = ((confirmed ?? []) as { business_date: string; segments: { start: number; end: number }[]; by_request: boolean }[]).map((c) => ({ date: c.business_date.slice(0, 10), segments: c.segments ?? [], byRequest: c.by_request }));
+  // 次の出勤：1日に複数のコマ（MTG＋営業・ヘルプ）を日ごとにまとめて、時間の順に全部出す
+  const { data: wtRows } = await supabase.rpc("my_shift_work_types");
+  const workLabel = new Map(((wtRows ?? []) as { key: string; label: string }[]).map((w) => [w.key, w.label]));
+  const byDate = new Map<string, ConfirmedDay>();
+  const dayOf = (d: string) => byDate.get(d) ?? byDate.set(d, { date: d, parts: [], byRequest: false }).get(d)!;
+  for (const c of (confirmed ?? []) as unknown as { business_date: string; segments: { start: number; end: number }[]; work: string; by_request: boolean; stores: { name: string } | null }[]) {
+    const day = dayOf(c.business_date.slice(0, 10)); if (c.by_request) day.byRequest = true;
+    for (const s of c.segments ?? []) day.parts.push({ start: s.start, end: s.end, label: c.work === "store" ? "営業" : workLabel.get(c.work) ?? c.work, storeName: c.stores?.name ?? storeName, help: false });
+  }
+  for (const h of (myHelp ?? []) as unknown as { business_date: string; segments: { start: number; end: number }[]; stores: { name: string } | null }[]) {
+    const day = dayOf(h.business_date.slice(0, 10));
+    for (const s of h.segments ?? []) day.parts.push({ start: s.start, end: s.end, label: "ヘルプ", storeName: h.stores?.name ?? "よその店", help: true });
+  }
+  const confirmedDays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  for (const d of confirmedDays) d.parts.sort((a, b) => a.start - b.start);
 
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-28 pt-4">
@@ -170,7 +182,7 @@ export default async function ShiftPage({ searchParams }: { searchParams: Promis
         days={days} asks={askRows} confirmed={confirmedDays}
         otherStores={((stores ?? []) as { id: string; name: string }[])}
         partRule={partRule} submitStatus={submitStatus} wants={wantRows}
-        storeDays={storeDays} myHelp={myHelpDays}
+        storeDays={storeDays}
         submitStores={distinctStores} split={split} transferBand={transferBand}
       />
     </div>

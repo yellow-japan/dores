@@ -6,10 +6,21 @@ import { useRouter } from "next/navigation";
 import { shiftPublish, shiftPublishCheck, shiftSetDeadline, shiftSavePersonDay, setShiftMemberOrder, setShiftDayNote, shiftSaveBulk } from "@/app/(main)/shift/actions";
 import { hhmm, halfLabel, halfLabelFull } from "@/lib/shifts";
 import TimeSelect, { tlabel } from "@/components/shift/TimeSelect";
+import { mainKind, type HCell, type HPart } from "@/lib/shift-half-cells";
 
-type Cell = { kind: "store" | "other" | "help_in" | "help_out" | "off" | "req" | "moved"; segs: { start: number; end: number }[]; work?: string; byRequest?: boolean; reqText?: string; changed?: boolean; memo?: string; moveLabel?: string };
+type Cell = HCell;
 type Blk = { start: number; end: number; store_id: string; work: string; memo?: string };
-export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; days: number; note?: string };
+export type HPerson = { key: string; personId: string | null; name: string; kindLabel: string; minor?: boolean; cells: Record<string, Cell>; hours: number; helpOutHours?: number; days: number; note?: string };
+const PART_BG: Record<HPart["kind"], string> = { store: "bg-emerald-600/40", other: "bg-violet-600/40", help_in: "bg-teal-600/40", help_out: "bg-teal-600/40" };
+const PART_BAND: Record<HPart["kind"], string> = { store: "bg-emerald-400", other: "bg-violet-400", help_in: "bg-teal-400", help_out: "bg-teal-400" };
+const tspan = (p: { start: number; end: number }) => `${hhmm(p.start)}-${hhmm(p.end)}`;
+// 1行ぶんの文字（MTG 9:30-10:00／→渋谷 16:00-23:00／表参道から 17:00-23:00）
+function partText(p: HPart) {
+  if (p.kind === "help_out") return <><span className="text-teal-200">→{p.storeName}</span> {tspan(p)}</>;
+  if (p.kind === "help_in") return <><span className="text-teal-100/90">{p.storeName}から</span> {tspan(p)}</>;
+  if (p.kind === "other") return <><span className="text-violet-200">{p.label}</span> {tspan(p)}</>;
+  return <>{tspan(p)}</>;
+}
 export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number; note?: string;
   lunchMax?: number; dinnerMax?: number; wishLunch?: number; wishDinner?: number };
 const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", highschool: "高校生", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
@@ -120,30 +131,55 @@ export default function ShiftHalfTable(props: {
   async function doPublish() { if (!props.periodId) return; setBusy(true); const r = await shiftPublish({ period: props.periodId }); setBusy(false); setChecks(null); if (r.ok) { setMsg("公開しました"); router.refresh(); } else setMsg(r.error ?? ""); }
   async function saveDl() { if (!props.periodId || !dl) return; setBusy(true); const r = await shiftSetDeadline({ period: props.periodId, date: dl }); setBusy(false); if (r.ok) { setDlEdit(false); router.refresh(); } else setMsg(r.error ?? ""); }
 
+  // マスの中：コマ1つ＝大きく／2つ以上＝1行に1コマ（入りきらない分は「＋n」。押すと編集画面で全部出る）
+  const MAX_LINES = 2;
+  function partsView(parts: HPart[]) {
+    if (parts.length === 1) {
+      const p = parts[0];
+      const head = p.kind === "help_out" ? <span className="text-[11px] font-bold text-teal-200">→{p.storeName}</span>
+        : p.kind === "help_in" ? <span className="text-[10px] text-teal-100/90">{p.storeName}から</span>
+          : p.kind === "other" ? <span className="text-[10px] text-violet-100/90">{p.label}</span> : null;
+      return <span className="flex flex-col items-center leading-tight">{head}<span className="text-[13px] font-medium text-white">{tspan(p)}</span>{p.memo && <span className="max-w-full truncate text-[10px] text-amber-200/90" title={p.memo}>📝{p.memo}</span>}</span>;
+    }
+    const shown = parts.slice(0, MAX_LINES);
+    const rest = parts.length - shown.length;
+    return (
+      <span className="flex flex-col items-center gap-px text-[10.5px] font-medium leading-tight text-white" title={parts.map((p) => `${p.kind === "help_out" ? "→" + p.storeName + " " : p.kind === "help_in" ? p.storeName + "から " : p.label ? p.label + " " : ""}${tspan(p)}${p.memo ? "（" + p.memo + "）" : ""}`).join("\n")}>
+        {shown.map((p, i) => <span key={i} className="whitespace-nowrap">{partText(p)}</span>)}
+        {rest > 0 && <span className="rounded bg-white/15 px-1 text-[10px] text-white/90">＋{rest}</span>}
+      </span>
+    );
+  }
   function cellInner(c: Cell | undefined) {
     if (!c) return null;
-    if (c.kind === "moved") return <span className="text-[10px] text-white/45">{c.moveLabel === "まだ" ? "—" : c.moveLabel ?? "移動"}</span>;
+    if (c.kind === "moved") {
+      if (c.parts.length === 0) return <span className="text-[10px] text-white/45">{c.moveLabel === "まだ" ? "—" : c.moveLabel ?? "移動"}</span>;
+      return <span className="opacity-50">{partsView(c.parts)}</span>;
+    }
     if (c.kind === "off") return <span className="text-[11px] font-medium text-white/70">休み希望</span>;
-    if (c.kind === "req") return showReq ? <span className="text-[11px] text-amber-200">{segText(c.segs)}</span> : null;
-    if (c.kind === "help_out") return <span className="text-[11px] text-white/55 line-through">→ヘルプ</span>;
-    const label = c.kind === "help_in" ? "ヘルプ" : c.work && c.work !== "store" ? ({ meeting: "MTG", recruit: "採用", conference: "会議" } as Record<string, string>)[c.work] ?? "" : "";
-    return <span className="flex flex-col items-center leading-tight"><span className="text-[13px] font-medium text-white">{label && <span className="mr-0.5 text-[10px] opacity-80">{label}</span>}{segText(c.segs)}</span>{c.memo && <span className="max-w-full truncate text-[10px] text-amber-200/90" title={c.memo}>📝{c.memo}</span>}</span>;
+    if (c.kind === "req") return showReq ? <span className="text-[11px] text-amber-200">{segText(c.reqSegs ?? [])}</span> : null;
+    return partsView(c.parts);
   }
-  const isShift = (c?: Cell) => c && (c.kind === "store" || c.kind === "other" || c.kind === "help_in");
+  const isShift = (c?: Cell) => !!c && c.kind === "work" && c.parts.length > 0;
   const cellCls = (c: Cell | undefined) => {
-    let base = "";
     if (!c) return "";
-    if (c.kind === "store") base = "bg-emerald-600/40";
-    else if (c.kind === "other") base = "bg-violet-600/40";
-    else if (c.kind === "help_in") base = "bg-teal-600/40";
-    else if (c.kind === "help_out") base = "bg-white/5";
-    else if (c.kind === "moved") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.05)_0_6px,transparent_6px_12px)] cursor-default";
-    else if (c.kind === "off") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.10)_0_6px,transparent_6px_12px)]";
-    else if (c.kind === "req") return "border border-dashed border-amber-300/60";
+    if (c.kind === "moved") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.05)_0_6px,transparent_6px_12px)] cursor-default";
+    if (c.kind === "off") return "bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.10)_0_6px,transparent_6px_12px)]";
+    if (c.kind === "req") return "border border-dashed border-amber-300/60";
+    const mk = mainKind(c.parts);
+    let base = mk ? PART_BG[mk] : "";
     // 作成中（未公開）のシフトはうすく＋点線
     if (isShift(c) && !props.published) base += " opacity-60 outline-dashed outline-1 -outline-offset-1 outline-white/40";
     return base;
   };
+  // 背景と違う種類が混ざる日は、左はしに細い色の帯（MTG＝紫・ヘルプ＝teal）
+  function mixBands(c: Cell | undefined) {
+    if (!c || (c.kind !== "work" && c.kind !== "moved")) return null;
+    const mk = mainKind(c.parts); if (!mk) return null;
+    const others = [...new Set(c.parts.map((p) => PART_BAND[p.kind]))].filter((b) => b !== PART_BAND[mk]);
+    if (others.length === 0) return null;
+    return <span className="absolute inset-y-0 left-0 flex w-1 flex-col">{others.map((b) => <span key={b} className={`flex-1 ${b}`} />)}</span>;
+  }
 
   const nameCol = "sticky left-0 z-10 w-24 min-w-24 bg-[#141416] sm:w-[150px] sm:min-w-[150px]";
 
@@ -244,7 +280,7 @@ export default function ShiftHalfTable(props: {
                       ? <button onClick={() => toggleKeys(props.days.map((d) => selKey(p.personId!, d.date)))} className="truncate text-left text-sm font-bold text-sky-200 underline decoration-dotted">{p.name}<span className="ml-1 text-[9px] text-sky-300">行</span></button>
                       : <span className="truncate text-sm font-bold text-white">{p.name}</span>}
                   </div>
-                  <div className="truncate text-[11px] text-white/70">{p.kindLabel}{p.hours > 0 && `・${p.hours}h・${p.days}日`}{p.minor && <span className="ml-1 rounded bg-rose-500/30 px-1 text-[9px] text-rose-100">18歳未満</span>}</div>
+                  <div className="truncate text-[11px] text-white/70">{p.kindLabel}{(p.hours > 0 || p.days > 0) && `・${p.hours}h・${p.days}日`}{(p.helpOutHours ?? 0) > 0 && <span className="text-teal-200">（ヘルプ {p.helpOutHours}h）</span>}{p.minor &&<span className="ml-1 rounded bg-rose-500/30 px-1 text-[9px] text-rose-100">18歳未満</span>}</div>
                   {p.note && <div className="truncate text-[10px] font-bold text-sky-300">{p.note}</div>}
                 </th>
                 {props.days.map((d, di) => {
@@ -257,9 +293,11 @@ export default function ShiftHalfTable(props: {
                       onPointerEnter={(e) => { if (selMode && dragging.current && dragging.current.type === "mouse" && e.buttons === 1 && p.personId) selectRect(dragging.current.pi, dragging.current.di, pi, di); }}
                       onPointerUp={() => { const dr = dragging.current; if (selMode && dr && dr.type !== "mouse" && !dr.moved && p.personId) toggleKeys([selKey(p.personId, d.date)]); dragging.current = null; }}
                       className={`relative min-w-16 touch-pan-y border-b border-l border-white/8 px-1 text-center align-middle select-none sm:min-w-[72px] ${cellCls(c)} ${selected ? "outline outline-2 -outline-offset-2 outline-sky-400" : ""} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
+                      {mixBands(c)}
                       {cellInner(c)}
                       {c?.reqText && <span className="absolute inset-x-0 bottom-0 truncate text-[10px] leading-tight text-white/55">{c.reqText}</span>}
-                      {c?.byRequest && <span className="absolute left-0.5 top-0.5 rounded bg-amber-400 px-1 text-[9px] font-bold text-black">お願い</span>}
+                      {c?.parts.some((x) => x.byRequest) && <span className="absolute left-0.5 top-0.5 rounded bg-amber-400 px-1 text-[9px] font-bold text-black">お願い</span>}
+                      {c?.kind === "moved" && c.parts.length > 0 && <span className="absolute inset-x-0 top-0 truncate bg-rose-500/90 px-0.5 text-[9px] font-bold leading-tight text-white" title="所属が移ったあとの日にシフトが残っています">！移ったあとにシフトあり</span>}
                       {c?.changed && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-orange-400" title="公開後に変更" />}
                       {isShift(c) && !props.published && <span className="absolute right-0.5 top-0.5 text-[8px] text-white/60">作成中</span>}
                     </td>
@@ -271,7 +309,7 @@ export default function ShiftHalfTable(props: {
             <tr className="bg-black/40">
               <th className={`${nameCol} border-t border-white/15 px-2 py-1 text-left text-[11px] text-white/70`}>店舗勤務の人数</th>
               {props.days.map((d) => {
-                const n = props.people.filter((p) => p.cells[d.date]?.kind === "store" || p.cells[d.date]?.kind === "help_in").length;
+                const n = props.people.filter((p) => { const c = p.cells[d.date]; return c?.kind === "work" && c.parts.some((x) => x.kind === "store" || x.kind === "help_in"); }).length;
                 return <td key={d.date} className="border-l border-t border-white/10 px-1 py-1 text-center text-xs text-white/80">{n}</td>;
               })}
             </tr>

@@ -15,15 +15,17 @@ const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}（
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 const toT = (min: number) => `${String(Math.floor((min % 1440) / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
+// 次の出勤（確定）：1日ぶんのコマを時間の順に（MTG 9:30-10:00 ／ 営業 10:00-23:00（表参道） ／ ヘルプ 16:00-23:00（渋谷））
+export type ConfirmedDay = { date: string; parts: { start: number; end: number; label: string; storeName: string; help: boolean }[]; byRequest: boolean };
+
 export default function ShiftSubmit(props: {
   storeId: string; storeName?: string; personId: string; isEmployee: boolean; periodStart: string; periodEnd: string; deadline: string; today: string;
-  days: DayRow[]; asks: AskRow[]; confirmed: { date: string; segments: { start: number; end: number }[]; byRequest?: boolean }[];
+  days: DayRow[]; asks: AskRow[]; confirmed: ConfirmedDay[];
   otherStores: { id: string; name: string }[];
   partRule: { starts: number[]; end: number } | null; // アルバイトの提出の時間ルール（オンのとき）
   submitStatus: string; // draft/submitted/none/todo
   wants: WantRow[]; // この時間だけでも募集
   storeDays: { date: string; rows: { name: string; segs: { start: number; end: number }[]; work: string; byRequest: boolean }[] }[]; // お店のシフト（公開済み）
-  myHelp: { date: string; segs: { start: number; end: number }[]; storeName: string }[]; // 自分がヘルプで行く日
   submitStores?: { id: string; name: string }[]; // この半月に提出が関わる店（予約で2店になることがある）
   split?: boolean; // 半月の途中で店が変わる
   transferBand?: { toName: string; on: string; splitDate: string | null } | null; // 予約の案内バンド
@@ -155,12 +157,15 @@ export default function ShiftSubmit(props: {
       )}
 
       {/* 次の出勤（確定）＋ヘルプで行く日 */}
-      {(props.confirmed.length > 0 || props.myHelp.length > 0) && (
+      {props.confirmed.length > 0 && (
         <section className={panel}>
           <p className="text-sm font-bold text-white">次の出勤（確定）</p>
           <ul className="mt-1 space-y-0.5 text-sm text-white/85">
-            {props.confirmed.slice(0, 8).map((c) => <li key={c.date}>{md(c.date)}　{c.segments.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" ")}{c.byRequest && <span className="ml-1 text-xs text-amber-200">お店のお願いで短い時間です</span>}</li>)}
-            {props.myHelp.slice(0, 8).map((h, i) => <li key={"h" + i} className="text-teal-200">{md(h.date)}　{h.segs.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" ")}　{h.storeName}（ヘルプ）</li>)}
+            {props.confirmed.slice(0, 8).map((c) => (
+              <li key={c.date}>{md(c.date)}　{c.parts.map((p, i) => (
+                <span key={i} className={p.help ? "text-teal-200" : ""}>{i > 0 && " ／ "}{p.help ? `→${p.storeName} ${hhmm(p.start)}〜${hhmm(p.end)}（ヘルプ）` : `${p.label} ${hhmm(p.start)}〜${hhmm(p.end)}`}{!p.help && c.parts.slice(i + 1).find((q) => !q.help)?.storeName !== p.storeName && `（${p.storeName}）`}</span>
+              ))}{c.byRequest && <span className="ml-1 text-xs text-amber-200">お店のお願いで短い時間です</span>}</li>
+            ))}
           </ul>
         </section>
       )}

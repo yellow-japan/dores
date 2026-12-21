@@ -40,7 +40,7 @@
 4. **dores-dev**：大量データを入れる・消す作業は、札に「dores-dev：使う（重い・大量データ）」と書く。そのあいだ、ほかの作業は dores-dev で書き込みのテストをしない（pglite の自動テストはよい）。
 5. **テスト**：pglite の回帰は `supabase/tests/pglite/run-all.sh`（その worktree のマイグレーションで全部流す）。新しいテストは `supabase/tests/pglite/run-<名前>.mjs` に置く（`MIG` は `process.env.DORES_MIGRATIONS || new URL('../../migrations', import.meta.url).pathname`、最後は `process.exit(fail ? 1 : 0)`）。テストの日付は締切に引っかからないよう**1年以上先**にする（近い日だと、日がたつと締切切れで落ちる）。
 6. **yellow-brain**：記録は `06_system/dev-log/<日付>-<作業名>.md`（自分だけのファイル）。**`roadmap.md`・`home.md` は書き換えない**。足したい行は報告に書く（代表と Claude がまとめて直す）。
-7. **終わったら**：自分のファイルをコミット → `scripts/work/finish.sh <作業名>`（build・回帰 → 最新の main を取り込む → もう一度 build・回帰。ぶつかったら止まってファイルを出すので、自分では直さず代表に報告）→ 代表に報告（Push・Pull Request・Merge は代表が GitHub Desktop で）。main に入ったら `scripts/work/cleanup.sh <作業名>`。
+7. **終わったら**：自分のファイルをコミット → `scripts/work/finish.sh <作業名>`（build・回帰 → 最新の main を取り込む → もう一度 build・回帰。ぶつかったら止まってファイルを出すので、自分では直さず代表に報告）→ 代表に報告（main に入れるのは代表が GitHub Desktop で：Current Worktree を dores → Pull origin → Branch「Merge into Current Branch…」で作業ブランチ → Push origin。Pull Request は使わない）。main に入ったら `scripts/work/cleanup.sh <作業名>`。
 8. **コミットは自分のファイルだけ**：`git add -A` や `git add .` を使わず、ファイルを名前で足す。
 9. **本番で Run した SQL** は代表が Run したと言ったとき `../yellow-brain/06_system/in-progress/prod-sql-run.md` に1行足す。`status.sh` はここに無いものを「まだ Run していない」と出す。
 10. 今までの決まり（秘密のキー・本番の SQL・`features.stage`・架空データ）はそのまま。道具は本番の URL・キーにさわらない。`.env*` は git に入れない。

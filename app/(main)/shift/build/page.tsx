@@ -5,6 +5,7 @@ import { getViewableStores, jstDate } from "@/lib/store-page";
 import { shiftPeriodFor, hhmm } from "@/lib/shifts";
 import { kindOfCode } from "@/lib/people";
 import ShiftHalfTable, { type HPerson, type HDay } from "@/components/shift/ShiftHalfTable";
+import { buildPersonCells } from "@/lib/shift-half-cells";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,6 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   }
   const moveInBy = new Map(moveIn.map((t) => [t.person_id, t]));
 
-  const dur = (segs: { start: number; end: number }[]) => (segs ?? []).reduce((a, s) => a + (s.end - s.start), 0);
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
   const nameById = new Map<string, string>();
   for (const a of roster) nameById.set(a.person_id, a.people?.display_name ?? "（名前なし）");
@@ -135,38 +135,33 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
 
   const allDates: string[] = [];
   { const a = new Date(per.start + "T00:00:00Z"), b = new Date(per.end + "T00:00:00Z"); for (const d = new Date(a); d <= b; d.setUTCDate(d.getUTCDate() + 1)) allDates.push(d.toISOString().slice(0, 10)); }
+  // ヘルプの相手の店名（見られない店でも名前だけ出す）
+  const helpStoreIds = [...new Set(hpRows.map((h) => (h.to_store === storeId ? h.from_store : h.to_store)))];
+  const storeNameById = new Map(stores.map((s) => [s.id, s.name]));
+  if (helpStoreIds.some((id) => !storeNameById.has(id))) {
+    const { data: sn } = await supabase.from("stores").select("id, name").in("id", helpStoreIds);
+    for (const s of (sn ?? []) as { id: string; name: string }[]) storeNameById.set(s.id, s.name);
+  }
+  const workLabel = new Map(workTypes.map((w) => [w.key, w.label]));
   const people: HPerson[] = order.map((o) => {
-    const cells: HPerson["cells"] = {};
-    let hours = 0, days = 0;
     const match = (pid: string | null, nm: string) => (o.personId ? pid === o.personId : nm === o.name);
-    for (const r of shRows) if (match(r.person_id, r.name)) { const date = d10(r.business_date); const h = dur(r.segments) / 60; hours += h; if (r.work === "store") days++; cells[date] = { kind: r.work === "store" ? "store" : "other", segs: r.segments, work: r.work, byRequest: r.by_request, memo: (r.segments ?? []).map((s) => s.memo).filter(Boolean).join(" / ") || undefined }; }
-    for (const h of hpRows) { const date = d10(h.business_date); if (cells[date]) continue;
-      if (h.to_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_in", segs: h.segments, memo: (h.segments ?? []).map((s) => s.memo).filter(Boolean).join(" / ") || undefined };
-      else if (h.from_store === storeId && match(h.person_id, h.name)) cells[date] = { kind: "help_out", segs: h.segments }; }
-    for (const r of ofRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "off", segs: [] };
-    for (const r of rqRows) if (match(r.person_id, r.people?.display_name ?? "") && !cells[d10(r.business_date)]) cells[d10(r.business_date)] = { kind: "req", segs: [{ start: r.start_min, end: r.end_min }] };
-    // 公開後に変えた印・提出した時間（店舗勤務/MTGのマスに、希望と違えば）
-    const prq = o.personId ? reqMap.get(o.personId) : undefined;
-    for (const date of Object.keys(cells)) {
-      const c = cells[date];
-      if (o.personId && changedSet.has(o.personId + ":" + date)) c.changed = true;
-      const rq = prq?.get(date);
-      if (rq && (c.kind === "store" || c.kind === "other")) {
-        const same = c.segs.length === 1 && c.segs[0].start === rq.start && c.segs[0].end === rq.end;
-        if (!same) c.reqText = `提出 ${hhmm(rq.start)}-${hhmm(rq.end)}`;
-      }
-    }
-    // 所属変更の予約：この店から出る人は移る日以降を灰色に／来る人は移る日より前を灰色に
-    let note: string | undefined;
     const out = o.personId ? moveOut.get(o.personId) : undefined;
     const inc = o.personId ? moveInBy.get(o.personId) : undefined;
-    for (const ds of allDates) {
-      if (out && ds >= out.on) cells[ds] = { kind: "moved", segs: cells[ds]?.segs ?? [], moveLabel: `${out.toName}へ` };
-      else if (inc && ds < inc.on) cells[ds] = { kind: "moved", segs: [], moveLabel: "まだ" };
-    }
+    const prefix = o.personId ? o.personId + ":" : null;
+    const { cells, hours, helpOutHours, days } = buildPersonCells({
+      storeId, dates: allDates,
+      shifts: shRows.filter((r) => match(r.person_id, r.name)),
+      help: hpRows.filter((h) => match(h.person_id, h.name)),
+      offDates: ofRows.filter((r) => match(r.person_id, r.people?.display_name ?? "")).map((r) => r.business_date),
+      requests: rqRows.filter((r) => match(r.person_id, r.people?.display_name ?? "")),
+      changedDates: prefix ? new Set([...changedSet].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length))) : undefined,
+      moveOut: out, moveIn: inc,
+      storeName: (id) => storeNameById.get(id) ?? "他店", workLabel: (k) => workLabel.get(k) ?? k, hhmm,
+    });
+    let note: string | undefined;
     if (out) note = `${out.on.slice(5).replaceAll("-", "/")}〜 ${out.toName}へ`;
     else if (inc) note = `${inc.on.slice(5).replaceAll("-", "/")}〜 ${inc.fromName}から`;
-    return { key: o.key, personId: o.personId, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours: Math.round(hours * 10) / 10, days, note };
+    return { key: o.key, personId: o.personId, name: o.name, kindLabel: o.kindLabel, minor: o.personId ? minorSet.has(o.personId) : false, cells, hours, helpOutHours, days, note };
   });
 
   type Cov = { business_date: string; built_lunch_min: number; built_lunch_max: number; built_dinner_min: number; built_dinner_max: number; wish_lunch_min: number; wish_dinner_min: number; need_lunch: number; need_dinner: number };
