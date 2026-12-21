@@ -4,7 +4,9 @@
 set -u
 
 # 元の dores フォルダ（main）。どの worktree から呼んでも同じ場所になる。
-MAIN_DIR="$(cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --git-common-dir)/.." && pwd)"
+# --path-format=absolute：相対で返ると、呼んだ場所によって見失う（元の dores フォルダから呼んだとき）
+MAIN_DIR="$(cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --path-format=absolute --git-common-dir)/.." 2>/dev/null && pwd)"
+[ -n "$MAIN_DIR" ] && [ -d "$MAIN_DIR/.git" ] || { printf '⛔ dores のフォルダが見つかりません（scripts/work は dores の中から動かしてください）\n' >&2; exit 1; }
 PARENT_DIR="$(dirname "$MAIN_DIR")"
 WORK_ROOT="$PARENT_DIR/dores-work"
 BRAIN_DIR="$PARENT_DIR/yellow-brain"

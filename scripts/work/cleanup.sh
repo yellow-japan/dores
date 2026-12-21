@@ -26,10 +26,11 @@ if [ -d "$DIR" ]; then
     git -C "$DIR" status --short
     stop "$DIR にコミットしていない変更があります。片付けません"
   fi
-  git worktree remove --force "$DIR" && say "worktree を消しました：$DIR"
+  git worktree remove --force "$DIR" || stop "worktree を消せませんでした：$DIR"
+  say "worktree を消しました：$DIR"
 fi
 git worktree prune
-if git show-ref --verify --quiet "refs/heads/$BRANCH"; then git branch -q -D "$BRANCH" && say "ブランチを消しました：$BRANCH"; fi
+if git show-ref --verify --quiet "refs/heads/$BRANCH"; then git branch -q -D "$BRANCH" || stop "ブランチを消せませんでした：$BRANCH"; say "ブランチを消しました：$BRANCH"; fi
 
 if [ -f "$CARD" ]; then
   [ "$FORCE" = "--force" ] && [ "${merged:-1}" = 0 ] && st="main に入れずに片付けた" || st="main に入った"
