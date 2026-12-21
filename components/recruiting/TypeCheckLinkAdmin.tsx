@@ -33,7 +33,7 @@ export default function TypeCheckLinkAdmin({ stores, links }: {
   return (
     <section className={rc.cardLg + " space-y-2"}>
       <h2 className={rc.h2}>スタッフ用の診断リンク</h2>
-      <p className="text-xs text-black/60">店のスタッフ（ログインした人）に v4 の18問を試してもらうリンクです。その店に所属している人だけ答えられます。本人に結果は見せません。</p>
+      <p className="text-xs text-black/60">店のスタッフ（ログインした人）に v4 の24問（飛ばせる）を試してもらうリンクです。その店に所属している人だけ答えられます。本人に結果は見せません。</p>
       <div className="flex flex-wrap items-end gap-2">
         <label><span className={rc.label}>店</span>
           <select value={store} onChange={(e) => setStore(e.target.value)} className={rc.field}>

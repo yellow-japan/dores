@@ -165,7 +165,7 @@ export default function PersonView(props: Props) {
       {/* タイプ診断（採用時に引き継ぎ／スタッフで試す。本部・その店の店長が育て方の参考に。本人には出さない）
           スタッフで試した結果は、見立て（店長）が入るまで隠す */}
       {(() => {
-        const tc = p.typeCheck && (p.typeCheck.main.length > 0 || p.typeCheck.balance) ? p.typeCheck : null;
+        const tc = p.typeCheck && (p.typeCheck.main.length > 0 || p.typeCheck.balance || p.typeCheck.result?.insufficient === true) ? p.typeCheck : null;
         const st = p.typeCheckStatus?.visible ? p.typeCheckStatus : null;
         if (!tc && !st?.hidden) return null;
         const result = tc ? ((tc.result ?? { main: tc.main, sub: tc.sub, balance: tc.balance, version: tc.version ?? "v1" }) as Parameters<typeof TypeCheckResultCard>[0]["result"]) : null;

@@ -53,11 +53,11 @@ export default function ApplyForm({ token }: { token: string }) {
   async function submit() {
     setErr("");
     if (!name.trim()) { setErr("お名前を入れてください。"); return; }
-    if (meta?.type_check && !tc?.allAnswered) { setErr("「あなたについて」の18問すべてで、近い・遠いを1つずつ選んでください。"); return; }
     setBusy(true);
     try {
       const answers: Record<string, unknown> = { week, morning, night, sunday, effort };
-      if (meta?.type_check && tc) answers.type_check = { version: TYPE_CHECK_VERSION, picks: tc.picks, positions: tc.positions, durationSec: tc.durationSec };
+      // 診断は答えていなくても送れる（0問でも「判定できない」として記録）
+      if (meta?.type_check) answers.type_check = { version: TYPE_CHECK_VERSION, picks: tc?.picks ?? {}, positions: tc?.positions ?? {}, durationSec: tc?.durationSec ?? 0 };
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "content-type": "application/json" },
