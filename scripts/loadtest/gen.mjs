@@ -31,7 +31,7 @@ export function buildTenant({ tag, slug, name, host, stores: nStores, employees:
   push("tenants", [{ id: tenantId, slug, display_name: name, status: "active" }]);
   push("tenant_hostnames", [{ hostname: host, kind: "tenant", tenant_id: tenantId }]);
   // tenant_features は会社を作ると自動で用意される（トリガ）。状態だけ上書き（upsert）。
-  push("tenant_features", FEATURES.map((k, i) => ({ tenant_id: tenantId, feature_key: k, state: hiddenFeatures.includes(k) ? "hidden" : "available", sort_order: i })), "tenant_id,feature_key");
+  push("tenant_features", FEATURES.map((k) => ({ tenant_id: tenantId, feature_key: k, state: hiddenFeatures.includes(k) ? "hidden" : "available" })), "tenant_id,feature_key");
 
   const companyId = randomUUID();
   push("companies", [{ id: companyId, tenant_id: tenantId, name: `${name}（本体）`, company_type: "own" }]);

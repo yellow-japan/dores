@@ -13,9 +13,9 @@ console.log(`dev(${ref}) から ${ids.length} 社ぶんの架空データを消�
 const BY_TENANT = [
   "timecard_punches", "timecard_days", "shift_requests", "shift_submissions", "shift_day_off", "shifts",
   "labor_help", "labor_plan", "shift_need", "shift_store_setting", "shift_periods", "shift_company_setting",
-  "daily_reports", "store_daily_sales", "store_budget", "store_target", "tasks", "notices",
-  "assignments", "role_grants", "employment_history", "people", "stores", "brands", "areas",
-  "companies", "tenant_features",
+  "daily_reports", "store_daily_sales", "store_budget", "store_target", "task_targets", "tasks", "notice_targets", "notices",
+  "department_leads", "assignments", "role_grants", "employment_history", "people_private", "people", "departments",
+  "stores", "brands", "areas", "companies", "tenant_features",
 ];
 for (const table of BY_TENANT) {
   const { error: e } = await sb.from(table).delete().in("tenant_id", ids);
