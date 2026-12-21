@@ -30,7 +30,7 @@ await q(`insert into role_grants(tenant_id,person_id,role,scope,scope_id,start_o
 // 人を4人（Aに3人・Bに1人）
 const mkPart = async (code, name, store) => { const p = (await one(`insert into people(tenant_id,employee_code,display_name,employment_status,joined_on) values ($1,$2,$3,'active',current_date) returning id`, [Y, code, name])).id; await q(`insert into assignments(tenant_id,person_id,store_id,assignment_type,start_on) values ($1,$2,$3,'primary','2026-01-01')`, [Y, p, store]); await q(`insert into role_grants(tenant_id,person_id,role,scope,scope_id,start_on) values ($1,$2,'PART','store',$3,'2026-01-01')`, [Y, p, store]); await q(`insert into employment_history(tenant_id,person_id,kind,start_on) values ($1,$2,'part_time','2026-01-01')`, [Y, p]); return p }
 const P1 = await mkPart('YA1', 'テスト一', A), P2 = await mkPart('YA2', 'テスト二', A), P3 = await mkPart('YA3', 'テスト三', A), PB = await mkPart('YB1', 'テストB子', B)
-const D = '2027-01-20'
+const D = '2028-01-20'
 await role('authenticated'); await claims(u)
 const save = async (store, person, blocks) => one(`select shift_save_person_day($1,$2::date,$3,$4::jsonb)`, [store, D, person, JSON.stringify(blocks)])
 const cov = async (store) => { const r = (await q(`select * from shift_day_coverage($1,$2::date,$2::date)`, [store, D])).rows[0]; return r }

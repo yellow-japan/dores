@@ -45,16 +45,16 @@ const c=await compute(st,'2026-12-17',LT)
 ok('タイミー費=10,920(1200×7×1.3)', Number(c.timee_cost)===10920, JSON.stringify({t:c.timee_cost,labor:c.labor_cost,part:c.part_cost}))
 ok('人件費=タイミー費のみ・アルバイト費0', Number(c.labor_cost)===10920 && Number(c.part_cost)===0)
 ok('総労働にタイミーの時間(7h)', Number(c.total_hours)===7)
-const n=(await one(`select set_labor_timee_all('2027-02-01',1500,0.25) n`)).n
+const n=(await one(`select set_labor_timee_all('2028-02-01',1500,0.25) n`)).n
 ok('全店タイミー登録=2店', Number(n)===2)
-const c2=await compute(st2,'2027-02-05',LT)
+const c2=await compute(st2,'2028-02-05',LT)
 ok('全店が店Bに効く(1500×7×1.25=13125)', Number(c2.timee_cost)===13125, JSON.stringify({t:c2.timee_cost}))
 let delF=false,delP=false
-try{ await one(`select delete_labor_timee($1,'2027-02-01')`,[st]); delF=true }catch(e){}
+try{ await one(`select delete_labor_timee($1,'2028-02-01')`,[st]); delF=true }catch(e){}
 try{ await one(`select delete_labor_timee($1,'2026-01-01')`,[st]) }catch(e){ delP=true }
 ok('未来は消せる/過去は消せない', delF&&delP)
 await claims(LEA.u)
-let leaDenied=false; try{ await one(`select set_labor_timee($1,'2027-03-01',1600,0.3)`,[st]) }catch(e){ leaDenied=true }
+let leaDenied=false; try{ await one(`select set_labor_timee($1,'2028-03-01',1600,0.3)`,[st]) }catch(e){ leaDenied=true }
 ok('店長はタイミー設定を変えられない', leaDenied)
 ok('store_labor_daily に timee_cost 列', Number((await one(`select count(*) c from information_schema.columns where table_name='store_labor_daily' and column_name='timee_cost'`)).c)===1)
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0)

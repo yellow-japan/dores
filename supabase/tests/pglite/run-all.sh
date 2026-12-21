@@ -16,7 +16,7 @@ for f in "$DIR"/run-*.mjs; do
   if [ $code -ne 0 ]; then
     total_fail=$((total_fail+1))
     summary+=("❌ $name  ${line:-（途中で止まりました）}")
-    printf '%s\n' "$out" | grep -E '❌|Error|error' | head -10 | sed 's/^/     /'
+    printf '%s\n' "$out" | grep -E '❌|Error|error' | cut -c1-200 | head -10 | sed 's/^/     /'
   else
     summary+=("✅ $name  $line")
   fi

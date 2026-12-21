@@ -38,7 +38,7 @@
    - とくに **シフト・人の所属・権限の関数（`can_*`・`current_*`）・`features`** は重なりやすい。1つの作業だけがさわる。
 3. **マイグレーション**：ファイルは `scripts/work/new-migration.sh <説明>` で作る（番号＝main の最大の次の時間帯＋作った分秒。ぶつかりにくく、必ず既存の後ろに並ぶ）。ほかの札にある表・関数は変えない。報告の最後に「本番で Run する SQL（番号順）」を書く。
 4. **dores-dev**：大量データを入れる・消す作業は、札に「dores-dev：使う（重い・大量データ）」と書く。そのあいだ、ほかの作業は dores-dev で書き込みのテストをしない（pglite の自動テストはよい）。
-5. **テスト**：pglite の回帰は `supabase/tests/pglite/run-all.sh`（その worktree のマイグレーションで全部流す）。新しいテストは `supabase/tests/pglite/run-<名前>.mjs` に置く（`MIG` は `process.env.DORES_MIGRATIONS || new URL('../../migrations', import.meta.url).pathname`、最後は `process.exit(fail ? 1 : 0)`）。
+5. **テスト**：pglite の回帰は `supabase/tests/pglite/run-all.sh`（その worktree のマイグレーションで全部流す）。新しいテストは `supabase/tests/pglite/run-<名前>.mjs` に置く（`MIG` は `process.env.DORES_MIGRATIONS || new URL('../../migrations', import.meta.url).pathname`、最後は `process.exit(fail ? 1 : 0)`）。テストの日付は締切に引っかからないよう**1年以上先**にする（近い日だと、日がたつと締切切れで落ちる）。
 6. **yellow-brain**：記録は `06_system/dev-log/<日付>-<作業名>.md`（自分だけのファイル）。**`roadmap.md`・`home.md` は書き換えない**。足したい行は報告に書く（代表と Claude がまとめて直す）。
 7. **終わったら**：自分のファイルをコミット → `scripts/work/finish.sh <作業名>`（build・回帰 → 最新の main を取り込む → もう一度 build・回帰。ぶつかったら止まってファイルを出すので、自分では直さず代表に報告）→ 代表に報告（Push・Pull Request・Merge は代表が GitHub Desktop で）。main に入ったら `scripts/work/cleanup.sh <作業名>`。
 8. **コミットは自分のファイルだけ**：`git add -A` や `git add .` を使わず、ファイルを名前で足す。

@@ -26,7 +26,7 @@ const MAS = (await one(`insert into people(tenant_id,employee_code,display_name,
 await q(`insert into role_grants(tenant_id,person_id,role,scope,scope_id,start_on) values ($1,$2,'MAS','all',null,'2026-01-01')`, [Y, MAS])
 const mkPart = async (code, name, store) => { const p = (await one(`insert into people(tenant_id,employee_code,display_name,employment_status,joined_on) values ($1,$2,$3,'active',current_date) returning id`, [Y, code, name])).id; await q(`insert into assignments(tenant_id,person_id,store_id,assignment_type,start_on) values ($1,$2,$3,'primary','2026-01-01')`, [Y, p, store]); await q(`insert into role_grants(tenant_id,person_id,role,scope,scope_id,start_on) values ($1,$2,'PART','store',$3,'2026-01-01')`, [Y, p, store]); await q(`insert into employment_history(tenant_id,person_id,kind,start_on) values ($1,$2,'part_time','2026-01-01')`, [Y, p]); return p }
 const P1 = await mkPart('YA1', 'テスト一', A), P2 = await mkPart('YA2', 'テスト二', A)
-const D1 = '2027-01-20', D2 = '2027-01-21'
+const D1 = '2028-01-20', D2 = '2028-01-21'
 await role('authenticated'); await claims(u)
 const blocks = [{ start: 1020, end: 1320, store_id: A, work: 'store' }]
 const cells = [{ person: P1, date: D1 }, { person: P1, date: D2 }, { person: P2, date: D1 }, { person: P2, date: D2 }]
@@ -62,7 +62,7 @@ ok('ガード：飛ばした日は入っていない', !(await one(`select 1 fro
 
 // 公開後の印：published にして set → change_log に edit
 await role('postgres')
-await q(`update shift_periods set status='published' where store_id=$1 and start_on='2027-01-16'`, [A])
+await q(`update shift_periods set status='published' where store_id=$1 and start_on='2028-01-16'`, [A])
 await role('authenticated'); await claims(u)
 await one(`select shift_save_bulk($1,$2::jsonb,$3::jsonb,'set') j`, [A, JSON.stringify([{ person: P1, date: D1 }]), JSON.stringify(blocks)])
 await role('postgres')

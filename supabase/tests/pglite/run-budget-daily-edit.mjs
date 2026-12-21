@@ -140,7 +140,7 @@ const sat = Number((await dayB('2026-12-26')).a), mon = Number((await dayB('2026
 ok('土曜は月曜より重い（重み1.7）', sat > mon, `${sat} > ${mon}`)
 
 // 月の予算なしで日を直す → エラー
-e = await throws(`select set_budget_day($1,'2027-02-10',100000,false)`, [st])
+e = await throws(`select set_budget_day($1,'2028-02-10',100000,false)`, [st])
 ok('月の予算が無い月は日を直せない', e && e.includes('先に月の予算'), e)
 // 全日手直しで合計が合わない → エラー
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0)
