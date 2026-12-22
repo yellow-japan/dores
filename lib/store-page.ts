@@ -38,16 +38,12 @@ const ratio = (a: number | null, b: number | null): number | null =>
 export type StoreRef = { id: string; name: string; area_id: string | null; status?: string };
 
 // 見てよい店（can_see_sales が通る直営・FC）。切り替え用。
+//  以前は「全店を取ってから店ごとに can_see_sales を1件ずつ」で、店の数だけ往復していた（20店なら20往復）。
+//  いまは stores_i_can_see_sales() が同じ判定を1回で返す（往復1本）。
 export async function getViewableStores(supabase: SupabaseClient): Promise<StoreRef[]> {
-  const { data } = await supabase.from("stores").select("id, name, store_code, status, area_id").order("store_code");
-  const stores = (data ?? []) as { id: string; name: string; store_code: string; status: string; area_id: string | null }[];
-  const out: StoreRef[] = [];
-  for (const s of stores) {
-    if (s.status === "closed") continue;
-    const { data: ok } = await supabase.rpc("can_see_sales", { p_store_id: s.id });
-    if (ok === true) out.push({ id: s.id, name: s.name, area_id: s.area_id, status: s.status });
-  }
-  return out;
+  const { data } = await supabase.rpc("stores_i_can_see_sales");
+  const stores = (data ?? []) as { id: string; name: string; area_id: string | null; status: string }[];
+  return stores.map((s) => ({ id: s.id, name: s.name, area_id: s.area_id, status: s.status }));
 }
 
 // エリア一覧（本部の店舗選びのプルダウン用）

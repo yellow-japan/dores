@@ -10,12 +10,18 @@ export const getMe = cache(async (supabase: SupabaseClient): Promise<Me> => {
   return row ? { id: row.id, display_name: row.display_name } : null;
 });
 
+// いま見ている会社（acting tenant）のID。1リクエスト内で何度も呼ばれるので cache() でまとめる。
+export const getActingTenantId = cache(async (supabase: SupabaseClient): Promise<string | null> => {
+  const { data } = await supabase.rpc("current_acting_tenant_id");
+  return (data as string | null) ?? null;
+});
+
 // 会社名と背景画像URL：いま「見ている会社（acting）」のもの。
 //   運営が他社に入っていればその会社名・背景、ふだんは自分の会社。
 export async function getBranding(
   supabase: SupabaseClient,
 ): Promise<{ companyName: string; backgroundUrl: string }> {
-  const { data: actingId } = await supabase.rpc("current_acting_tenant_id");
+  const actingId = await getActingTenantId(supabase);
 
   let companyName = "yellow.inc";
   let bgPath: string | null = null;

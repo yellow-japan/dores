@@ -15,8 +15,14 @@ export default async function PeoplePage() {
   const supabase = await createClient();
   const me = await getMe(supabase);
 
+  // 機能の状態と「使える人か」は互いに独立なのでまとめて取る（featureStates は cache 済みで下の本体では往復しない）。
+  const [states0, canUse] = await Promise.all([
+    featureStates(supabase),
+    me ? canUsePeopleTool(supabase, me.id) : Promise.resolve(false),
+  ]);
+
   // 人材は「開発と反映」の出し分けに従う（出さない/準備中なら本部でも開けない）
-  if (stateOf(await featureStates(supabase), "people") !== "available") {
+  if (stateOf(states0, "people") !== "available") {
     return (
       <div className="space-y-4">
         <h1 className="text-xl font-black text-white">人材</h1>
@@ -25,7 +31,6 @@ export default async function PeoplePage() {
     );
   }
 
-  const canUse = me ? await canUsePeopleTool(supabase, me.id) : false;
   if (!canUse) {
     return (
       <div className="space-y-4">

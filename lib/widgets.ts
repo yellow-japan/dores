@@ -1,4 +1,6 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getActingTenantId } from "@/lib/data";
 
 /**
  * 部品（ウィジェット）→ つながる機能 の対応表。ここ1か所で持つ（指示書 2026-12-02・1回目）。
@@ -32,10 +34,11 @@ export type FeatureState = "available" | "preparing" | "hidden";
  * 今いる会社（acting tenant）の、機能ごとの状態 Map。
  * RLS で自社（運営なら入っている会社）の行だけ返る。未設定の機能は hidden 扱い。
  */
-export async function featureStates(
+// cache()：1リクエスト内で何度呼んでも問い合わせは1回だけ（同じ supabase を渡している前提）。
+export const featureStates = cache(async (
   supabase: SupabaseClient,
-): Promise<Map<string, FeatureState>> {
-  const { data: tid } = await supabase.rpc("current_acting_tenant_id");
+): Promise<Map<string, FeatureState>> => {
+  const tid = await getActingTenantId(supabase);
   const map = new Map<string, FeatureState>();
   if (!tid) return map;
   const { data } = await supabase
@@ -46,7 +49,7 @@ export async function featureStates(
     map.set(r.feature_key, (r.state as FeatureState) ?? "hidden");
   }
   return map;
-}
+});
 
 export function stateOf(states: Map<string, FeatureState>, featureKey: string): FeatureState {
   return states.get(featureKey) ?? "hidden";

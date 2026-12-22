@@ -13,10 +13,10 @@ export const dynamic = "force-dynamic";
 export default async function ShiftBuildPage({ searchParams }: { searchParams: Promise<{ s?: string; p?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  if (stateOf(await featureStates(supabase), "shifts") !== "available") {
+  const [states, stores] = await Promise.all([featureStates(supabase), getViewableStores(supabase)]);
+  if (stateOf(states, "shifts") !== "available") {
     return <div className="mx-auto max-w-md p-6 text-white/80">シフトはまだ使えません。</div>;
   }
-  const stores = await getViewableStores(supabase);
   if (stores.length === 0) return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
   const store = stores.find((s) => s.id === sp.s) ?? stores[0];
   const storeId = store.id;
@@ -31,7 +31,13 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   // 期間が無ければ作る（組める人だけ）
   if (editable) await supabase.rpc("shift_period_ensure", { p_store: storeId, p_date: per.start });
 
-  const [{ data: periodRow }, { data: asg }, { data: shifts }, { data: reqs }, { data: offs }, { data: counts }, { data: helpRows }] = await Promise.all([
+  // この店・この半月に必要な読み取りは、互いに独立なので全部まとめて取る（以前は本体7本のあと尾が1本ずつ順番待ちだった）。
+  //  periodRow を要るもの（提出状況・公開後の変更ログ）だけ、このあとの小さな2本目のウェーブに回す。
+  const emptyData = { data: [] as never[] };
+  const [
+    { data: periodRow }, { data: asg }, { data: shifts }, { data: reqs }, { data: offs }, { data: counts }, { data: helpRows },
+    { data: mn }, { data: wtRows }, { data: crRows }, { data: outRows }, { data: inRows }, { data: moRows }, { data: dnRows },
+  ] = await Promise.all([
     supabase.from("shift_periods").select("id, status").eq("store_id", storeId).eq("start_on", per.start).maybeSingle(),
     supabase.from("assignments").select("person_id, people(display_name, employee_code, auth_user_id)").eq("store_id", storeId).is("end_on", null),
     supabase.from("shifts").select("person_id, name, business_date, segments, work, by_request").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
@@ -39,6 +45,13 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
     supabase.from("shift_day_off").select("person_id, business_date, people(display_name)").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end),
     supabase.rpc("shift_day_coverage", { p_store: storeId, p_start: per.start, p_end: per.end }),
     supabase.from("labor_help").select("person_id, name, business_date, segments, from_store, to_store").gte("business_date", per.start).lte("business_date", per.end).or(`from_store.eq.${storeId},to_store.eq.${storeId}`),
+    editable ? supabase.rpc("shift_minors", { p_store: storeId }) : Promise.resolve(emptyData),               // 18歳未満の印
+    supabase.rpc("my_shift_work_types"),                                                                       // 仕事の種類
+    supabase.rpc("my_shift_company_rule"),                                                                     // 会社の時間ルール
+    editable ? supabase.from("assignment_reservations").select("person_id, effective_on, stores:to_store_id(name)").eq("from_store_id", storeId).eq("status", "pending").lte("effective_on", per.end) : Promise.resolve(emptyData), // 出る予約
+    editable ? supabase.rpc("incoming_transfers", { p_store: storeId }) : Promise.resolve(emptyData),          // 来る予約
+    supabase.from("shift_member_order").select("person_id, sort_order").eq("store_id", storeId),               // 並び順
+    supabase.from("shift_day_notes").select("business_date, note").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end), // 日メモ
   ]);
 
   // 区分：従業員番号で判定（YA…＝アルバイト／Y…＝社員）。role_grants では取りこぼすため。
@@ -48,44 +61,40 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   for (const a of roster) kindOf.set(a.person_id, kindOfCode(a.people?.employee_code ?? "") === "part" ? "part" : "employee");
   // 18歳未満の印（年齢は出さない）
   const minorSet = new Set<string>();
-  if (editable) { const { data: mn } = await supabase.rpc("shift_minors", { p_store: storeId }); for (const m of (mn ?? []) as { person_id: string }[]) minorSet.add(m.person_id); }
+  for (const m of (mn ?? []) as { person_id: string }[]) minorSet.add(m.person_id);
 
-  // 提出状況・登録状況
-  const sub = { submitted: 0, draft: 0, none: 0, todo: 0 };
-  if (periodRow?.id) {
-    const { data: ss } = await supabase.rpc("shift_submission_status", { p_store: storeId, p_period: periodRow.id });
-    for (const r of (ss ?? []) as { status: string }[]) { if (r.status === "submitted") sub.submitted++; else if (r.status === "draft") sub.draft++; else if (r.status === "none") sub.none++; else sub.todo++; }
-  }
   const unregistered = roster.filter((a) => a.people && !a.people.auth_user_id).length;
   const prevStart = (() => { const n = new Date(per.start + "T00:00:00Z"); n.setUTCDate(0); return shiftPeriodFor(n.toISOString().slice(0, 10)).start; })();
   const nextStart = (() => { const n = new Date(per.end + "T00:00:00Z"); n.setUTCDate(n.getUTCDate() + 1); return n.toISOString().slice(0, 10); })();
   // 仕事の種類（会社ごと・見えるもの）＋会社の時間ルール（よく使うボタン用）
-  const [{ data: wtRows }, { data: crRows }] = await Promise.all([
-    supabase.rpc("my_shift_work_types"),
-    supabase.rpc("my_shift_company_rule"),
-  ]);
   const workTypes = ((wtRows ?? []) as { key: string; label: string; counts_sph: boolean; hidden: boolean }[]).filter((w) => !w.hidden).map((w) => ({ key: w.key, label: w.label }));
   const crr = (Array.isArray(crRows) ? crRows[0] : crRows) as { part_starts: number[]; part_end: number } | null;
   const companyRule = { starts: crr?.part_starts ?? [600, 630], end: crr?.part_end ?? 1380 };
-  // 公開後に直した日（この人・この日）＝公開前/後の印
-  const published = (periodRow?.status as string | undefined) === "published" || (periodRow?.status as string | undefined) === "locked";
-  const changedSet = new Set<string>();
-  if (published) { const { data: cl } = await supabase.from("shift_change_log").select("person_id, business_date").eq("store_id", storeId).eq("action", "edit").gte("business_date", per.start).lte("business_date", per.end); for (const c of (cl ?? []) as { person_id: string | null; business_date: string }[]) if (c.person_id) changedSet.add(c.person_id + ":" + c.business_date.slice(0, 10)); }
 
   // 所属変更の予約：この店から出る人（移る日以降は入れられない）／この店へ来る人（移る日から出てくる）
   const moveOut = new Map<string, { on: string; toName: string }>();
   const moveIn: { person_id: string; name: string; on: string; fromName: string }[] = [];
-  if (editable) {
-    const [{ data: outRows }, { data: inRows }] = await Promise.all([
-      supabase.from("assignment_reservations").select("person_id, effective_on, stores:to_store_id(name)").eq("from_store_id", storeId).eq("status", "pending").lte("effective_on", per.end),
-      supabase.rpc("incoming_transfers", { p_store: storeId }),
-    ]);
-    for (const r of (outRows ?? []) as unknown as { person_id: string; effective_on: string; stores: { name: string } | null }[])
-      moveOut.set(r.person_id, { on: r.effective_on.slice(0, 10), toName: r.stores?.name ?? "別の店" });
-    for (const r of (inRows ?? []) as { person_id: string; name: string; effective_on: string; from_store_name: string | null }[])
-      if (r.effective_on.slice(0, 10) <= per.end) moveIn.push({ person_id: r.person_id, name: r.name, on: r.effective_on.slice(0, 10), fromName: r.from_store_name ?? "別の店" });
-  }
+  for (const r of (outRows ?? []) as unknown as { person_id: string; effective_on: string; stores: { name: string } | null }[])
+    moveOut.set(r.person_id, { on: r.effective_on.slice(0, 10), toName: r.stores?.name ?? "別の店" });
+  for (const r of (inRows ?? []) as unknown as { person_id: string; name: string; effective_on: string; from_store_name: string | null }[])
+    if (r.effective_on.slice(0, 10) <= per.end) moveIn.push({ person_id: r.person_id, name: r.name, on: r.effective_on.slice(0, 10), fromName: r.from_store_name ?? "別の店" });
   const moveInBy = new Map(moveIn.map((t) => [t.person_id, t]));
+  // 並び順（保存したもの）・日ごとのメモ
+  const moMap = new Map(((moRows ?? []) as { person_id: string; sort_order: number }[]).map((r) => [r.person_id, r.sort_order]));
+  const noteMap = new Map(((dnRows ?? []) as { business_date: string; note: string }[]).map((n) => [n.business_date.slice(0, 10), n.note]));
+
+  // periodRow が要るものだけ 2本目のウェーブで（提出状況＝periodId、公開後の変更ログ＝status）。
+  const published = (periodRow?.status as string | undefined) === "published" || (periodRow?.status as string | undefined) === "locked";
+  const [{ data: ss }, { data: cl }] = await Promise.all([
+    periodRow?.id ? supabase.rpc("shift_submission_status", { p_store: storeId, p_period: periodRow.id }) : Promise.resolve(emptyData),
+    published ? supabase.from("shift_change_log").select("person_id, business_date").eq("store_id", storeId).eq("action", "edit").gte("business_date", per.start).lte("business_date", per.end) : Promise.resolve(emptyData),
+  ]);
+  // 提出状況・登録状況
+  const sub = { submitted: 0, draft: 0, none: 0, todo: 0 };
+  for (const r of (ss ?? []) as { status: string }[]) { if (r.status === "submitted") sub.submitted++; else if (r.status === "draft") sub.draft++; else if (r.status === "none") sub.none++; else sub.todo++; }
+  // 公開後に直した日（この人・この日）＝公開前/後の印
+  const changedSet = new Set<string>();
+  for (const c of (cl ?? []) as { person_id: string | null; business_date: string }[]) if (c.person_id) changedSet.add(c.person_id + ":" + c.business_date.slice(0, 10));
 
   // 人の集合（名簿＋シフト／希望／ヘルプに出てくる人）
   const nameById = new Map<string, string>();
@@ -114,9 +123,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   for (const r of shRows) addP(r.person_id, r.person_id ? (nameById.get(r.person_id) ?? r.name) : r.name, labelFor(r.person_id));
   for (const h of hpRows) if (h.to_store === storeId) addP(h.person_id, h.person_id ? (nameById.get(h.person_id) ?? h.name) : h.name, "ヘルプ");
   for (const t of moveIn) addP(t.person_id, nameById.get(t.person_id) ?? t.name, "バイト");
-  // 保存した並び順（自分で決めた順）を先頭に。無い人はそのあと（新しく入った人は下）。
-  const { data: moRows } = await supabase.from("shift_member_order").select("person_id, sort_order").eq("store_id", storeId);
-  const moMap = new Map(((moRows ?? []) as { person_id: string; sort_order: number }[]).map((r) => [r.person_id, r.sort_order]));
+  // 保存した並び順（自分で決めた順）を先頭に。無い人はそのあと（新しく入った人は下）。moMap は上のウェーブで取得ずみ。
   order.sort((a, b) => { const sa = a.personId ? moMap.get(a.personId) : undefined; const sb = b.personId ? moMap.get(b.personId) : undefined; if (sa != null && sb != null) return sa - sb; if (sa != null) return -1; if (sb != null) return 1; return 0; });
 
   const d10 = (s: string) => s.slice(0, 10);
@@ -129,10 +136,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const pushBlk = (pid: string | null, date: string, b: Blk) => { if (!pid) return; ((blockMap[pid] ??= {})[date] ??= []).push(b); };
   for (const r of shRows) if (r.person_id) for (const s of (r.segments ?? [])) pushBlk(r.person_id, d10(r.business_date), { start: s.start, end: s.end, store_id: storeId, work: r.work || "store", memo: s.memo ?? "" });
   for (const h of hpRows) if (h.from_store === storeId && h.person_id) for (const s of ((h.segments ?? []) as { start: number; end: number; memo?: string }[])) pushBlk(h.person_id, d10(h.business_date), { start: s.start, end: s.end, store_id: h.to_store, work: "store", memo: s.memo ?? "" });
-  // 日ごとのメモ
-  const { data: dnRows } = await supabase.from("shift_day_notes").select("business_date, note").eq("store_id", storeId).gte("business_date", per.start).lte("business_date", per.end);
-  const noteMap = new Map(((dnRows ?? []) as { business_date: string; note: string }[]).map((n) => [d10(n.business_date), n.note]));
-
+  // 日ごとのメモ（noteMap は上のウェーブで取得ずみ）
   const allDates: string[] = [];
   { const a = new Date(per.start + "T00:00:00Z"), b = new Date(per.end + "T00:00:00Z"); for (const d = new Date(a); d <= b; d.setUTCDate(d.getUTCDate() + 1)) allDates.push(d.toISOString().slice(0, 10)); }
   // ヘルプの相手の店名（見られない店でも名前だけ出す）
