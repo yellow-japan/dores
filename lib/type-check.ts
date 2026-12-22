@@ -1,6 +1,7 @@
 // アルバイト採用「イエロータイプ診断」（設問・判定・説明）。公開OK（個人情報ではない）。サーバーと画面で同じ関数を使う。
-//  v4（今）：18問。各問で「いちばん近い（most）」と「いちばん遠い（least）」を1つずつ。most＋1・least−1。
+//  v4（今）：24問。各問で「いちばん近いもの」を1つ。飛ばしてよい。答えた数で割った割合で判定（15問未満は判定できない）。
 //  v3（前・保存上の版名は "v1"）：20問で1つ選ぶ。古い答えも読めるよう計算を残す。点数ではなくタイプ。良い悪いはない。
+//  正本：Project「アルバイト採用_イエロータイプ診断_設問案v4.md」（代表 2026-12-21）。
 //  ※ここは import なし（テストが node でそのまま読み込む）。
 
 export type TypeKey = "sun" | "support" | "care" | "challenge" | "steady";
@@ -9,13 +10,13 @@ const V3_STORED = "v1"; // v3 の答えは version "v1" で保存されている
 // 保存された版名 → 画面に出す版（v4 以外は v3）
 export const versionLabel = (v: string | null | undefined): "v3" | "v4" => (v === "v4" ? "v4" : "v3");
 
-export type TypeInfo = { key: TypeKey; emoji: string; name: string; feature: string; good: string; grow: string; ask: string; weakTip: string };
+export type TypeInfo = { key: TypeKey; emoji: string; name: string; feature: string; good: string; grow: string; ask: string };
 export const TYPES: Record<TypeKey, TypeInfo> = {
-  sun: { key: "sun", emoji: "☀️", name: "太陽タイプ", feature: "明るく元気で、いるだけで場がパッと明るくなる。笑顔が自然に出る。", good: "お出迎え・お見送り、お客様との会話、忙しい時間の声出し。", grow: "「その笑顔でお店が明るくなってる」と明るさをほめる。ていねいさ（確認・片付け）は一緒にやりながら覚えてもらう。", ask: "最近、人を笑顔にしたことはありますか？", weakTip: "静かな作業は、終わりを決めて任せる" },
-  support: { key: "support", emoji: "🤝", name: "サポータータイプ", feature: "やさしく、困っている人を放っておけない。チームを下から支える。", good: "新人のフォロー、ホールとキッチンの間のつなぎ、助け合いが多いシフト。", grow: "「ありがとう、助かった」をしっかり伝える。抱え込みすぎていないか、ときどき声をかける。", ask: "誰かのために動いて、喜ばれたことはありますか？", weakTip: "自分の仕事を先に終えてから手伝うよう伝える" },
-  care: { key: "care", emoji: "👀", name: "気配りタイプ", feature: "よく周りを見ていて、言われる前に気づく。人の気持ちを考えられる。", good: "お客様の様子に合わせた声かけ、空いたお皿やグラスへの気づき、先回りの準備。", grow: "気づいたことを「言葉にして動く」練習をする。気配りに気づいたらすぐほめる。", ask: "人に言われる前に、自分から動けたことはありますか？", weakTip: "気づいたことを短く口に出す練習" },
-  challenge: { key: "challenge", emoji: "🔥", name: "チャレンジタイプ", feature: "行動が早く、まずやってみる。目標があると燃える。", good: "ピークタイムの動き、新しい仕事を覚えること、目標のあるイベントや売上づくり。", grow: "小さな目標を一緒に決めて、達成したら一緒に喜ぶ。急ぎすぎたときはていねいさも大事と伝える。", ask: "あきらめずに、やり切ったことを教えてください。", weakTip: "同じ作業の大切さと終わりの目安を伝える" },
-  steady: { key: "steady", emoji: "🌱", name: "コツコツタイプ", feature: "まじめで素直。言われたことをきちんと守り、ていねいに積み上げる。", good: "仕込み・準備、清掃や整理整頓、決まった手順の仕事、長く続けて頼れる存在に。", grow: "手順をはっきり伝える。できたことを具体的にほめる。慣れたら少しずつ人前に出る役も任せる。", ask: "ずっと続けていることはありますか？", weakTip: "予定が変わるときは早めに伝える" },
+  sun: { key: "sun", emoji: "☀️", name: "太陽タイプ", feature: "明るく元気で、いるだけで場がパッと明るくなる。笑顔が自然に出る。", good: "お出迎え・お見送り、お客様との会話、忙しい時間の声出し。", grow: "「その笑顔でお店が明るくなってる」と明るさをほめる。ていねいさ（確認・片付け）は一緒にやりながら覚えてもらう。", ask: "最近、人を笑顔にしたことはありますか？" },
+  support: { key: "support", emoji: "🤝", name: "サポータータイプ", feature: "やさしく、困っている人を放っておけない。チームを下から支える。", good: "新人のフォロー、ホールとキッチンの間のつなぎ、助け合いが多いシフト。", grow: "「ありがとう、助かった」をしっかり伝える。抱え込みすぎていないか、ときどき声をかける。", ask: "誰かのために動いて、喜ばれたことはありますか？" },
+  care: { key: "care", emoji: "👀", name: "気配りタイプ", feature: "よく周りを見ていて、言われる前に気づく。人の気持ちを考えられる。", good: "お客様の様子に合わせた声かけ、空いたお皿やグラスへの気づき、先回りの準備。", grow: "気づいたことを「言葉にして動く」練習をする。気配りに気づいたらすぐほめる。", ask: "人に言われる前に、自分から動けたことはありますか？" },
+  challenge: { key: "challenge", emoji: "🔥", name: "チャレンジタイプ", feature: "行動が早く、まずやってみる。目標があると燃える。", good: "ピークタイムの動き、新しい仕事を覚えること、目標のあるイベントや売上づくり。", grow: "小さな目標を一緒に決めて、達成したら一緒に喜ぶ。急ぎすぎたときはていねいさも大事と伝える。", ask: "あきらめずに、やり切ったことを教えてください。" },
+  steady: { key: "steady", emoji: "🌱", name: "コツコツタイプ", feature: "まじめで素直。言われたことをきちんと守り、ていねいに積み上げる。", good: "仕込み・準備、清掃や整理整頓、決まった手順の仕事、長く続けて頼れる存在に。", grow: "手順をはっきり伝える。できたことを具体的にほめる。慣れたら少しずつ人前に出る役も任せる。", ask: "ずっと続けていることはありますか？" },
 };
 export const BALANCE = { emoji: "🌈", name: "バランスタイプ", feature: "いろいろな良さを少しずつ持っていて、場面に合わせて動ける。", good: "どのポジションでも。いろいろ試して得意を一緒に見つける。", grow: "", ask: "自分でいちばん得意だと思うことは何ですか？" };
 
@@ -50,7 +51,7 @@ export const QUESTIONS_V3: TCQuestion[] = [
   { id: "Q20", q: "アルバイトで、やってみたいことは？", options: O("お客さんと楽しく話したい", "仲間と助け合って働きたい", "お客さんに喜ばれる工夫をしたい", "いろいろな仕事ができるようになりたい", "1つ1つの仕事を、きちんと覚えたい") },
 ];
 
-// v4（18問・近い／遠い）。正本：代表 2026-12-21 の設問表。
+// v4（24問・いちばん近いを1つ・飛ばせる）。
 export const QUESTIONS: TCQuestion[] = [
   { id: "Q1", q: "初めての場所（新しいクラス・バイト先）で", options: O("自分から話しかけるほう", "困っている人がいると声をかけるほう", "まず周りの様子を見るほう", "すぐ輪に入っていくほう", "あいさつをきちんとして、少しずつなじむほう") },
   { id: "Q2", q: "友だちから言われそうなのは", options: O("「一緒にいると楽しい」", "「やさしいね」", "「よく気がつくね」", "「行動が早いね」", "「まじめだね」") },
@@ -70,44 +71,44 @@ export const QUESTIONS: TCQuestion[] = [
   { id: "Q16", q: "約束の時間に遅れそうなとき", options: O("明るく「ごめん！」と連絡する", "待たせる相手のことが気になる", "相手が困らないよう早めに連絡する", "急いで何とか間に合わせる", "そもそも早めに出るようにしている") },
   { id: "Q17", q: "休みの日の過ごし方に近いのは", options: O("友だちと出かける", "誰かの用事を手伝う", "気になっていたことを片付ける", "新しいことをやってみる", "いつもの習慣を続ける") },
   { id: "Q18", q: "アルバイトでやってみたいのは", options: O("お客さんと楽しく話す", "仲間と助け合って働く", "お客さんに喜ばれる工夫をする", "いろいろな仕事をできるようになる", "1つ1つの仕事をきちんと覚える") },
+  { id: "Q19", q: "先輩に仕事を教わるとき", options: O("明るくどんどん質問する", "先輩の手伝いもしながら覚える", "先輩のやり方をよく見て覚える", "自分でやりながら覚える", "メモを取って順番どおり覚える") },
+  { id: "Q20", q: "友だちと旅行に行くなら", options: O("みんなでワイワイ楽しむ", "みんなの行きたい所に合わせる", "天気や持ち物を先に調べておく", "行き当たりばったりで楽しむ", "計画をきっちり立てる") },
+  { id: "Q21", q: "チームでうまくいかなかったとき", options: O("「次がんばろう！」と明るく言う", "落ち込んでいる人を気づかう", "何がよくなかったか振り返る", "すぐ次の練習を始める", "練習の量を増やす") },
+  { id: "Q22", q: "「ありがとう」の伝え方で近いのは", options: O("笑顔で大きな声で言う", "お返しに何かしてあげる", "相手が喜ぶ言葉を考えて伝える", "その場ですぐ伝える", "あとで改めてきちんと伝える") },
+  { id: "Q23", q: "お客さんとしてお店に入ったとき、気になるのは", options: O("店員さんの元気さ", "店員さんどうしの仲のよさ", "細かい気づかい", "料理が出るまでの速さ", "お店のきれいさ") },
+  { id: "Q24", q: "初めての仕事を任されたら", options: O("ワクワクする", "誰かの役に立てるならうれしい", "何に気をつければいいか考える", "まずやってみる", "やり方をしっかり聞いてから始める") },
 ];
 
 // しきい値（スタッフで試した結果で v4.1 で直す）
 export const V4_RULES = {
-  BALANCE_MAX: 4,   // 最高点がこれ以下＝バランス
-  WEAK_MAX: -4,     // 最低点がこれ以下＝苦手寄り
-  SPEED_SEC: 90,    // これ未満＝速すぎる
-  PATTERN_SAME: 14, // 近い・遠いの画面の位置が同じ問題がこれ以上＝同じ位置ばかり
+  MIN_ANSWERED: 15,    // これ未満は「判定できない（回答が少ない）」
+  BALANCE_RATIO: 0.3,  // いちばん多いタイプの割合がこれ以下＝バランス
+  SPEED_PER_Q: 3,      // 答えた1問あたりの秒数がこれ未満＝速すぎる
+  PATTERN_SHARE: 0.8,  // 答えた問題のうち、画面上の同じ位置を選んだ割合がこれ以上＝同じ位置ばかり
 };
 
-export type V4Pick = { most?: TypeKey; least?: TypeKey };
-export type V4Picks = Record<string, V4Pick>;
-export type V4Positions = Record<string, { most?: number; least?: number }>; // 画面での上からの位置（0〜4）
+export type V4Positions = Record<string, number>; // 画面での上からの位置（0〜4）
 
 export type TypeResult = {
   version: string;
-  counts?: Record<TypeKey, number>;   // v3：選んだ数
-  scores?: Record<TypeKey, number>;   // v4：−18〜＋18
+  counts: Record<TypeKey, number>;
+  ratio?: Record<TypeKey, number>;   // v4：答えた数で割った割合
+  answered?: number; total?: number; // v4：答えた数／問題の数
+  insufficient?: boolean;            // v4：答えが少なくて判定できない（main は空・balance は false）
   main: TypeKey[]; sub: TypeKey | null; balance: boolean;
-  weak?: TypeKey[] | null;            // v4：苦手寄り（無ければ null）
   speedFlag: boolean;
-  patternFlag?: boolean;              // v4
+  patternFlag?: boolean;             // v4
 };
 const KEYS: TypeKey[] = ["sun", "support", "care", "challenge", "steady"];
 const isKey = (k: unknown): k is TypeKey => typeof k === "string" && (KEYS as string[]).includes(k);
 
-// 「近い」「遠い」を押したとき（画面とテストで同じ）。同じ答えで両方は押せない＝何も変えない。
-export function applyPick(picks: V4Picks, qid: string, key: TypeKey, kind: "most" | "least"): V4Picks {
-  const cur = picks[qid] ?? {};
-  const other = kind === "most" ? cur.least : cur.most;
-  if (other === key) return picks;
-  return { ...picks, [qid]: { ...cur, [kind]: key } };
+// カードを押したとき（画面とテストで同じ）。同じカードをもう一度押すと外れる。
+export function togglePick(picks: Record<string, TypeKey>, qid: string, key: TypeKey): Record<string, TypeKey> {
+  const next = { ...picks };
+  if (next[qid] === key) delete next[qid]; else next[qid] = key;
+  return next;
 }
-export const v4Done = (p: V4Pick | undefined) => !!p && isKey(p.most) && isKey(p.least) && p.most !== p.least;
-// 全問で両方そろっているか
-export function typeCheckComplete(picks: V4Picks): boolean {
-  return QUESTIONS.every((q) => v4Done(picks?.[q.id]));
-}
+export const answeredCount = (picks: Record<string, unknown>) => QUESTIONS.filter((q) => isKey(picks?.[q.id])).length;
 
 function scoreV3(picks: Record<string, string>, durationSec: number): TypeResult {
   const counts: Record<TypeKey, number> = { sun: 0, support: 0, care: 0, challenge: 0, steady: 0 };
@@ -121,46 +122,41 @@ function scoreV3(picks: Record<string, string>, durationSec: number): TypeResult
   return { version: V3_STORED, counts, main, sub, balance, speedFlag: durationSec < 60 };
 }
 
-function scoreV4(picks: V4Picks, durationSec: number, positions?: V4Positions): TypeResult {
-  const scores: Record<TypeKey, number> = { sun: 0, support: 0, care: 0, challenge: 0, steady: 0 };
+function scoreV4(picks: Record<string, string>, durationSec: number, positions?: V4Positions): TypeResult {
+  const counts: Record<TypeKey, number> = { sun: 0, support: 0, care: 0, challenge: 0, steady: 0 };
+  let answered = 0;
+  for (const q of QUESTIONS) { const k = picks?.[q.id]; if (isKey(k)) { counts[k]++; answered++; } }
+  const ratio = Object.fromEntries(KEYS.map((k) => [k, answered ? counts[k] / answered : 0])) as Record<TypeKey, number>;
+  // 同じ位置ばかり：答えた問題のうち、いちばん多い位置の割合
+  const posCount = new Map<number, number>();
   for (const q of QUESTIONS) {
-    const p = picks?.[q.id];
-    if (!v4Done(p)) continue;
-    scores[p!.most!]++; scores[p!.least!]--;
+    const pos = positions?.[q.id];
+    if (isKey(picks?.[q.id]) && typeof pos === "number") posCount.set(pos, (posCount.get(pos) ?? 0) + 1);
   }
-  const max = Math.max(...KEYS.map((k) => scores[k]));
-  const min = Math.min(...KEYS.map((k) => scores[k]));
-  const main = KEYS.filter((k) => scores[k] === max);
-  const rest = KEYS.filter((k) => scores[k] < max);
-  const second = rest.length ? Math.max(...rest.map((k) => scores[k])) : 0;
-  const sub = second > 0 ? (rest.find((k) => scores[k] === second) ?? null) : null;
-  const weak = min <= V4_RULES.WEAK_MAX ? KEYS.filter((k) => scores[k] === min) : null;
-  // 近い・遠いの位置の組が同じ問題の数（いちばん多い組）
-  const pairCount = new Map<string, number>();
-  for (const q of QUESTIONS) {
-    const ps = positions?.[q.id];
-    if (ps?.most == null || ps?.least == null) continue;
-    const k = `${ps.most}-${ps.least}`; pairCount.set(k, (pairCount.get(k) ?? 0) + 1);
-  }
-  const samePos = Math.max(0, ...pairCount.values());
-  return {
-    version: TYPE_CHECK_VERSION, scores, main, sub,
-    balance: max <= V4_RULES.BALANCE_MAX, weak,
-    speedFlag: durationSec < V4_RULES.SPEED_SEC,
-    patternFlag: samePos >= V4_RULES.PATTERN_SAME,
-  };
+  const base = { version: TYPE_CHECK_VERSION, counts, ratio, answered, total: QUESTIONS.length,
+    speedFlag: answered > 0 && durationSec / answered < V4_RULES.SPEED_PER_Q,
+    patternFlag: answered > 0 && Math.max(0, ...posCount.values()) / answered >= V4_RULES.PATTERN_SHARE };
+  if (answered < V4_RULES.MIN_ANSWERED) return { ...base, insufficient: true, main: [], sub: null, balance: false };
+  const max = Math.max(...KEYS.map((k) => counts[k]));
+  const main = KEYS.filter((k) => counts[k] === max);
+  const rest = KEYS.filter((k) => counts[k] < max);
+  const second = rest.length ? Math.max(...rest.map((k) => counts[k])) : 0;
+  const sub = second > 0 ? (rest.find((k) => counts[k] === second) ?? null) : null;
+  return { ...base, insufficient: false, main, sub, balance: max / answered <= V4_RULES.BALANCE_RATIO };
 }
 
 // 判定：版を見て v4／v3 の計算を使い分ける。durationSec＝答えた秒数。
 export function scoreTypeCheck(input: { version?: string; picks: unknown; durationSec: number; positions?: V4Positions }): TypeResult {
-  if (input.version === "v4") return scoreV4((input.picks ?? {}) as V4Picks, input.durationSec, input.positions);
+  if (input.version === "v4") return scoreV4((input.picks ?? {}) as Record<string, string>, input.durationSec, input.positions);
   return scoreV3((input.picks ?? {}) as Record<string, string>, input.durationSec);
 }
 
 // 分析・名簿用の1語（balance優先、次にメイン先頭）
-export function typeMainKey(r: { balance: boolean; main: string[] }): string {
+export function typeMainKey(r: { balance: boolean; main: string[]; insufficient?: boolean }): string {
+  if (r.insufficient) return "insufficient";
   return r.balance ? "balance" : (r.main?.[0] ?? "balance");
 }
+export const INSUFFICIENT = { emoji: "…", name: "判定できない（回答が少ない）" };
 // 表示名（例「☀️ 太陽タイプ（サブ：👀 気配り）」）
 export function typeLabel(main: string[], sub: string | null, balance: boolean): string {
   if (balance) return `${BALANCE.emoji} ${BALANCE.name}`;
@@ -171,52 +167,55 @@ export function typeLabel(main: string[], sub: string | null, balance: boolean):
 
 // ---- 診断のたしかめ（本部だけ・名前なし）。DB の type_check_validation_data() の元データから割合を出す ----
 export const VALIDATION_RULES = {
-  SKEW_SHARE: 0.7, // 「近い」が1つの答えにこれ以上集まる問題に印
-  LOW_HIT: 0.3,    // その問題の「近い」が最終メインと同じ割合がこれ未満の問題に印
-  BALANCE_TRY: [2, 3, 4, 5, 6, 7, 8], // バランスのしきい値を変えたときの試算
+  SKEW_SHARE: 0.7, // 1つの答えにこれ以上集まる問題に印（効いていない）
+  SKIP_SHARE: 0.2, // 飛ばされた割合がこれ以上の問題に印
+  LOW_HIT: 0.3,    // その問題で選んだ答えのタイプが最終メインと同じ割合がこれ未満の問題に印（入れ替え候補）
+  BALANCE_TRY: [0.24, 0.27, 0.3, 0.33, 0.36, 0.4], // バランスのしきい値を変えたときの試算
 };
 export type ValidationData = {
-  responses: { who: number | null; source: string; version: string; picks: V4Picks | Record<string, string> | null; result: TypeResult | null }[];
+  responses: { who: number | null; source: string; version: string; picks: Record<string, string> | null; result: TypeResult | null }[];
   pairs: { rating: string; main: string[] | null; version: string }[];
 };
 const rate = (a: number, b: number) => (b > 0 ? a / b : null);
 
 export function computeValidation(d: ValidationData) {
-  // 1) 見立てと診断が合った割合（見立てのタイプが診断のメインに入っていれば「合った」。タイプ別＝診断のメイン先頭ごと）
+  // 1) 見立てと診断が合った割合（見立てのタイプが診断のメインに入っていれば「合った」。判定できない人は数えない。タイプ別＝診断のメイン先頭ごと）
   const byType = Object.fromEntries(KEYS.map((k) => [k, { total: 0, match: 0 }])) as Record<TypeKey, { total: number; match: number }>;
   let total = 0, match = 0;
   for (const p of d.pairs) {
     const main = p.main ?? [];
+    if (main.length === 0) continue;
     const hit = main.includes(p.rating);
     total++; if (hit) match++;
     const k = main[0];
     if (isKey(k)) { byType[k].total++; if (hit) byType[k].match++; }
   }
 
-  // 2)3) 問題ごと（v4 の答えだけ）
-  const v4 = d.responses.filter((r) => r.version === "v4" && r.result?.scores && r.picks);
+  // 2)3) 問題ごと（v4 の答えだけ。飛ばした割合は v4 の全員が分母・それ以外は答えた人が分母）
+  const v4 = d.responses.filter((r) => r.version === "v4" && r.result);
+  const judged = v4.filter((r) => !r.result!.insufficient);
   const questions = QUESTIONS.map((q) => {
-    const most = Object.fromEntries(KEYS.map((k) => [k, 0])) as Record<TypeKey, number>;
-    const least = Object.fromEntries(KEYS.map((k) => [k, 0])) as Record<TypeKey, number>;
-    let n = 0, hit = 0;
+    const picked = Object.fromEntries(KEYS.map((k) => [k, 0])) as Record<TypeKey, number>;
+    let n = 0, hit = 0, hitBase = 0;
     for (const r of v4) {
-      const p = (r.picks as V4Picks)[q.id];
-      if (!v4Done(p)) continue;
-      n++; most[p!.most!]++; least[p!.least!]++;
-      if (r.result!.main.includes(p!.most!)) hit++;
+      const k = r.picks?.[q.id];
+      if (!isKey(k)) continue;
+      n++; picked[k]++;
+      if (!r.result!.insufficient) { hitBase++; if (r.result!.main.includes(k)) hit++; }
     }
-    const top = Math.max(...KEYS.map((k) => most[k]));
-    const topShare = rate(top, n);
-    const hitRate = rate(hit, n);
-    return { id: q.id, q: q.q, n, most, least, topShare, skewed: topShare != null && topShare >= VALIDATION_RULES.SKEW_SHARE,
-      hitRate, lowHit: hitRate != null && hitRate < VALIDATION_RULES.LOW_HIT };
+    const top = Math.max(...KEYS.map((k) => picked[k]));
+    const topShare = rate(top, n), skipShare = rate(v4.length - n, v4.length), hitRate = rate(hit, hitBase);
+    return { id: q.id, q: q.q, n, picked, topShare, skipShare, hitRate,
+      skewed: topShare != null && topShare >= VALIDATION_RULES.SKEW_SHARE,
+      manySkips: skipShare != null && skipShare >= VALIDATION_RULES.SKIP_SHARE,
+      lowHit: hitRate != null && hitRate < VALIDATION_RULES.LOW_HIT };
   });
 
-  // 4) 2回答えた人：最後の2回でメインが同じか（メインが重なれば同じ）
+  // 4) 2回答えた人：最後の2回でメインが同じか（メインが重なれば同じ。判定できない回は除く）
   const byWho = new Map<number, string[][]>();
-  for (const r of d.responses) {
-    if (r.who == null || r.version !== "v4" || !r.result) continue;
-    byWho.set(r.who, [...(byWho.get(r.who) ?? []), r.result.main]);
+  for (const r of judged) {
+    if (r.who == null) continue;
+    byWho.set(r.who, [...(byWho.get(r.who) ?? []), r.result!.main]);
   }
   let retestPeople = 0, retestSame = 0;
   for (const mains of byWho.values()) {
@@ -226,13 +225,13 @@ export function computeValidation(d: ValidationData) {
     if (a.some((k) => b.includes(k))) retestSame++;
   }
 
-  // 5) バランスのしきい値の試算（最高点がしきい値以下の人数）
-  const maxes = v4.map((r) => Math.max(...KEYS.map((k) => r.result!.scores![k])));
-  const balanceSim = VALIDATION_RULES.BALANCE_TRY.map((t) => ({ threshold: t, count: maxes.filter((m) => m <= t).length, current: t === V4_RULES.BALANCE_MAX }));
+  // 5) バランスのしきい値の試算（いちばん多いタイプの割合がしきい値以下の人数。判定できない人は除く）
+  const tops = judged.map((r) => Math.max(...KEYS.map((k) => r.result!.ratio?.[k] ?? 0)));
+  const balanceSim = VALIDATION_RULES.BALANCE_TRY.map((t) => ({ threshold: t, count: tops.filter((m) => m <= t + 1e-9).length, current: t === V4_RULES.BALANCE_RATIO }));
 
   return {
     agreement: { total, match, rate: rate(match, total), byType },
-    questions, v4Count: v4.length,
+    questions, v4Count: v4.length, judgedCount: judged.length,
     retest: { people: retestPeople, same: retestSame, rate: rate(retestSame, retestPeople) },
     balanceSim,
   };

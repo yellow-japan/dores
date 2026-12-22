@@ -4,7 +4,7 @@ import { featureStates, stateOf } from "@/lib/widgets";
 import { isRecruiter } from "@/lib/recruiting";
 import RecruitStats from "@/components/recruiting/RecruitStats";
 import { rc } from "@/components/recruiting/ui";
-import { TYPES, BALANCE, versionLabel, type TypeKey } from "@/lib/type-check";
+import { TYPES, BALANCE, INSUFFICIENT, versionLabel, type TypeKey } from "@/lib/type-check";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +26,7 @@ export default async function RecruitStatsPage({ searchParams }: { searchParams:
   const opt = (data ?? {}) as { areas?: Opt[]; stores?: Opt[]; interviewers?: Opt[] };
   const options = { areas: opt.areas ?? [], stores: opt.stores ?? [], interviewers: opt.interviewers ?? [] };
 
-  // タイプ診断の割合（応募者全体・採用・定着。v3 と v4 は type_main で合わせて数える。版で切り替えも）
+  // タイプ診断の割合（応募者全体・採用・定着。v3 と v4 は type_main で合わせて数える。版で切り替えも。「判定できない」も1行）
   //  定着＝採用した人のうち、今も在籍している人。※月/エリア/店の絞り込み連動は次版
   const tcFeat = stateOf(states, "recruit_type_check") === "available";
   let typeDist: { key: string; emoji: string; name: string; applied: number; hired: number; stayed: number }[] = [];
@@ -41,9 +41,10 @@ export default async function RecruitStatsPage({ searchParams }: { searchParams:
       const { data: ppl } = await supabase.from("people").select("id").in("id", hiredIds.slice(i, i + 200)).eq("employment_status", "active");
       for (const x of (ppl ?? []) as { id: string }[]) active.add(x.id);
     }
-    const keys: (TypeKey | "balance")[] = ["sun", "support", "care", "challenge", "steady", "balance"];
+    const keys: (TypeKey | "balance" | "insufficient")[] = ["sun", "support", "care", "challenge", "steady", "balance", "insufficient"];
+    const head = (k: TypeKey | "balance" | "insufficient") => k === "balance" ? BALANCE : k === "insufficient" ? INSUFFICIENT : TYPES[k];
     typeDist = keys.map((k) => ({
-      key: k, emoji: k === "balance" ? BALANCE.emoji : TYPES[k].emoji, name: k === "balance" ? BALANCE.name : TYPES[k].name,
+      key: k, emoji: head(k).emoji, name: head(k).name,
       applied: rows.filter((r) => r.type_main === k).length,
       hired: rows.filter((r) => r.type_main === k && r.status === "hired").length,
       stayed: rows.filter((r) => r.type_main === k && r.status === "hired" && r.hired_person_id && active.has(r.hired_person_id)).length,
@@ -75,7 +76,7 @@ export default async function RecruitStatsPage({ searchParams }: { searchParams:
             <div className="space-y-1">
               {typeDist.map((d) => (
                 <div key={d.key} className="flex items-center gap-2 text-sm">
-                  <span className="w-28 shrink-0 text-black/70">{d.emoji} {d.name}</span>
+                  <span className="w-40 shrink-0 text-black/70">{d.emoji} {d.name}</span>
                   <div className="h-3 flex-1 rounded bg-black/10"><div className="h-3 rounded bg-black/60" style={{ width: `${Math.round((d.applied / tcTotal) * 100)}%` }} /></div>
                   <span className="w-36 shrink-0 text-right text-xs text-black/60">応募{d.applied}・採用{d.hired}・定着{d.stayed}</span>
                 </div>

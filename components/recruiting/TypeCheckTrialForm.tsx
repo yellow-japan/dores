@@ -11,8 +11,8 @@ export default function TypeCheckTrialForm({ token, storeName, answered }: { tok
   const [sent, setSent] = useState(false);
 
   async function send() {
-    if (!tc?.allAnswered) { setErr("18問すべてで、近い・遠いを1つずつ選んでください。"); return; }
     setBusy(true); setErr(null);
+    if (!tc || tc.answered === 0) { setErr("1問以上答えてください。"); return; }
     const r = await submitTypeCheckTrial(token, tc.picks, tc.positions, tc.durationSec);
     setBusy(false);
     if (r.ok) setSent(true); else setErr(r.error ?? "送れませんでした");
@@ -29,11 +29,11 @@ export default function TypeCheckTrialForm({ token, storeName, answered }: { tok
   return (
     <div className="mx-auto max-w-xl px-4 pb-28 pt-4">
       <h1 className="text-xl font-bold text-white">タイプ診断（試し）</h1>
-      <p className="mt-1 text-sm text-white/70">{storeName} のスタッフのみなさんに、新しい診断を試してもらっています。良い悪いはなく、評価にも使いません。</p>
+      <p className="mt-1 text-sm text-white/70">{storeName} のスタッフのみなさんに、新しい診断を試してもらっています。良い悪いはなく、評価にも使いません。目安4〜5分です。</p>
       {answered > 0 && <p className="mt-1 text-xs text-amber-300">前にも答えています。もう一度答えると、新しい答えで記録します。</p>}
       <div className="mt-4"><TypeCheckSection onChange={setTc} /></div>
       {err && <p className="mt-3 text-sm text-rose-300">{err}</p>}
-      <button type="button" onClick={send} disabled={busy || !tc?.allAnswered}
+      <button type="button" onClick={send} disabled={busy || !tc || tc.answered === 0}
         className="mt-4 w-full rounded-xl bg-amber-400 py-3 font-semibold text-black disabled:opacity-50">
         {busy ? "送信中…" : "送る"}
       </button>

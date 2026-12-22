@@ -37,7 +37,7 @@ export default async function TypeCheckValidationPage() {
   return (
     <div className={rc.screen + " space-y-4"}>
       <div className="flex items-center gap-2">{back}<h1 className={rc.h1}>診断のたしかめ</h1></div>
-      <p className="text-xs text-black/60">タイプ診断 v4 がうまく働いているかを見る画面です（本部だけ）。名前は出さず、件数と割合だけです。</p>
+      <p className="text-xs text-black/60">タイプ診断 v4 がうまく働いているかを見る画面です（本部だけ）。名前は出さず、件数と割合だけです。v4 の答え {v.v4Count} 件（判定できた {v.judgedCount} 件）。</p>
 
       <TypeCheckLinkAdmin stores={storeList} links={linkRows} />
 
@@ -50,38 +50,39 @@ export default async function TypeCheckValidationPage() {
             return <p key={k} className="text-xs text-black/75">{TYPES[k].emoji} {TYPES[k].name}：{pct(t.total ? t.match / t.total : null)}（{t.match} / {t.total}）</p>;
           })}
         </div>
-        <p className="text-[11px] text-black/45">店長の見立てが、診断のメインタイプに入っていれば「合った」。タイプ別は診断のメインで分けています。</p>
+        <p className="text-[11px] text-black/45">店長の見立てが、診断のメインタイプに入っていれば「合った」。タイプ別は診断のメインで分けています。判定できない人は数えません。</p>
       </section>
 
       <section className={rc.cardLg + " space-y-2"}>
-        <h2 className={rc.h2}>② 問題ごとの答えの分かれ方・③ メインと同じだった割合</h2>
-        <p className="text-xs text-black/60">v4 の答え {v.v4Count} 件。⚠ ＝「近い」が1つの答えに {Math.round(VALIDATION_RULES.SKEW_SHARE * 100)}% 以上集まった問題／▼ ＝「近い」が最終メインと同じだった割合が {Math.round(VALIDATION_RULES.LOW_HIT * 100)}% 未満の問題。</p>
+        <h2 className={rc.h2}>② 問題ごとの答えの分かれ方・飛ばされた割合・③ メインと同じだった割合</h2>
+        <p className="text-xs text-black/60">⚠ ＝1つの答えに {Math.round(VALIDATION_RULES.SKEW_SHARE * 100)}% 以上集まった問題（効いていない）／− ＝飛ばされた割合が {Math.round(VALIDATION_RULES.SKIP_SHARE * 100)}% 以上／▼ ＝選んだ答えのタイプが最終メインと同じだった割合が {Math.round(VALIDATION_RULES.LOW_HIT * 100)}% 未満（入れ替え候補）。</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-xs text-black">
             <thead><tr className="text-black/60">
               <th className="px-1 py-1 text-left">問題</th>
               {ORDER.map((k) => <th key={k} className="px-1 py-1">{TYPES[k].emoji}</th>)}
-              <th className="px-1 py-1">集まり</th><th className="px-1 py-1">メイン一致</th>
+              <th className="px-1 py-1">集まり</th><th className="px-1 py-1">飛ばし</th><th className="px-1 py-1">メイン一致</th>
             </tr></thead>
             <tbody>
               {v.questions.map((q) => (
                 <tr key={q.id} className="border-t border-black/10">
                   <td className="px-1 py-1">{q.id} {q.q}</td>
-                  {ORDER.map((k) => <td key={k} className="px-1 py-1 text-center">{q.n ? `${q.most[k]}/${q.least[k]}` : "—"}</td>)}
+                  {ORDER.map((k) => <td key={k} className="px-1 py-1 text-center">{q.n ? q.picked[k] : "—"}</td>)}
                   <td className={`px-1 py-1 text-center ${q.skewed ? "font-bold text-rose-700" : ""}`}>{pct(q.topShare)}{q.skewed && " ⚠"}</td>
+                  <td className={`px-1 py-1 text-center ${q.manySkips ? "font-bold text-rose-700" : ""}`}>{pct(q.skipShare)}{q.manySkips && " −"}</td>
                   <td className={`px-1 py-1 text-center ${q.lowHit ? "font-bold text-rose-700" : ""}`}>{pct(q.hitRate)}{q.lowHit && " ▼"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-[11px] text-black/45">タイプの列は「近い/遠い」に選ばれた数。</p>
+        <p className="text-[11px] text-black/45">タイプの列は、その答えが選ばれた数。</p>
       </section>
 
       <section className={rc.cardLg + " space-y-1"}>
         <h2 className={rc.h2}>④ 2回答えた人で、メインが同じだった割合</h2>
         <p className="text-sm text-black"><b>{pct(v.retest.rate)}</b>（{v.retest.same} / {v.retest.people} 人）</p>
-        <p className="text-[11px] text-black/45">応募のときと試しのとき、または試しを2回。最後の2回を比べています。</p>
+        <p className="text-[11px] text-black/45">応募のときと試しのとき、または試しを2回（1〜2週あけて）。最後の2回を比べています（判定できない回は除く）。</p>
       </section>
 
       <section className={rc.cardLg + " space-y-1"}>
@@ -89,11 +90,11 @@ export default async function TypeCheckValidationPage() {
         <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
           {v.balanceSim.map((b) => (
             <p key={b.threshold} className={`text-xs ${b.current ? "font-bold text-black" : "text-black/75"}`}>
-              最高点 +{b.threshold} 以下：{b.count} 人{v.v4Count ? `（${Math.round((b.count / v.v4Count) * 100)}%）` : ""}{b.current && " ← 今"}
+              いちばん多いタイプ {Math.round(b.threshold * 100)}% 以下：{b.count} 人{v.judgedCount ? `（${Math.round((b.count / v.judgedCount) * 100)}%）` : ""}{b.current && " ← 今"}
             </p>
           ))}
         </div>
-        <p className="text-[11px] text-black/45">今のしきい値：バランス +{V4_RULES.BALANCE_MAX} 以下・苦手寄り {V4_RULES.WEAK_MAX} 以下・速すぎ {V4_RULES.SPEED_SEC} 秒未満。試した結果を見て v4.1 で直します。</p>
+        <p className="text-[11px] text-black/45">今のしきい値：判定は {V4_RULES.MIN_ANSWERED} 問以上・バランスはいちばん多いタイプの割合 {Math.round(V4_RULES.BALANCE_RATIO * 100)}% 以下・速すぎは1問 {V4_RULES.SPEED_PER_Q} 秒未満・同じ位置ばかりは {Math.round(V4_RULES.PATTERN_SHARE * 100)}% 以上。試した結果を見て v4.1 で直します。</p>
       </section>
     </div>
   );

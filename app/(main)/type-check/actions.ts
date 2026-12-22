@@ -1,15 +1,14 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
-import { scoreTypeCheck, typeCheckComplete, TYPE_CHECK_VERSION, type V4Picks, type V4Positions } from "@/lib/type-check";
+import { scoreTypeCheck, TYPE_CHECK_VERSION, type V4Positions } from "@/lib/type-check";
 
 // タイプ診断 v4：スタッフで試す・見立て・リンク。権限は全部 DB 関数が見る。
 function err(e: { message: string } | null): string | null {
   return e ? e.message.replace(/^.*:\s*/, "") : null;
 }
 
-// スタッフで試す：答えを送る。結果はここで計算し直す（画面の値は使わない）。本人には結果を返さない。
-export async function submitTypeCheckTrial(token: string, picks: V4Picks, positions: V4Positions, durationSec: number) {
-  if (!typeCheckComplete(picks)) return { ok: false, error: "18問すべてで、近い・遠いを1つずつ選んでください。" };
+// スタッフで試す：答えを送る（飛ばしてよい）。結果はここで計算し直す（画面の値は使わない）。本人には結果を返さない。
+export async function submitTypeCheckTrial(token: string, picks: Record<string, string>, positions: V4Positions, durationSec: number) {
   const dur = Number(durationSec) || 0;
   const result = scoreTypeCheck({ version: TYPE_CHECK_VERSION, picks, durationSec: dur, positions });
   const supabase = await createClient();
