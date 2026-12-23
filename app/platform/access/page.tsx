@@ -35,7 +35,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
           </div>
         )}
         {selected
-          ? <AccessEditor tenantId={selected.id} tenantName={selected.display_name} rules={rules} />
+          ? <AccessEditor key={selected.id} tenantId={selected.id} tenantName={selected.display_name} rules={rules} />
           : <p className="text-sm text-white/70">会社がありません。</p>}
       </div>
     </PlatformShell>

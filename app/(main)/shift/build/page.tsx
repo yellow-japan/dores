@@ -189,6 +189,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
         <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">設定</Link>
       </div>
       <ShiftHalfTable
+        key={`${storeId}:${per.start}`}  // 店・半月を変えたら締切・並び順などの状態を作り直す
         storeId={storeId} storeName={store.name} editable={editable}
         stores={stores.map((s) => ({ id: s.id, name: s.name }))}
         periodStart={per.start} periodEnd={per.end} deadline={per.deadline} prevStart={prevStart} nextStart={nextStart}

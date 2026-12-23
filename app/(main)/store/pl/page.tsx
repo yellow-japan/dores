@@ -24,5 +24,5 @@ export default async function PlPage({ searchParams }: { searchParams: Promise<{
   }
   const { data: isMas } = await supabase.rpc("is_mas");
 
-  return <PlForm storeId={storeId} storeName={store?.name ?? "店舗"} month={month} initialValues={values} status={status} isMas={isMas === true} />;
+  return <PlForm key={`${storeId}:${month}`} storeId={storeId} storeName={store?.name ?? "店舗"} month={month} initialValues={values} status={status} isMas={isMas === true} />;
 }

@@ -23,6 +23,7 @@ export default async function TargetPage({ searchParams }: { searchParams: Promi
   ]);
   return (
     <TargetForm
+      key={`${storeId}:${month}`}  // 店・月を変えたら入力欄を作り直す
       storeId={storeId} storeName={store?.name ?? "店舗"} month={month}
       initial={tgt?.target_sales ?? null} budget={bud?.sales_budget ?? null}
       calendar={<DailyCalendar kind="target" storeId={storeId} month={month}

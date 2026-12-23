@@ -24,5 +24,6 @@ export default async function BudgetAdminPage({ searchParams }: { searchParams: 
   if (!rows.some((r) => r.canEdit)) {
     return <div className="mx-auto max-w-md p-6 text-white/80">予算を入力できるのは本部です（SVは本部の設定がONのとき担当の店）。</div>;
   }
-  return <BudgetAdminView month={month} rows={rows} areas={areas} log={log} pva={pva} yearData={yearData} storeBudgetAvailable={stateOf(states, "store_budget") === "available"} />;
+  // key＝月：月を変えたら表の状態（入力中の数字）を作り直す（前の月の数字が残って保存されるのを防ぐ）
+  return <BudgetAdminView key={month} month={month} rows={rows} areas={areas} log={log} pva={pva} yearData={yearData} storeBudgetAvailable={stateOf(states, "store_budget") === "available"} />;
 }

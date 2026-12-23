@@ -84,6 +84,7 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
         </div>
       )}
       <ShiftManage
+        key={`${storeId}:${per.start}`}  // 店・半月を変えたら必要人数などの状態を作り直す
         storeId={storeId} periodStart={per.start} periodEnd={per.end} deadline={per.deadline}
         periodId={(periodRow?.id as string | undefined) ?? null} status={(periodRow?.status as string | undefined) ?? "collecting"}
         submitted={submitted} memberCount={memberCount} need={needMap} days={days} subCounts={subCounts}

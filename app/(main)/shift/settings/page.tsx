@@ -74,7 +74,7 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
       )}
       <div className="mt-3"><CompanyRuleEditor canEdit={isMas} initial={companyRule} /></div>
       {isMas && <div className="mt-4"><WorkTypesEditor types={workTypes} /></div>}
-      <div className="mt-4"><StoreShiftSettings storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} useLastChanged={useLastChanged} /></div>
+      <div className="mt-4"><StoreShiftSettings key={storeId} storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} useLastChanged={useLastChanged} /></div>
 
       {/* スタッフの登録 */}
       <section className="mt-4 rounded-2xl border border-white/12 bg-black/25 p-4">

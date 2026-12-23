@@ -56,15 +56,22 @@ export default function BudgetAdminView(props: {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [drawer, setDrawer] = useState<{ id: string; name: string } | null>(null);
   const r1 = (n: number | null) => (n == null ? "" : (Math.round(n * 10) / 10).toString());
-  const [vals, setVals] = useState<Vals>(() => {
+  const fromRows = (rows: BudgetRow[]): Vals => {
     const init: Vals = {};
-    for (const r of props.rows) init[r.store_id] = {
+    for (const r of rows) init[r.store_id] = {
       sales: r.sales?.toString() ?? "", costPct: r1(r.costRate), laborPct: r1(r.laborRate),
       profit: r.profit?.toString() ?? "", guests: r.guests?.toString() ?? "",
       avgSpend: r.avgSpend?.toString() ?? "", mode: r.guestsMode,
     };
     return init;
-  });
+  };
+  const [vals, setVals] = useState<Vals>(() => fromRows(props.rows));
+  // 表の数字がどの月のものか。月が変わったら（ページ側の key でも作り直すが念のため）表を作り直す。
+  const [valsMonth, setValsMonth] = useState(props.month);
+  if (valsMonth !== props.month) {
+    setValsMonth(props.month); setVals(fromRows(props.rows));
+    setMsg(null); setFullRebuild(false); setPicked(new Set()); setDrawer(null);
+  }
 
   const areasWithStores = new Set(props.rows.map((r) => r.area_id).filter(Boolean) as string[]);
   const areaOptions = props.areas.filter((a) => areasWithStores.has(a.id));
@@ -148,12 +155,14 @@ export default function BudgetAdminView(props: {
   }, [changed]);
 
   async function saveAll() {
+    // 表の月と保存する月がちがう＝前の月の数字が残っている。保存しない。
+    if (valsMonth !== props.month) { setMsg("表の月と保存する月がちがいます。ページを読み込み直してください。"); return; }
     if (badPct) { setMsg("原価率・人件費率は 0〜100 で入れてください（赤い欄）"); return; }
     if (changed.length === 0) { setMsg("変更がありません"); return; }
     if (fullRebuild && wipe.stores > 0
       && !window.confirm(`日割りを全部作り直します。${wipe.stores}店で 手直し${wipe.edited}日・休み${wipe.closed}日 が消えます。よろしいですか？`)) return;
     setBusy(true); setMsg(null);
-    const res = await saveBudgetAdminBatch(props.month, changed.map((c) => ({ store_id: c.store_id, sales: c.sales, costPct: c.costPct, laborPct: c.laborPct, profit: c.profit, guests: c.guests, avgSpend: c.avgSpend, guestsMode: c.guestsMode })), fullRebuild);
+    const res = await saveBudgetAdminBatch(valsMonth, changed.map((c) => ({ store_id: c.store_id, sales: c.sales, costPct: c.costPct, laborPct: c.laborPct, profit: c.profit, guests: c.guests, avgSpend: c.avgSpend, guestsMode: c.guestsMode })), fullRebuild);
     setBusy(false);
     setMsg(res.ok ? `${res.saved}店を保存しました（変更${res.changed}件・日割りも更新）` : `一部失敗：${res.errors.map((e) => e.error).join("、")}`);
     if (res.saved > 0) { setFullRebuild(false); router.refresh(); }

@@ -26,6 +26,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
 
   return (
     <BudgetForm
+      key={`${storeId}:${month}`}  // 店・月を変えたら入力欄を作り直す
       storeId={storeId} storeName={store?.name ?? "店舗"} month={month}
       initial={bud ? {
         sales: bud.sales_budget, profit: bud.operating_profit_budget,
