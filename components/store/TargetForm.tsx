@@ -27,7 +27,7 @@ export default function TargetForm(props: { storeId: string; storeName: string; 
       <p className="text-sm text-white/55">{props.month.slice(0, 7)} の目標売上。予算とは別の、お店の目標です。</p>
 
       <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
-        {props.budget != null && <p className="text-xs text-white/50">本部の予算：¥{Math.round(props.budget).toLocaleString()}（目標はこれ以上を目安に）</p>}
+        {props.budget != null && <p className="text-xs text-white/50">本部の予算（参考）：¥{Math.round(props.budget).toLocaleString()}。目標はお店で決める数字なので、予算より高くても低くてもかまいません。</p>}
         <label className="block">
           <span className="text-sm text-white/70">目標売上（税抜・円）</span>
           <input inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value)}
