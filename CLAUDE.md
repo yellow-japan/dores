@@ -42,7 +42,7 @@
 6. **yellow-brain**：記録は `06_system/dev-log/<日付>-<作業名>.md`（自分だけのファイル）。**`roadmap.md`・`home.md` は書き換えない**。足したい行は報告に書く（代表と Claude がまとめて直す）。
 7. **終わったら**：自分のファイルをコミット → `scripts/work/finish.sh <作業名>`（build・回帰 → 最新の main を取り込む → もう一度 build・回帰。ぶつかったら止まってファイルを出すので、自分では直さず代表に報告）→ 代表に報告（main に入れるのは代表が GitHub Desktop で：Current Worktree を dores → Pull origin → Branch「Merge into Current Branch…」で作業ブランチ → Push origin。Pull Request は使わない）。main に入ったら `scripts/work/cleanup.sh <作業名>`。
 8. **コミットは自分のファイルだけ**：`git add -A` や `git add .` を使わず、ファイルを名前で足す。
-9. **本番で Run した SQL** は代表が Run したと言ったとき `../yellow-brain/06_system/in-progress/prod-sql-run.md` に1行足す。`status.sh` はここに無いものを「まだ Run していない」と出す。
+9. **本番で Run した SQL** は、代表が Run したと言ったら、Claude Code が**本番で入っているか確かめてから**（読み取りだけ：`npx supabase db query --remote --read-only` で関数・表・列があるか）`../yellow-brain/06_system/in-progress/prod-sql-run.md` に1行足す（例：「（日付 代表 Run・Claude が本番で確認）」）。確かめられなかったら書かずに代表に伝える。`status.sh` はここに無いものを「まだ Run していない」と出す。
 10. 今までの決まり（秘密のキー・本番の SQL・`features.stage`・架空データ）はそのまま。道具は本番の URL・キーにさわらない。`.env*` は git に入れない。
 
 ## この環境のメモ
