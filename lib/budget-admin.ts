@@ -1,6 +1,7 @@
 // 本部「予算管理」のデータ読み込み（サーバー専用）。予算は既存 store_budget を流用。
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { monthStart, loadPlQuick } from "@/lib/store-page";
+import { monthStart, jstDate } from "@/lib/store-page";
+import { computePl } from "@/lib/pl";
 
 function addMonth(ms: string, n: number): string {
   const [y, m] = ms.split("-").map(Number);
@@ -14,7 +15,8 @@ export type BudgetRow = {
   sales: number | null; profit: number | null; guests: number | null; avgSpend: number | null; guestsMode: "by_aov" | "by_guests";
   costRate: number | null; laborRate: number | null; // ％（0〜100）で入力
   dailyStatus: "未設定" | "設定済み" | "手直しあり";
-  editedDays: number;   // 手で直した日・休みの日の数
+  editedDays: number;   // 手で直した日の数（休みは closedDays）
+  closedDays: number;   // 休みの日の数
   lastYearSales: number | null; lastYearAvgSpend: number | null;
   prevSales: number | null; prevProfit: number | null; prevGuests: number | null; prevAvgSpend: number | null;
   prevCostRate: number | null; prevLaborRate: number | null;
@@ -28,21 +30,23 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
   const ms = monthStart(month);
   const prev = addMonth(ms, -1);
   const lyMs = addMonth(ms, -12);
-  const [{ data: storesData }, { data: areasData }, { data: bud }, { data: prevBud }, { data: daily }, { data: ly }] = await Promise.all([
+  const [{ data: storesData }, { data: areasData }, { data: bud }, { data: prevBud }, { data: daily }, { data: ly }, { data: editable }] = await Promise.all([
     supabase.from("stores").select("id, name, area_id, operation_type, status").eq("operation_type", "direct").order("store_code"),
     supabase.from("areas").select("id, name").order("name"),
     supabase.from("store_budget").select(SEL).eq("month", ms),
     supabase.from("store_budget").select(SEL).eq("month", prev),
     supabase.from("store_budget_daily").select("store_id, is_edited, is_closed").gte("business_date", ms).lt("business_date", monthRangeEnd(ms)),
     supabase.from("store_daily_sales").select("store_id, net_sales, guests").gte("business_date", lyMs).lt("business_date", monthRangeEnd(lyMs)),
+    supabase.rpc("stores_i_can_edit_budget"),  // 店ごとに can_edit_budget を呼ばず1回で
   ]);
   const stores = (storesData ?? []) as { id: string; name: string; area_id: string | null; status: string }[];
+  const editableIds = new Set(((editable ?? []) as { id: string }[]).map((e) => e.id));
   const budMap = new Map(((bud ?? []) as BudgetDb[]).map((b) => [b.store_id, b]));
   const prevMap = new Map(((prevBud ?? []) as BudgetDb[]).map((b) => [b.store_id, b]));
-  const dailyByStore = new Map<string, { any: boolean; edited: number }>();
+  const dailyByStore = new Map<string, { any: boolean; edited: number; closed: number }>();
   for (const d of (daily ?? []) as { store_id: string; is_edited: boolean; is_closed: boolean }[]) {
-    const e = dailyByStore.get(d.store_id) ?? { any: false, edited: 0 };
-    e.any = true; if (d.is_edited || d.is_closed) e.edited++; dailyByStore.set(d.store_id, e);
+    const e = dailyByStore.get(d.store_id) ?? { any: false, edited: 0, closed: 0 };
+    e.any = true; if (d.is_closed) e.closed++; else if (d.is_edited) e.edited++; dailyByStore.set(d.store_id, e);
   }
   const lyByStore = new Map<string, number>();
   const lyGuestsByStore = new Map<string, number>();
@@ -54,21 +58,20 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
   const rows: BudgetRow[] = [];
   for (const s of stores) {
     if (s.status === "closed") continue;
-    const { data: canEdit } = await supabase.rpc("can_edit_budget", { p_store_id: s.id });
     const b = budMap.get(s.id);
     const pb = prevMap.get(s.id);
     const dl = dailyByStore.get(s.id);
     const lyS = lyByStore.has(s.id) ? lyByStore.get(s.id)! : null;
     const lyG = lyGuestsByStore.get(s.id) ?? 0;
     rows.push({
-      store_id: s.id, name: s.name, area_id: s.area_id, canEdit: canEdit === true,
+      store_id: s.id, name: s.name, area_id: s.area_id, canEdit: editableIds.has(s.id),
       sales: b?.sales_budget ?? null, profit: b?.operating_profit_budget ?? null, guests: b?.guests_budget ?? null,
       avgSpend: b?.avg_spend_budget != null ? Number(b.avg_spend_budget) : null,
       guestsMode: b?.guests_mode === "by_guests" ? "by_guests" : "by_aov",
       costRate: b?.budget_cost_rate != null ? Number(b.budget_cost_rate) * 100 : null,
       laborRate: ratePct(b?.labor_budget, b?.sales_budget),
-      dailyStatus: !dl?.any ? "未設定" : dl.edited > 0 ? "手直しあり" : "設定済み",
-      editedDays: dl?.edited ?? 0,
+      dailyStatus: !dl?.any ? "未設定" : dl.edited + dl.closed > 0 ? "手直しあり" : "設定済み",
+      editedDays: dl?.edited ?? 0, closedDays: dl?.closed ?? 0,
       lastYearSales: lyS, lastYearAvgSpend: lyS != null && lyG > 0 ? Math.round(lyS / lyG) : null,
       prevSales: pb?.sales_budget ?? null, prevProfit: pb?.operating_profit_budget ?? null, prevGuests: pb?.guests_budget ?? null,
       prevAvgSpend: pb?.avg_spend_budget != null ? Number(pb.avg_spend_budget) : null,
@@ -80,8 +83,11 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
 }
 
 // 全社予実（会社全体・店別）。予算＝全店合計、実績＝ダイニー(売上)＋PL(原価/人件費/利益)。
-export type PvA = { budget: number | null; actual: number | null };
-export type CompanyPvaStore = { store_id: string; name: string; sales: PvA; cost: PvA; labor: PvA; profit: PvA; hasPl: boolean };
+//  売上は「月の予算」と「実績がある日までの日割り予算」（store_budget_daily の合計）の両方を持ち、達成率は日割りでくらべる
+//  （店舗ページの着地予想 store_sales_forecast と同じ数え方。月が終わると両方同じ数字）。
+//  原価・人件費・利益は PL が月まとめなので月の予算のまま。店ごとの PL も1回でまとめて取る（店の数だけ往復しない）。
+export type PvA = { budget: number | null; actual: number | null; budgetToDate?: number | null };
+export type CompanyPvaStore = { store_id: string; name: string; sales: PvA; cost: PvA; labor: PvA; profit: PvA; hasPl: boolean; throughDate: string | null };
 export type CompanyPva = {
   total: { sales: PvA; cost: PvA; labor: PvA; profit: PvA };
   stores: CompanyPvaStore[];
@@ -89,42 +95,73 @@ export type CompanyPva = {
 
 export async function loadCompanyPva(supabase: SupabaseClient, month: string): Promise<CompanyPva> {
   const ms = monthStart(month);
-  const [{ data: storesData }, { data: bud }, { data: sales }] = await Promise.all([
+  const me = addMonth(ms, 1);
+  const today = jstDate();
+  const [{ data: storesData }, { data: bud }, { data: sales }, { data: daily }, { data: sts }] = await Promise.all([
     supabase.from("stores").select("id, name, operation_type, status").eq("operation_type", "direct").order("store_code"),
     supabase.from("store_budget").select(SEL).eq("month", ms),
-    supabase.from("store_daily_sales").select("store_id, net_sales").gte("business_date", ms).lt("business_date", monthRangeEnd(ms)),
+    supabase.from("store_daily_sales").select("store_id, business_date, net_sales, guests").gte("business_date", ms).lt("business_date", me),
+    supabase.from("store_budget_daily").select("store_id, business_date, amount").gte("business_date", ms).lt("business_date", me),
+    supabase.from("pl_statement").select("id, store_id, status, sales_override, guests_override").eq("month", ms),
   ]);
+  const statements = (sts ?? []) as { id: string; store_id: string; sales_override: number | null; guests_override: number | null }[];
+  const { data: lines } = statements.length
+    ? await supabase.from("pl_line").select("statement_id, account_key, amount").in("statement_id", statements.map((x) => x.id))
+    : { data: [] };
+  const linesBy = new Map<string, Record<string, number | null>>();
+  for (const l of (lines ?? []) as { statement_id: string; account_key: string; amount: number }[]) {
+    const m = linesBy.get(l.statement_id) ?? {}; m[l.account_key] = l.amount; linesBy.set(l.statement_id, m);
+  }
+  const stMap = new Map(statements.map((x) => [x.store_id, x]));
   const stores = ((storesData ?? []) as { id: string; name: string; status: string }[]).filter((s) => s.status !== "closed");
   const budMap = new Map(((bud ?? []) as BudgetDb[]).map((b) => [b.store_id, b]));
-  const salesByStore = new Map<string, number>();
-  for (const r of (sales ?? []) as { store_id: string; net_sales: number }[]) salesByStore.set(r.store_id, (salesByStore.get(r.store_id) ?? 0) + (Number(r.net_sales) || 0));
+  type Day = { store_id: string; business_date: string; net_sales: number | null; guests: number | null };
+  const salesBy = new Map<string, Day[]>();
+  for (const r of (sales ?? []) as Day[]) salesBy.set(r.store_id, [...(salesBy.get(r.store_id) ?? []), r]);
+  const dailyBy = new Map<string, { business_date: string; amount: number }[]>();
+  for (const r of (daily ?? []) as { store_id: string; business_date: string; amount: number }[]) dailyBy.set(r.store_id, [...(dailyBy.get(r.store_id) ?? []), r]);
+  const monthOver = me <= today;   // 過ぎた月
 
   const rows: CompanyPvaStore[] = [];
   for (const s of stores) {
     const b = budMap.get(s.id);
-    const actualSales = salesByStore.has(s.id) ? salesByStore.get(s.id)! : null;
-    const pl = await loadPlQuick(supabase, s.id, ms);
-    const hasPl = pl.hasData;
-    const actCost = hasPl && pl.costRate != null && actualSales != null ? Math.round(pl.costRate * actualSales) : null;
-    const actLabor = hasPl && pl.laborRate != null && actualSales != null ? Math.round(pl.laborRate * actualSales) : null;
-    const actProfit = hasPl ? pl.operatingProfit ?? null : null;
+    const days = salesBy.get(s.id) ?? [];
+    const withSales = days.filter((d) => d.net_sales != null && d.business_date <= today);
+    const actualSales = days.length ? days.reduce((a, d) => a + (Number(d.net_sales) || 0), 0) : null;
+    // 実績がある日まで（過ぎた月は月末まで）
+    const through = monthOver ? addDays(me, -1) : withSales.length ? withSales.map((d) => d.business_date).sort().at(-1)! : null;
+    const dl = dailyBy.get(s.id) ?? [];
+    const budgetToDate = through ? dl.filter((d) => d.business_date <= through).reduce((a, d) => a + (Number(d.amount) || 0), 0) : (dl.length ? 0 : null);
+    // PL（月）：売上・客数はダイニーが1日でもあればダイニー
+    const st = stMap.get(s.id);
+    const pl = st ? computePl({
+      values: linesBy.get(st.id) ?? {},
+      sales: days.length > 0 ? actualSales : st.sales_override,
+      guests: days.length > 0 ? days.reduce((a, d) => a + (Number(d.guests) || 0), 0) : st.guests_override,
+    }) : null;
+    const hasPl = pl != null;
+    const rateOf = (v: number | null | undefined) => (pl && v != null && pl.sales ? v / pl.sales : null);
+    const costRate = rateOf(pl?.cost), laborRate = rateOf(pl?.labor_cost);
     rows.push({
-      store_id: s.id, name: s.name, hasPl,
-      sales: { budget: b?.sales_budget ?? null, actual: actualSales },
-      cost: { budget: b?.cost_budget ?? null, actual: actCost },
-      labor: { budget: b?.labor_budget ?? null, actual: actLabor },
-      profit: { budget: b?.operating_profit_budget ?? null, actual: actProfit },
+      store_id: s.id, name: s.name, hasPl, throughDate: through,
+      sales: { budget: b?.sales_budget ?? null, actual: actualSales, budgetToDate: dl.length ? budgetToDate : null },
+      cost: { budget: b?.cost_budget ?? null, actual: costRate != null && actualSales != null ? Math.round(costRate * actualSales) : null },
+      labor: { budget: b?.labor_budget ?? null, actual: laborRate != null && actualSales != null ? Math.round(laborRate * actualSales) : null },
+      profit: { budget: b?.operating_profit_budget ?? null, actual: hasPl ? pl!.operating_profit ?? null : null },
     });
   }
-  const sum = (f: (r: CompanyPvaStore) => PvA, k: "budget" | "actual") => {
+  const sum = (f: (r: CompanyPvaStore) => PvA, k: "budget" | "actual" | "budgetToDate") => {
     const vals = rows.map((r) => f(r)[k]).filter((v): v is number => v != null);
     return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
   };
-  const tot = (f: (r: CompanyPvaStore) => PvA): PvA => ({ budget: sum(f, "budget"), actual: sum(f, "actual") });
+  const tot = (f: (r: CompanyPvaStore) => PvA): PvA => ({ budget: sum(f, "budget"), actual: sum(f, "actual"), budgetToDate: sum(f, "budgetToDate") });
   return {
     total: { sales: tot((r) => r.sales), cost: tot((r) => r.cost), labor: tot((r) => r.labor), profit: tot((r) => r.profit) },
     stores: rows,
   };
+}
+function addDays(ymd: string, n: number): string {
+  return new Date(new Date(ymd + "T00:00:00Z").getTime() + n * 86400000).toISOString().slice(0, 10);
 }
 
 // 年間ビュー：縦＝店舗、横＝月（1〜12月）。各セルに予算の各項目。

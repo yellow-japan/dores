@@ -19,6 +19,8 @@ const shift = (ms: string, n: number) => {
 
 export default function DailyCalendar(props: {
   kind: "budget" | "target"; storeId: string; month: string; monthAmount: number | null; days: CalendarDay[];
+  onChanged?: () => void;  // ドロワーの中で使うとき：保存したら読み直す
+  hideNav?: boolean;       // ドロワーの中では月を移らない
 }) {
   const router = useRouter();
   const label = props.kind === "budget" ? "予算" : "目標";
@@ -40,7 +42,7 @@ export default function DailyCalendar(props: {
     const r = await resetDailyMonth(props.kind, props.storeId, props.month);
     setBusy(false);
     setMsg(r.ok ? "自動の割り振りにもどしました" : r.error ?? "もどせませんでした");
-    if (r.ok) router.refresh();
+    if (r.ok) { router.refresh(); props.onChanged?.(); }
   }
 
   // 週（月曜はじまり）に分ける
@@ -56,11 +58,11 @@ export default function DailyCalendar(props: {
     <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-[15px] font-semibold text-white">日ごとの{label}</h2>
-        <div className="flex items-center gap-2 text-sm text-white/75">
+        {!props.hideNav && <div className="flex items-center gap-2 text-sm text-white/75">
           <Link href={`${base}?s=${props.storeId}&m=${shift(props.month, -1)}`} className="rounded-lg border border-white/15 bg-black/25 px-2 py-1">‹</Link>
           <span>{props.month.slice(0, 7)}</span>
           <Link href={`${base}?s=${props.storeId}&m=${shift(props.month, 1)}`} className="rounded-lg border border-white/15 bg-black/25 px-2 py-1">›</Link>
-        </div>
+        </div>}
       </div>
 
       {props.monthAmount == null || !hasRows ? (
@@ -120,7 +122,7 @@ export default function DailyCalendar(props: {
       {editing && (
         <DayEditor kind={props.kind} storeId={props.storeId} day={editing} label={label}
           onClose={() => setEditing(null)}
-          onDone={(m) => { setEditing(null); setMsg(m); router.refresh(); }} />
+          onDone={(m) => { setEditing(null); setMsg(m); router.refresh(); props.onChanged?.(); }} />
       )}
     </div>
   );
