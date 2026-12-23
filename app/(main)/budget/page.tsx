@@ -6,7 +6,7 @@ import BudgetAdminView from "@/components/store/BudgetAdminView";
 
 export const dynamic = "force-dynamic";
 
-export default async function BudgetAdminPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+export default async function BudgetAdminPage({ searchParams }: { searchParams: Promise<{ m?: string; v?: string; s?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
   const states = await featureStates(supabase);
@@ -25,5 +25,6 @@ export default async function BudgetAdminPage({ searchParams }: { searchParams: 
     return <div className="mx-auto max-w-md p-6 text-white/80">予算を入力できるのは本部です（SVは本部の設定がONのとき担当の店）。</div>;
   }
   // key＝月：月を変えたら表の状態（入力中の数字）を作り直す（前の月の数字が残って保存されるのを防ぐ）
-  return <BudgetAdminView key={month} month={month} rows={rows} areas={areas} log={log} pva={pva} yearData={yearData} storeBudgetAvailable={stateOf(states, "store_budget") === "available"} />;
+  const view = sp.v === "daily" || sp.v === "year" || sp.v === "pva" ? sp.v : "input";
+  return <BudgetAdminView key={month} month={month} initialView={view} initialStore={sp.s ?? null} rows={rows} areas={areas} log={log} pva={pva} yearData={yearData} storeBudgetAvailable={stateOf(states, "store_budget") === "available"} />;
 }

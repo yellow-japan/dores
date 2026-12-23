@@ -7,6 +7,9 @@ import { saveBudgetAdminBatch, loadBudgetDays, type BudgetInput } from "@/app/(m
 import StoreBg from "@/components/store/StoreBg";
 import DailyCalendar from "@/components/store/DailyCalendar";
 import type { CalendarDay } from "@/lib/daily-calendar";
+import { rulesSummary, type ClosedDays } from "@/lib/closed-days";
+import ClosedDaysEditor from "@/components/store/ClosedDaysEditor";
+import ModalPortal from "@/components/ui/ModalPortal";
 
 const yen = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("ja-JP"));
 const man = (n: number | null | undefined) => (n == null ? "—" : `${Math.round(n / 10000).toLocaleString("ja-JP")}万`);
@@ -44,9 +47,12 @@ function recompute(v: Row, changed: "sales" | "avgSpend" | "guests"): Row {
 
 export default function BudgetAdminView(props: {
   month: string; rows: BudgetRow[]; areas: { id: string; name: string }[]; log: BudgetChange[]; pva: CompanyPva; yearData: BudgetYear; storeBudgetAvailable: boolean;
+  initialView?: View; initialStore?: string | null;
 }) {
   const router = useRouter();
-  const [view, setView] = useState<"input" | "pva" | "year">("input");
+  const [view, setView] = useState<View>(props.initialView ?? "input");
+  // 日割りタブで選んでいる店（月を変えても URL の s で引き継ぐ）
+  const [selStore, setSelStore] = useState<string | null>(props.initialStore ?? null);
   const [areaFilter, setAreaFilter] = useState<string>("all");
   const [pctInput, setPctInput] = useState("105");
   const [fullRebuild, setFullRebuild] = useState(false);
@@ -54,7 +60,6 @@ export default function BudgetAdminView(props: {
   const [busy, setBusy] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [drawer, setDrawer] = useState<{ id: string; name: string } | null>(null);
   const r1 = (n: number | null) => (n == null ? "" : (Math.round(n * 10) / 10).toString());
   const fromRows = (rows: BudgetRow[]): Vals => {
     const init: Vals = {};
@@ -70,7 +75,7 @@ export default function BudgetAdminView(props: {
   const [valsMonth, setValsMonth] = useState(props.month);
   if (valsMonth !== props.month) {
     setValsMonth(props.month); setVals(fromRows(props.rows));
-    setMsg(null); setFullRebuild(false); setPicked(new Set()); setDrawer(null);
+    setMsg(null); setFullRebuild(false); setPicked(new Set());
   }
 
   const areasWithStores = new Set(props.rows.map((r) => r.area_id).filter(Boolean) as string[]);
@@ -113,8 +118,13 @@ export default function BudgetAdminView(props: {
   }, [dirty]);
   const go = (href: string) => {
     if (dirty && !window.confirm("保存していない変更があります。このページを離れますか？")) return;
-    router.push(href);
+    // 月を変えても、見ているタブと選んでいる店はそのまま
+    const u = new URL(href, window.location.origin);
+    if (view !== "input") u.searchParams.set("v", view);
+    if (selStore) u.searchParams.set("s", selStore);
+    router.push(u.pathname + u.search);
   };
+  const openDaily = (id: string) => { setSelStore(id); setView("daily"); };
 
   // 下書き：前月コピー／前年実績×%（チェックした店だけ。チェックが無ければ表に出ている全店）
   const targets = () => shown.filter((r) => r.canEdit && (picked.size === 0 || picked.has(r.store_id)));
@@ -208,7 +218,9 @@ export default function BudgetAdminView(props: {
   const stickyBg = "bg-[#1d1d1b]";
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-44 pt-4 xl:max-w-6xl">
+    // ページ全体の最大幅（768px）をこえて、パソコンでは画面の幅いっぱいまで使う（シフトの半月の表と同じ）
+    <div className="relative left-1/2 w-screen max-w-[100vw] -translate-x-1/2 px-4 pb-44 pt-4">
+     <div className="mx-auto max-w-[1600px]">
       <StoreBg />
       <h1 className="text-xl font-bold text-white">予算管理（本部）</h1>
 
@@ -234,6 +246,7 @@ export default function BudgetAdminView(props: {
         <button onClick={() => go(`/budget?m=${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7)}-01`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white/85">今月</button>
         <div className="ml-2 flex gap-1">
           <Tab on={view === "input"} onClick={() => setView("input")}>予算入力</Tab>
+          <Tab on={view === "daily"} onClick={() => setView("daily")}>日割り</Tab>
           <Tab on={view === "year"} onClick={() => setView("year")}>年間</Tab>
           <Tab on={view === "pva"} onClick={() => setView("pva")}>全社予実</Tab>
         </div>
@@ -241,6 +254,11 @@ export default function BudgetAdminView(props: {
 
       {view === "year" && <YearView yearData={props.yearData} month={props.month} go={go} />}
       {view === "pva" && <CompanyPvaView pva={props.pva} month={props.month} />}
+      {view === "daily" && (
+        <DailyTab rows={shown} month={props.month} selected={selStore} onSelect={setSelStore}
+          onGoInput={() => setView("input")} available={props.storeBudgetAvailable}
+          areaFilter={areaFilter} setAreaFilter={setAreaFilter} areaOptions={areaOptions} />
+      )}
       {view === "input" && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -258,22 +276,24 @@ export default function BudgetAdminView(props: {
           </div>
           <p className="mt-2 text-xs text-amber-300/80">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。<b>客単価を入れると客数が自動</b>・<b>客数を入れると客単価が自動</b>（黄色枠＝手で入れた方）。Enter で下の店へ・Tab で右の欄へ。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
 
-          <div className="mt-3 max-h-[calc(100dvh-300px)] min-h-[320px] overflow-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
-            <table ref={tableRef} className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-sm xl:min-w-0">
+          {/* 表の箱：下の帯とドックに隠れない高さ（帯の分を引く） */}
+          <div className="mt-3 max-h-[calc(100dvh-360px)] min-h-[300px] overflow-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
+            <table ref={tableRef} className="w-full min-w-[960px] table-fixed border-separate border-spacing-0 text-sm min-[1100px]:min-w-0">
               <colgroup>
-                <col className="w-8" /><col className="w-[120px]" /><col className="w-[118px]" /><col className="w-[64px]" /><col className="w-[64px]" />
-                <col className="w-[118px]" /><col className="w-[92px]" /><col className="w-[100px]" />
+                <col className="w-8" /><col className="w-[230px]" /><col className="w-[124px]" /><col className="w-[110px]" /><col className="w-[70px]" /><col className="w-[70px]" />
+                <col className="w-[124px]" /><col className="w-[86px]" /><col className="w-[86px]" />
               </colgroup>
               <thead>
                 <tr className="text-xs text-white/75">
                   <th className={`sticky left-0 top-0 z-30 ${stickyBg} px-1 py-2`}><input type="checkbox" checked={allPicked} onChange={toggleAll} aria-label="全部えらぶ" /></th>
-                  <th className={`sticky left-8 top-0 z-30 ${stickyBg} px-2 py-2 text-left`}>店</th>
+                  <th className={`sticky left-8 top-0 z-30 ${stickyBg} px-2 py-2 text-left`}>店（📅＝日割り）</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>売上予算</th>
+                  <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right font-normal text-white/55`}>前年／前月</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>原価率%</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>人件費率%</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>営業利益予算</th>
-                  <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>客単価<br /><span className="font-normal text-white/50">客数</span></th>
-                  <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-center`}>日割り</th>
+                  <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>客単価</th>
+                  <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>客数</th>
                 </tr>
               </thead>
               <tbody>
@@ -282,39 +302,36 @@ export default function BudgetAdminView(props: {
                   const cell = (col: Col, mode: "numeric" | "decimal", onChange: (x: string) => void, extra?: string) => (
                     <input inputMode={mode} disabled={!r.canEdit} value={v[col]} data-r={i} data-c={col}
                       onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => onEnter(e, i, col)} onFocus={(e) => e.target.select()}
+                      title={col === "sales" ? `前年 ${yen(r.lastYearSales)}・前月 ${yen(r.prevSales)}` : undefined}
                       className={`${inp} ${ring(r.store_id, col, extra)}`} />
                   );
-                  const badge = r.dailyStatus === "未設定" ? { t: "未設定", c: "border-white/20 text-white/60" }
-                    : r.editedDays + r.closedDays === 0 ? { t: "自動", c: "border-emerald-400/40 text-emerald-300" }
-                    : { t: [r.editedDays ? `手直し${r.editedDays}日` : "", r.closedDays ? `休み${r.closedDays}日` : ""].filter(Boolean).join("・"), c: "border-amber-400/50 text-amber-300" };
+                  const b = dailyBadge(r);
                   return (
-                    <tr key={r.store_id} className="align-top">
-                      <td className={`sticky left-0 z-10 ${stickyBg} border-t border-white/10 px-1 py-1.5 text-center`}>
+                    <tr key={r.store_id}>
+                      <td className={`sticky left-0 z-10 ${stickyBg} border-t border-white/10 px-1 py-1 text-center`}>
                         {r.canEdit && <input type="checkbox" checked={picked.has(r.store_id)} onChange={() => togglePick(r.store_id)} aria-label={`${r.name}をえらぶ`} />}
                       </td>
-                      <td className={`sticky left-8 z-10 ${stickyBg} border-t border-white/10 px-2 py-1.5`}>
-                        <span className="block truncate font-medium text-white" title={r.name}>{r.name}</span>
+                      <td className={`sticky left-8 z-10 ${stickyBg} border-t border-white/10 px-2 py-1`}>
+                        <div className="flex items-center gap-1.5">
+                          <span className="min-w-0 flex-1 truncate font-medium text-white" title={r.name}>{r.name}</span>
+                          <span className={`shrink-0 rounded-full border px-1.5 text-[10px] ${b.c}`} title={b.long}>{b.t}</span>
+                          {props.storeBudgetAvailable && (
+                            <button type="button" onClick={() => openDaily(r.store_id)} title="日割りを開く" aria-label={`${r.name}の日割り`}
+                              className="shrink-0 rounded-md border border-white/15 px-1 text-sm leading-6 hover:bg-white/10">📅</button>
+                          )}
+                        </div>
                       </td>
-                      <td className="border-t border-white/10 px-1.5 py-1.5">
-                        {cell("sales", "numeric", (x) => setCalc(r.store_id, "sales", x))}
-                        <span className="mt-0.5 block truncate text-right text-[10px] text-white/45">前年 {man(r.lastYearSales)}・前月 {man(r.prevSales)}</span>
-                      </td>
-                      <td className="border-t border-white/10 px-1.5 py-1.5">{cell("costPct", "decimal", (x) => setV(r.store_id, "costPct", x))}</td>
-                      <td className="border-t border-white/10 px-1.5 py-1.5">{cell("laborPct", "decimal", (x) => setV(r.store_id, "laborPct", x))}</td>
-                      <td className="border-t border-white/10 px-1.5 py-1.5">{cell("profit", "numeric", (x) => setV(r.store_id, "profit", x))}</td>
-                      <td className="space-y-1 border-t border-white/10 px-1.5 py-1.5">
-                        {cell("avgSpend", "numeric", (x) => setCalc(r.store_id, "avgSpend", x), v.mode === "by_aov" ? "border-amber-400/50" : "border-white/15")}
-                        {cell("guests", "numeric", (x) => setCalc(r.store_id, "guests", x), v.mode === "by_guests" ? "border-amber-400/50" : "border-white/15")}
-                      </td>
-                      <td className="border-t border-white/10 px-1.5 py-1.5 text-center">
-                        {props.storeBudgetAvailable
-                          ? <button type="button" onClick={() => setDrawer({ id: r.store_id, name: r.name })} className={`rounded-full border px-2 py-0.5 text-[11px] ${badge.c}`}>{badge.t}</button>
-                          : <span className={`rounded-full border px-2 py-0.5 text-[11px] ${badge.c}`}>{badge.t}</span>}
-                      </td>
+                      <td className="border-t border-white/10 px-1.5 py-1">{cell("sales", "numeric", (x) => setCalc(r.store_id, "sales", x))}</td>
+                      <td className="truncate border-t border-white/10 px-1.5 py-1 text-right text-[11px] text-white/50">{man(r.lastYearSales)}／{man(r.prevSales)}</td>
+                      <td className="border-t border-white/10 px-1.5 py-1">{cell("costPct", "decimal", (x) => setV(r.store_id, "costPct", x))}</td>
+                      <td className="border-t border-white/10 px-1.5 py-1">{cell("laborPct", "decimal", (x) => setV(r.store_id, "laborPct", x))}</td>
+                      <td className="border-t border-white/10 px-1.5 py-1">{cell("profit", "numeric", (x) => setV(r.store_id, "profit", x))}</td>
+                      <td className="border-t border-white/10 px-1.5 py-1">{cell("avgSpend", "numeric", (x) => setCalc(r.store_id, "avgSpend", x), v.mode === "by_aov" ? "border-amber-400/50" : "border-white/15")}</td>
+                      <td className="border-t border-white/10 px-1.5 py-1">{cell("guests", "numeric", (x) => setCalc(r.store_id, "guests", x), v.mode === "by_guests" ? "border-amber-400/50" : "border-white/15")}</td>
                     </tr>
                   );
                 })}
-                {shown.length === 0 && <tr><td colSpan={8} className="px-3 py-4 text-center text-white/70">店がありません</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={9} className="px-3 py-4 text-center text-white/70">店がありません</td></tr>}
               </tbody>
               {shown.length > 0 && (
                 <tfoot>
@@ -322,6 +339,7 @@ export default function BudgetAdminView(props: {
                     <td className={`sticky bottom-0 left-0 z-30 ${stickyBg} border-t border-white/25 px-1 py-2`} />
                     <td className={`sticky bottom-0 left-8 z-30 ${stickyBg} border-t border-white/25 px-2 py-2`}>{areaFilter === "all" ? "全店合計" : "エリア合計"}</td>
                     <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right tabular-nums`}>{yen(totals.sales)}</td>
+                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2`} />
                     <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right`}>{totals.cost == null ? "—" : totals.cost.toFixed(1)}</td>
                     <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right`}>{totals.labor == null ? "—" : totals.labor.toFixed(1)}</td>
                     <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right tabular-nums`}>{yen(totals.profit)}</td>
@@ -347,7 +365,7 @@ export default function BudgetAdminView(props: {
 
           {/* まとめて保存の帯（画面の下・ドックの上に固定） */}
           <div className="fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-30 px-4">
-            <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-neutral-900/95 px-3 py-2 shadow-lg backdrop-blur-xl xl:max-w-6xl">
+            <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-neutral-900/95 px-3 py-2 shadow-lg backdrop-blur-xl">
               <span className={`text-sm ${dirty ? "text-amber-300" : "text-white/60"}`}>{dirty ? `保存していない変更：${changed.length}店` : "変更なし"}</span>
               <label className="flex items-center gap-1 text-xs text-white/80">
                 <input type="checkbox" checked={fullRebuild} onChange={(e) => setFullRebuild(e.target.checked)} />日割りを全部作り直す
@@ -358,36 +376,113 @@ export default function BudgetAdminView(props: {
             </div>
           </div>
 
-          {drawer && <DailyDrawer store={drawer} month={props.month} onClose={() => { setDrawer(null); router.refresh(); }} />}
         </>
       )}
+     </div>
     </div>
   );
 }
 
-// 日割りをその場で：横から出る窓に、その店のカレンダー（DailyCalendar）。閉じたら表の札も読み直す。
-function DailyDrawer({ store, month, onClose }: { store: { id: string; name: string }; month: string; onClose: () => void }) {
-  const [data, setData] = useState<{ days: CalendarDay[]; monthAmount: number | null } | null>(null);
-  const load = useCallback(() => { loadBudgetDays(store.id, month).then(setData); }, [store.id, month]);
+type View = "input" | "daily" | "year" | "pva";
+
+// 日割りの札（自動／手直し○日／休み○日／定休○日／未入力）
+function dailyBadge(r: BudgetRow) {
+  if (r.sales == null || r.dailyStatus === "未設定") return { t: "未入力", c: "border-white/20 text-white/55", long: "月の予算が入っていません" };
+  const parts = [r.editedDays ? `手直し${r.editedDays}日` : "", r.closedDays ? `休み${r.closedDays}日` : "", r.ruleClosedDays ? `定休${r.ruleClosedDays}日` : ""].filter(Boolean);
+  if (r.editedDays + r.closedDays === 0) return { t: r.ruleClosedDays ? `自動・定休${r.ruleClosedDays}` : "自動", c: "border-emerald-400/40 text-emerald-300", long: parts.join("・") || "自動の割り振り" };
+  return { t: [r.editedDays ? `手${r.editedDays}` : "", r.closedDays ? `休${r.closedDays}` : "", r.ruleClosedDays ? `定${r.ruleClosedDays}` : ""].filter(Boolean).join("・"), c: "border-amber-400/50 text-amber-300", long: parts.join("・") };
+}
+
+// 日割りタブ：左に店の一覧、右にその店のカレンダー。店を押す／↑↓キーで店を移る。スマホは一覧 → カレンダー（戻る）。
+function DailyTab(props: {
+  rows: BudgetRow[]; month: string; selected: string | null; onSelect: (id: string) => void; onGoInput: () => void; available: boolean;
+  areaFilter: string; setAreaFilter: (v: string) => void; areaOptions: { id: string; name: string }[];
+}) {
+  const { rows } = props;
+  const sel = rows.find((r) => r.store_id === props.selected) ?? rows[0] ?? null;
+  const [mobileCal, setMobileCal] = useState(!!props.selected);
+  const [loaded, setLoaded] = useState<{ key: string; days: CalendarDay[]; monthAmount: number | null; closed: ClosedDays } | null>(null);
+  const [editClosed, setEditClosed] = useState(false);
+  const selId = sel?.store_id ?? null;
+  const key = `${selId}:${props.month}`;
+  const load = useCallback(() => { if (selId) loadBudgetDays(selId, props.month).then((d) => setLoaded({ key: `${selId}:${props.month}`, ...d })); }, [selId, props.month]);
   useEffect(() => { load(); }, [load]);
+  const data = loaded?.key === key ? loaded : null;  // 店・月が変わったら、読み込むまで「読み込み中」
+  useEffect(() => { if (selId && selId !== props.selected) props.onSelect(selId); }, [selId, props]);
+
+  // ↑↓で前の店・次の店（入力中・小窓が開いているときは動かさない）
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [role=dialog]") || document.querySelector("[role=dialog]")) return;
+      const i = rows.findIndex((r) => r.store_id === selId);
+      const n = rows[i + (e.key === "ArrowDown" ? 1 : -1)];
+      if (n) { e.preventDefault(); props.onSelect(n.store_id); }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [rows, selId, props]);
+
+  if (!props.available) return <p className="mt-4 text-sm text-white/70">この会社では、予算の日割りはまだ使えません。</p>;
   return (
-    <div className="fixed inset-0 z-[90] flex justify-end" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative h-full w-full max-w-2xl overflow-y-auto border-l border-white/15 bg-neutral-900 p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-white">{store.name}・{month.slice(0, 7)} の日割り</h2>
-          <button onClick={onClose} className="rounded-lg border border-white/15 px-3 py-1 text-sm text-white/80">閉じる</button>
+    <div className="mt-3 grid gap-3 md:grid-cols-[280px_1fr]">
+      <div className={`${mobileCal ? "hidden md:block" : ""}`}>
+        <select value={props.areaFilter} onChange={(e) => props.setAreaFilter(e.target.value)} className="mb-2 w-full rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
+          <option value="all">全エリア</option>
+          {props.areaOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+        <div className="max-h-[calc(100dvh-320px)] overflow-y-auto rounded-2xl border border-white/15 bg-neutral-900/90">
+          {rows.length === 0 && <p className="px-3 py-4 text-sm text-white/60">店がありません</p>}
+          {rows.map((r) => {
+            const b = dailyBadge(r);
+            const on = r.store_id === selId;
+            return (
+              <button key={r.store_id} type="button" onClick={() => { props.onSelect(r.store_id); setMobileCal(true); }}
+                className={`flex w-full items-center gap-2 border-b border-white/5 px-3 py-2 text-left last:border-b-0 ${on ? "bg-amber-400/15" : "hover:bg-white/5"}`}>
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-sm ${on ? "font-bold text-white" : "text-white/85"}`}>{r.name}</span>
+                  <span className="block text-[11px] text-white/50">{r.sales != null ? `月の予算 ${yen(r.sales)}` : "月の予算なし"}</span>
+                </span>
+                <span className={`shrink-0 rounded-full border px-1.5 text-[10px] ${b.c}`} title={b.long}>{b.t}</span>
+              </button>
+            );
+          })}
         </div>
-        <Link href={`/store/budget?s=${store.id}&m=${month}`} className="mt-1 inline-block text-xs text-white/60 underline">日割りのページで開く</Link>
-        {data
-          ? <DailyCalendar kind="budget" storeId={store.id} month={month} monthAmount={data.monthAmount} days={data.days} onChanged={load} hideNav />
-          : <p className="mt-4 text-sm text-white/60">読み込み中…</p>}
+        <p className="mt-1 hidden text-[11px] text-white/45 md:block">↑↓キーで前の店・次の店</p>
       </div>
+
+      <div className={`${mobileCal ? "" : "hidden md:block"}`}>
+        <button type="button" onClick={() => setMobileCal(false)} className="mb-2 text-sm text-white/70 md:hidden">‹ 店の一覧へ</button>
+        {!sel ? <p className="text-sm text-white/60">店を選んでください。</p> : (
+          <div className="rounded-2xl border border-white/15 bg-white/[0.06] p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-white">{sel.name}</h2>
+              <span className="text-xs text-white/60">定休日：{data ? rulesSummary(data.closed.rules) : "…"}</span>
+              <button type="button" onClick={() => setEditClosed(true)} className="rounded-lg border border-white/15 px-2 py-0.5 text-xs text-white/80">変える</button>
+              <Link href={`/store/budget?s=${sel.store_id}&m=${props.month}`} className="ml-auto text-[11px] text-white/50 underline">日割りのページで開く</Link>
+            </div>
+            {sel.sales == null ? (
+              <div className="mt-4 rounded-xl bg-black/25 p-4 text-sm text-white/75">
+                <p>先に予算入力で月の予算を入れてください。</p>
+                <button type="button" onClick={props.onGoInput} className="mt-2 rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-black">予算入力へ</button>
+              </div>
+            ) : data
+              ? <DailyCalendar kind="budget" storeId={sel.store_id} month={props.month} monthAmount={data.monthAmount} days={data.days} onChanged={load} hideNav />
+              : <p className="mt-4 text-sm text-white/60">読み込み中…</p>}
+          </div>
+        )}
+      </div>
+
+      {editClosed && sel && data && (
+        <ModalPortal onClose={() => setEditClosed(false)} maxWidth="max-w-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-base font-bold text-white">定休日 — {sel.name}</h3>
+            <button onClick={() => setEditClosed(false)} className="rounded-lg border border-white/15 px-3 py-1 text-sm text-white/80">閉じる</button>
+          </div>
+          <ClosedDaysEditor storeId={sel.store_id} data={data.closed} onChanged={load} />
+        </ModalPortal>
+      )}
     </div>
   );
 }

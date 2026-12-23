@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { saveDaily, resetDaily, resetDailyMonth } from "@/app/(main)/store/actions";
+import { setClosedDate } from "@/app/(main)/store/closed-days/actions";
 import ModalPortal from "@/components/ui/ModalPortal";
 import type { CalendarDay } from "@/lib/daily-calendar";
 
@@ -32,6 +33,7 @@ export default function DailyCalendar(props: {
   const total = props.days.reduce((s, d) => s + (d.amount ?? 0), 0);
   const edited = props.days.filter((d) => d.edited && !d.closed);
   const closed = props.days.filter((d) => d.closed);
+  const ruleClosed = closed.filter((d) => d.ruleClosed);
   const autoCount = props.days.length - edited.length - closed.length;
   const matches = props.monthAmount != null && Math.round(total) === Math.round(props.monthAmount);
   const hasRows = props.days.some((d) => d.amount != null);
@@ -74,7 +76,7 @@ export default function DailyCalendar(props: {
               月の{label} {yen(props.monthAmount)} ／ 日の合計 {yen(total)} {matches ? "✓" : `✗（差 ${yen(total - props.monthAmount)}）`}
             </p>
             <p className="text-xs text-white/60">
-              手で直した日 {edited.length}日（{yen(edited.reduce((s, d) => s + (d.amount ?? 0), 0))}）・自動の日 {autoCount}日・休み {closed.length}日
+              手で直した日 {edited.length}日（{yen(edited.reduce((s, d) => s + (d.amount ?? 0), 0))}）・自動の日 {autoCount}日・休み {closed.length - ruleClosed.length}日・定休日 {ruleClosed.length}日
             </p>
           </div>
 
@@ -111,7 +113,7 @@ export default function DailyCalendar(props: {
             ))}
           </div>
 
-          <button onClick={resetAll} disabled={busy || (edited.length === 0 && closed.every((d) => d.lockedByBudget))}
+          <button onClick={resetAll} disabled={busy || (edited.length === 0 && closed.every((d) => d.lockedByBudget || d.ruleClosed))}
             className="mt-4 w-full rounded-xl border border-white/15 bg-black/25 py-2.5 text-sm text-white/80 disabled:opacity-40">
             手直しを全部やめて自動にもどす
           </button>
@@ -135,7 +137,7 @@ function dayColor(d: CalendarDay) {
 }
 
 function Amount({ d }: { d: CalendarDay }) {
-  if (d.closed) return <span className="text-xs text-white/40">休み</span>;
+  if (d.closed) return <span className="text-xs text-white/40">{d.ruleClosed ? "定休日" : "休み"}</span>;
   if (d.amount == null) return <span className="text-xs text-white/40">—</span>;
   return d.edited
     ? <span className="text-[13px] font-bold text-amber-200">{yen(d.amount)} ✎</span>
@@ -165,11 +167,17 @@ function DayEditor(props: {
     <ModalPortal onClose={props.onClose}>
       <h3 className="text-base font-semibold text-white">{title}</h3>
       <p className="mt-0.5 text-xs text-white/50">
-        {day.closed ? "休み" : day.edited ? "手で直した日" : "自動の日"}
+        {day.ruleClosed ? "定休日" : day.closed ? "休み" : day.edited ? "手で直した日" : "自動の日"}
         {day.lastYear != null && ` ・前年同日 ${yen(day.lastYear)}`}
       </p>
 
-      {day.lockedByBudget ? (
+      {day.ruleClosed ? (
+        <div className="mt-4 space-y-2">
+          <p className="rounded-lg bg-black/30 px-3 py-2 text-sm text-white/70">店の定休日です（予算・目標とも0円）。定休日の決まりは「定休日」の設定で変えられます。</p>
+          <button disabled={busy} onClick={() => run(setClosedDate(props.storeId, day.date, "open"), `${title} は営業にしました`)}
+            className="w-full rounded-xl bg-amber-400 py-2.5 font-semibold text-black disabled:opacity-50">この日だけ営業する</button>
+        </div>
+      ) : day.lockedByBudget ? (
         <p className="mt-4 rounded-lg bg-black/30 px-3 py-2 text-sm text-white/70">本部が予算で休みにした日です。目標でも休みになります（外せるのは本部だけ）。</p>
       ) : (
         <>

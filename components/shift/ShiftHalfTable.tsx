@@ -22,7 +22,7 @@ function partText(p: HPart) {
   return <>{tspan(p)}</>;
 }
 export type HDay = { date: string; dow: number; lunch: number; dinner: number; needLunch: number; needDinner: number; note?: string;
-  lunchMax?: number; dinnerMax?: number; wishLunch?: number; wishDinner?: number };
+  lunchMax?: number; dinnerMax?: number; wishLunch?: number; wishDinner?: number; closed?: boolean /* 店の定休日 */ };
 const CHECK_LABEL: Record<string, string> = { understaffed: "人数たりない", dayoff_conflict: "休み希望の日に出勤", minor_night: "18歳未満が22時以降", highschool: "高校生", no_birthday: "生年月日なし（18歳未満か不明）", by_request: "お願いで短い時間" };
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 const segText = (segs: { start: number; end: number }[]) => segs.map((s) => `${hhmm(s.start)}-${hhmm(s.end)}`).join(" / ");
@@ -246,7 +246,7 @@ export default function ShiftHalfTable(props: {
             <tr>
               <th className={`${nameCol} top-0 z-30 border-b border-white/15 px-2 py-1.5 text-xs font-medium text-white/80`}>名前</th>
               {props.days.map((d, di) => (
-                <th key={d.date} className="min-w-16 border-b border-l border-white/10 bg-[#141416] px-1 py-1 text-center sm:min-w-[72px]">
+                <th key={d.date} className={`min-w-16 border-b border-l border-white/10 px-1 py-1 text-center sm:min-w-[72px] ${d.closed ? "bg-[#2a2a2c]" : "bg-[#141416]"}`}>
                   {selMode ? (
                     <button onClick={() => toggleKeys(display.filter((p) => p.personId).map((p) => selKey(p.personId!, d.date)))} className="block w-full rounded hover:bg-white/10"
                       aria-label="この日を全員えらぶ">
@@ -258,6 +258,7 @@ export default function ShiftHalfTable(props: {
                     <div className={`text-sm font-bold ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{Number(d.date.slice(8, 10))} <span className="text-[10px] font-normal">{DOW[d.dow]}</span></div>
                     <div className="text-[10px] text-white/70">ラ {cov(d.lunch, d.lunchMax, d.needLunch, d.wishLunch)}</div>
                     <div className="text-[10px] text-white/70">デ {cov(d.dinner, d.dinnerMax, d.needDinner, d.wishDinner)}</div>
+                    {d.closed && <div className="mt-0.5 rounded bg-white/15 text-[9px] font-bold text-white/70">定休日</div>}
                     {d.note && <div className="mt-0.5 truncate text-[9px] text-amber-200/90" title={d.note}>📝{d.note}</div>}
                   </Link>
                   )}
@@ -292,7 +293,7 @@ export default function ShiftHalfTable(props: {
                       onPointerDown={(e) => { if (!selMode || !p.personId) return; dragging.current = { pi, di, x: e.clientX, y: e.clientY, moved: false, type: e.pointerType }; if (e.pointerType === "mouse") toggleKeys([selKey(p.personId, d.date)]); }}
                       onPointerEnter={(e) => { if (selMode && dragging.current && dragging.current.type === "mouse" && e.buttons === 1 && p.personId) selectRect(dragging.current.pi, dragging.current.di, pi, di); }}
                       onPointerUp={() => { const dr = dragging.current; if (selMode && dr && dr.type !== "mouse" && !dr.moved && p.personId) toggleKeys([selKey(p.personId, d.date)]); dragging.current = null; }}
-                      className={`relative min-w-16 touch-pan-y border-b border-l border-white/8 px-1 text-center align-middle select-none sm:min-w-[72px] ${cellCls(c)} ${selected ? "outline outline-2 -outline-offset-2 outline-sky-400" : ""} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
+                      className={`relative min-w-16 touch-pan-y border-b border-l border-white/8 px-1 text-center align-middle select-none sm:min-w-[72px] ${d.closed && !c?.parts.length ? "bg-white/[0.07]" : ""} ${cellCls(c)} ${selected ? "outline outline-2 -outline-offset-2 outline-sky-400" : ""} ${props.editable && p.personId ? "cursor-pointer hover:brightness-125" : ""}`} style={{ height: 52 }}>
                       {mixBands(c)}
                       {cellInner(c)}
                       {c?.reqText && <span className="absolute inset-x-0 bottom-0 truncate text-[10px] leading-tight text-white/55">{c.reqText}</span>}

@@ -334,6 +334,7 @@ export default function StorePageView(props: {
           <div className="mt-4 flex flex-wrap gap-2">
             {canBudget && show.budgetAdmin && <Link href={`/store/budget?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">予算を入力（本部）</Link>}
             {canTarget && <Link href={`/store/target?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">目標売上を入力（店長）</Link>}
+            {(canBudget || canTarget) && <Link href={`/store/closed-days?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">定休日</Link>}
             {show.pl && <Link href={`/store/pl?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">PLを入力/貼り付け</Link>}
           </div>
         );

@@ -170,6 +170,9 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
 
   type Cov = { business_date: string; built_lunch_min: number; built_lunch_max: number; built_dinner_min: number; built_dinner_max: number; wish_lunch_min: number; wish_dinner_min: number; need_lunch: number; need_dinner: number };
   const cmap = new Map(((counts ?? []) as Cov[]).map((c) => [d10(c.business_date), c]));
+  // 店の定休日（灰色の列・必要人数の判定に入れない。入力は止めない＝オープン前研修などがあるため）
+  const { data: closedRows } = await supabase.rpc("store_closed_days_in_range", { p_store: storeId, p_from: per.start, p_to: per.end });
+  const closedSet = new Set(((closedRows ?? []) as unknown[]).map((x) => d10(String(typeof x === "object" && x ? Object.values(x)[0] : x))));
   const days: HDay[] = [];
   const d0 = new Date(per.start + "T00:00:00Z"), dEnd = new Date(per.end + "T00:00:00Z");
   for (let d = new Date(d0); d <= dEnd; d.setUTCDate(d.getUTCDate() + 1)) {
@@ -177,7 +180,8 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
     days.push({ date: ds, dow: d.getUTCDay(),
       lunch: c?.built_lunch_min ?? 0, lunchMax: c?.built_lunch_max ?? 0, wishLunch: c?.wish_lunch_min ?? 0,
       dinner: c?.built_dinner_min ?? 0, dinnerMax: c?.built_dinner_max ?? 0, wishDinner: c?.wish_dinner_min ?? 0,
-      needLunch: c?.need_lunch ?? 0, needDinner: c?.need_dinner ?? 0, note: noteMap.get(ds) ?? "" });
+      needLunch: closedSet.has(ds) ? 0 : c?.need_lunch ?? 0, needDinner: closedSet.has(ds) ? 0 : c?.need_dinner ?? 0, note: noteMap.get(ds) ?? "",
+      closed: closedSet.has(ds) });
   }
 
   return (
