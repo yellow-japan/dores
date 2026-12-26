@@ -75,6 +75,11 @@ export default function DailyCalendar(props: {
             <p className={matches ? "text-emerald-300" : "text-rose-300"}>
               月の{label} {yen(props.monthAmount)} ／ 日の合計 {yen(total)} {matches ? "✓" : `✗（差 ${yen(total - props.monthAmount)}）`}
             </p>
+            {props.kind === "target" && (
+              <p className="text-xs text-white/75">
+                本部の予算 {yen(props.days.reduce((s, d) => s + (d.budget ?? 0), 0))} ／ 直近4週の同じ曜日の平均で数えると {yen(props.days.reduce((s, d) => s + (d.closed ? 0 : d.avg4w ?? 0), 0))}
+              </p>
+            )}
             <p className="text-xs text-white/60">
               手で直した日 {edited.length}日（{yen(edited.reduce((s, d) => s + (d.amount ?? 0), 0))}）・自動の日 {autoCount}日・休み {closed.length - ruleClosed.length}日・定休日 {ruleClosed.length}日
             </p>
@@ -91,7 +96,7 @@ export default function DailyCalendar(props: {
                   className={`min-h-[68px] rounded-lg border px-1 py-1 text-left ${d.closed ? "border-white/5 bg-white/5" : "border-white/10 bg-black/25 hover:bg-black/40"}`}>
                   <div className={`text-xs ${dayColor(d)}`}>{Number(d.date.slice(8))}{d.holiday && <span className="ml-1 text-[10px]">祝</span>}</div>
                   <Amount d={d} />
-                  {d.lastYear != null && <div className="text-[10px] text-white/40">前年 {yen(d.lastYear)}</div>}
+                  {props.kind === "target" ? <Refs d={d} /> : d.lastYear != null && <div className="text-[10px] text-white/40">前年 {yen(d.lastYear)}</div>}
                 </button>
               ) : <div key={`e${i}`} />)}
             </div>
@@ -106,7 +111,9 @@ export default function DailyCalendar(props: {
                     className={`flex w-full items-center justify-between border-b border-white/5 px-3 py-2 text-left last:border-b-0 ${d.closed ? "bg-white/5" : "bg-black/25"}`}>
                     <span className={`w-20 text-sm ${dayColor(d)}`}>{d.date.slice(5).replace("-", "/")}（{DOW[dowOf(d.date)]}）</span>
                     <span className="flex-1 text-right"><Amount d={d} /></span>
-                    <span className="w-24 text-right text-[10px] text-white/40">{d.lastYear != null ? `前年 ${yen(d.lastYear)}` : ""}</span>
+                    <span className="w-28 text-right text-[10px] leading-tight text-white/45">
+                      {props.kind === "target" ? <Refs d={d} /> : d.lastYear != null ? `前年 ${yen(d.lastYear)}` : ""}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -134,6 +141,17 @@ function dayColor(d: CalendarDay) {
   if (d.closed) return "text-white/40";
   const w = dowOf(d.date);
   return d.holiday || w === 0 ? "text-rose-300" : w === 6 ? "text-sky-300" : "text-white/75";
+}
+
+// 目標のときの参考：本部の予算と、直近4週の同じ曜日の平均
+function Refs({ d }: { d: CalendarDay }) {
+  if (d.closed) return null;
+  return (
+    <>
+      <div className="text-[10px] text-white/50">予算 {d.budget != null ? yen(d.budget) : "—"}</div>
+      <div className="text-[10px] text-white/50">4週 {d.avg4w != null ? yen(d.avg4w) : "—"}</div>
+    </>
+  );
 }
 
 function Amount({ d }: { d: CalendarDay }) {
@@ -170,6 +188,9 @@ function DayEditor(props: {
         {day.ruleClosed ? "定休日" : day.closed ? "休み" : day.edited ? "手で直した日" : "自動の日"}
         {day.lastYear != null && ` ・前年同日 ${yen(day.lastYear)}`}
       </p>
+      {props.kind === "target" && !day.closed && (
+        <p className="mt-1 text-xs text-white/70">本部の予算 {day.budget != null ? yen(day.budget) : "—"} ・ 直近4週の同じ曜日の平均 {day.avg4w != null ? yen(day.avg4w) : "—"}</p>
+      )}
 
       {day.ruleClosed ? (
         <div className="mt-4 space-y-2">
@@ -186,6 +207,12 @@ function DayEditor(props: {
             <input inputMode="numeric" value={val} onChange={(e) => setVal(e.target.value)} autoFocus
               className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-lg text-white" />
           </label>
+          {props.kind === "target" && (day.budget != null || day.avg4w != null) && (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button disabled={day.budget == null} onClick={() => setVal(String(Math.round(day.budget ?? 0)))} className="rounded-lg border border-white/15 bg-black/25 py-1.5 text-sm text-white/80 disabled:opacity-40">予算と同じにする</button>
+              <button disabled={day.avg4w == null} onClick={() => setVal(String(Math.round(day.avg4w ?? 0)))} className="rounded-lg border border-white/15 bg-black/25 py-1.5 text-sm text-white/80 disabled:opacity-40">4週の平均にする</button>
+            </div>
+          )}
           <div className="mt-2 grid grid-cols-4 gap-2">
             {[-10000, -1000, 1000, 10000].map((d) => (
               <button key={d} onClick={() => bump(d)} className="rounded-lg border border-white/15 bg-black/25 py-1.5 text-sm text-white/80">

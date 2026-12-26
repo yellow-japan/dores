@@ -21,11 +21,15 @@ export default async function TargetPage({ searchParams }: { searchParams: Promi
     supabase.from("store_budget").select("sales_budget").eq("store_id", storeId).eq("month", month).maybeSingle(),
     loadDailyCalendar(supabase, "target", storeId, month),
   ]);
+  // 月の見込み（直近4週の同じ曜日の平均 × その月の営業日）。日割りの行がまだ無い月は、定休日の決まりを見ずに全部の日で数える。
+  const hasRows = days.some((d) => d.amount != null || d.closed);
+  const avgVals = days.filter((d) => !(hasRows && d.closed)).map((d) => d.avg4w ?? null);
+  const avg4wMonth = avgVals.some((v) => v != null) ? avgVals.reduce<number>((s, v) => s + (v ?? 0), 0) : null;
   return (
     <TargetForm
       key={`${storeId}:${month}`}  // 店・月を変えたら入力欄を作り直す
       storeId={storeId} storeName={store?.name ?? "店舗"} month={month}
-      initial={tgt?.target_sales ?? null} budget={bud?.sales_budget ?? null}
+      initial={tgt?.target_sales ?? null} budget={bud?.sales_budget ?? null} avg4wMonth={avg4wMonth}
       calendar={<DailyCalendar kind="target" storeId={storeId} month={month}
         monthAmount={tgt?.target_sales != null ? Number(tgt.target_sales) : null} days={days} />}
     />
