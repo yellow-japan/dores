@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { BudgetRow, BudgetChange, CompanyPva, PvA, BudgetYear } from "@/lib/budget-admin";
 import { saveBudgetAdminBatch, loadBudgetDays, type BudgetInput } from "@/app/(main)/budget/actions";
+import { budgetDiff } from "@/lib/budget-compare";
 import StoreBg from "@/components/store/StoreBg";
 import DailyCalendar from "@/components/store/DailyCalendar";
 import type { CalendarDay } from "@/lib/daily-calendar";
@@ -87,19 +88,39 @@ export default function BudgetAdminView(props: {
     setVals((p) => ({ ...p, [id]: recompute({ ...p[id], [k]: v }, k) }));
 
   // 保存していない変更（店ごと）
+  //  サーバー（save_budget_admin）が保存する金額・客数・客単価と同じ計算で比べる（lib/budget-compare.ts）。
+  const curOf = (v: Row) => ({ sales: num(v.sales), costPct: num(v.costPct), laborPct: num(v.laborPct), profit: num(v.profit), guests: v.guests.trim() === "" ? null : Math.round(Number(v.guests)), avgSpend: num(v.avgSpend), guestsMode: v.mode });
   const changed = useMemo(() => {
-    const out: (BudgetInput & { row: BudgetRow })[] = [];
+    const out: (BudgetInput & { row: BudgetRow; fields: string[] })[] = [];
     for (const r of props.rows) {
       if (!r.canEdit) continue;
-      const v = vals[r.store_id];
-      const cur = { sales: num(v.sales), costPct: num(v.costPct), laborPct: num(v.laborPct), profit: num(v.profit), guests: v.guests.trim() === "" ? null : Math.round(Number(v.guests)), avgSpend: num(v.avgSpend), guestsMode: v.mode };
-      const same = cur.sales === r.sales && cur.profit === r.profit && cur.guests === r.guests && cur.avgSpend === r.avgSpend
-        && (cur.costPct ?? null) === (r.costRate == null ? null : Math.round(r.costRate * 10) / 10)
-        && (cur.laborPct ?? null) === (r.laborRate == null ? null : Math.round(r.laborRate * 10) / 10);
-      if (!same) out.push({ store_id: r.store_id, ...cur, row: r });
+      const v = vals[r.store_id]; if (!v) continue;
+      const cur = curOf(v);
+      const fields = budgetDiff(r, cur);
+      if (fields.length > 0) out.push({ store_id: r.store_id, ...cur, row: r, fields });
     }
     return out;
   }, [props.rows, vals]);
+  // 保存したあと：新しい行（router.refresh のあとの props.rows）で、その店の入力欄を作り直す
+  const resync = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const ids = resync.current; if (!ids) return;
+    resync.current = null;
+    setVals((prev) => {
+      const next = { ...prev };
+      for (const r of props.rows) {
+        if (!ids.has(r.store_id)) continue;
+        const fresh = fromRows([r])[r.store_id];
+        // 売上0などで人件費率が元にもどせないときは、入れてあった率をそのまま（金額は0円で同じ）
+        if (fresh.laborPct === "" && prev[r.store_id]?.laborPct) fresh.laborPct = prev[r.store_id].laborPct;
+        next[r.store_id] = fresh;
+        const left = budgetDiff(r, curOf(fresh));
+        if (left.length > 0) console.warn("[budget] 保存したのに差が残っています", r.store_id, left.join(","));
+      }
+      return next;
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.rows]);
   const dirty = changed.length > 0;
   const badPct = shown.some((r) => pctBad(vals[r.store_id].costPct) || pctBad(vals[r.store_id].laborPct));
 
@@ -175,7 +196,12 @@ export default function BudgetAdminView(props: {
     const res = await saveBudgetAdminBatch(valsMonth, changed.map((c) => ({ store_id: c.store_id, sales: c.sales, costPct: c.costPct, laborPct: c.laborPct, profit: c.profit, guests: c.guests, avgSpend: c.avgSpend, guestsMode: c.guestsMode })), fullRebuild);
     setBusy(false);
     setMsg(res.ok ? `${res.saved}店を保存しました（変更${res.changed}件・日割りも更新）` : `一部失敗：${res.errors.map((e) => e.error).join("、")}`);
-    if (res.saved > 0) { setFullRebuild(false); router.refresh(); }
+    if (res.saved > 0) {
+      // 保存できた店（失敗した店は入力を残す）を、新しい行で作り直す
+      const failed = new Set(res.errors.map((e) => e.store_id));
+      resync.current = new Set(changed.map((c) => c.store_id).filter((id) => !failed.has(id)));
+      setFullRebuild(false); router.refresh();
+    }
   }
 
   // Enter で下の店の同じ欄へ（Tab は右の欄へ＝ふつうのまま）
