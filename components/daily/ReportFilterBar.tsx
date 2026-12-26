@@ -26,8 +26,8 @@ export default function ReportFilterBar({
         <span className="min-h-11 rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm text-ink">{single.name}</span>
       ) : (
         <select value={storeId} onChange={(e) => go({ store: e.target.value })} className={inputCls}>
-          <option value="" className="bg-neutral-800">{allLabel}</option>
-          {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
+          <option value="" className="bg-white text-ink">{allLabel}</option>
+          {stores.map((s) => <option key={s.id} value={s.id} className="bg-white text-ink">{s.name}</option>)}
         </select>
       )}
       <input type="date" value={date} onChange={(e) => go({ date: e.target.value })} className={inputCls} />

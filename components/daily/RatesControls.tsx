@@ -33,8 +33,8 @@ export default function RatesControls({
       ) : (
         <select value={activeStore} onChange={(e) => go(activePeriod, e.target.value)}
           className="min-h-[40px] rounded-lg border border-white/15 bg-white/[0.06] px-2 text-sm text-white outline-none focus:border-white/40">
-          <option value="" className="bg-neutral-800">{allLabel}</option>
-          {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
+          <option value="" className="bg-white text-ink">{allLabel}</option>
+          {stores.map((s) => <option key={s.id} value={s.id} className="bg-white text-ink">{s.name}</option>)}
         </select>
       )}
     </div>
