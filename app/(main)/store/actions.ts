@@ -55,45 +55,68 @@ export async function resetDailyMonth(kind: "budget" | "target", storeId: string
   return { ok: !error, error: err(error) };
 }
 
-// PL：Excel貼り付けを「サーバー側で解析し直して」保存
+// PL：Excel貼り付けを「サーバー側で解析し直して」保存（会社の「読みかえの表」も使う）
 export async function savePlPaste(storeId: string, month: string, rawText: string, status: "draft" | "confirmed") {
   const supabase = await createClient();
-  const parsed = parsePlPaste(rawText);
-  const lines = pasteValuesToSave(parsed.matched);
+  const { data: aliases } = await supabase.from("pl_account_alias").select("alias, account_key");
+  const parsed = parsePlPaste(rawText, undefined, (aliases ?? []) as { alias: string; account_key: string }[]);
+  const lines: { key: string; amount: number | string | null }[] = pasteValuesToSave(parsed.matched);
 
   // ダイニーに1日でもあればダイニー優先。無い月だけExcelの売上/客数を上書き値に。
   const ms = monthStart(month);
   const me2 = new Date(new Date(ms + "T00:00:00Z").getTime() + 32 * 86400000).toISOString().slice(0, 7) + "-01";
   const { data: sd } = await supabase.from("store_daily_sales").select("net_sales, guests").eq("store_id", storeId).gte("business_date", ms).lt("business_date", me2);
   const diniiDays = (sd ?? []).length;
-  const salesOverride = diniiDays === 0 ? (parsed.matched["sales"] ?? null) : null;
-  const guestsOverride = diniiDays === 0 ? (parsed.matched["guests"] ?? null) : null;
+  if (diniiDays === 0) {
+    if (parsed.matched["sales"] != null) lines.push({ key: "sales_override", amount: parsed.matched["sales"] });
+    if (parsed.matched["guests"] != null) lines.push({ key: "guests_override", amount: parsed.matched["guests"] });
+  }
+  // まとめて書いた電気・ガス・水道は、分けた3つを空にする（二重にしない）
+  if (parsed.matched["utilities"] != null) for (const k of ["electricity", "gas", "water"]) if (parsed.matched[k] == null) lines.push({ key: k, amount: null });
 
-  const { error } = await supabase.rpc("save_pl", {
-    p_store: storeId, p_month: ms, p_lines: lines, p_status: status,
-    p_sales_override: salesOverride, p_guests_override: guestsOverride,
-  });
+  const { error } = await supabase.rpc("pl_save_lines", { p_store: storeId, p_month: ms, p_lines: lines, p_via: "paste" });
+  let error2: { message: string } | null = null;
+  if (!error && status === "confirmed") error2 = (await supabase.rpc("set_pl_status", { p_store: storeId, p_month: ms, p_status: "confirmed" })).error;
   if (!error) {
     await supabase.rpc("log_pl_import", {
       p_store: storeId, p_month: ms, p_matched: lines.length,
       p_unmatched: parsed.unmatched, p_warnings: [],
     });
   }
-  return { ok: !error, error: err(error), matched: lines.length, unmatched: parsed.unmatched };
+  return { ok: !error && !error2, error: err(error ?? error2), matched: lines.length, unmatched: parsed.unmatched };
 }
 
-// PL：手入力（科目→金額の配列）
-export async function savePlManual(storeId: string, month: string, lines: { key: string; amount: number | null }[], status: "draft" | "confirmed") {
+// PL：手入力の下書き保存（変わった科目だけ）。amount が null なら消す。key は科目、または sales_override/guests_override/sales_source。
+export async function savePlLines(storeId: string, month: string, lines: { key: string; amount: number | string | null }[]) {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("save_pl", {
-    p_store: storeId, p_month: monthStart(month), p_lines: lines, p_status: status, p_sales_override: null, p_guests_override: null,
-  });
-  return { ok: !error, error: err(error) };
+  const { data, error } = await supabase.rpc("pl_save_lines", { p_store: storeId, p_month: monthStart(month), p_lines: lines, p_via: "manual" });
+  return { ok: !error, error: err(error), changed: (data as { changed?: number } | null)?.changed ?? 0 };
+}
+
+// PL：前の月をまるごとコピー（売上・客数・在庫はコピーしない）
+export async function copyPlPrevMonth(storeId: string, month: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("pl_copy_prev_month", { p_store: storeId, p_month: monthStart(month) });
+  return { ok: !error, error: err(error), copied: (data as { copied?: number } | null)?.copied ?? 0 };
 }
 
 export async function setPlStatus(storeId: string, month: string, status: "draft" | "confirmed") {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_pl_status", { p_store: storeId, p_month: monthStart(month), p_status: status });
+  return { ok: !error, error: err(error) };
+}
+
+// PL：科目の読みかえを足す・外す（本部）
+export async function savePlAlias(alias: string, key: string, note: string | null) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_pl_alias", { p_alias: alias, p_key: key, p_note: note });
+  revalidatePath("/pl/aliases");
+  return { ok: !error, error: err(error) };
+}
+export async function removePlAlias(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_pl_alias", { p_id: id });
+  revalidatePath("/pl/aliases");
   return { ok: !error, error: err(error) };
 }
 

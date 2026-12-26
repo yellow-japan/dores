@@ -38,9 +38,10 @@ export const PL_ACCOUNTS: PlAccount[] = [
   { key: "recruiting_cost", name: "募集費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 52 },
   { key: "electricity", name: "電気代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 53, aliases: "電気" },
   { key: "gas", name: "ガス代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 54, aliases: "ガス" },
-  { key: "water", name: "水道代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 55, aliases: "水道,水道光熱費" },
+  { key: "water", name: "水道代", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 55, aliases: "水道" },
   // 旧 電気代・ガス代・水道代(utilities)・引当金(allowance) は見本に合わせて非表示（データは残す・貼り付け互換のため別名のみ）
-  { key: "utilities", name: "電気代・ガス代・水道代", section: "販管費", input_type: "manual", is_rate: false, in_pl: false, sort_order: 53 },
+  // utilities は「まとめて入れる」月だけ使う（入れたら電気・ガス・水道は空にする＝二重にならない）。販管費計には入る。
+  { key: "utilities", name: "電気・ガス・水道（まとめ）", section: "販管費", input_type: "manual", is_rate: false, in_pl: false, sort_order: 53, aliases: "水道光熱費,電気・ガス・水道,電気代・ガス代・水道代" },
   { key: "allowance", name: "引当金", section: "販管費", input_type: "manual", is_rate: false, in_pl: false, sort_order: 54 },
   { key: "legal_welfare", name: "法定福利費", section: "販管費", input_type: "manual", is_rate: true, in_pl: true, sort_order: 56 },
   { key: "welfare", name: "厚生費", section: "販管費", input_type: "manual", is_rate: false, in_pl: true, sort_order: 57 },
@@ -73,9 +74,9 @@ export const PL_ACCOUNTS: PlAccount[] = [
   { key: "business_days", name: "営業日数", section: "指標", input_type: "manual", is_rate: false, in_pl: true, sort_order: 101, aliases: "営業日" },
 ];
 
-// 販管費計に入る科目（人件費は含めない・計算科目は除く・表に出す科目だけ＝旧統合科目の二重計上を防ぐ）
-const SGA_KEYS = PL_ACCOUNTS.filter((a) => a.section === "販管費" && a.input_type !== "calc" && a.in_pl).map((a) => a.key);
-const LABOR_KEYS = ["salary", "help_adjust", "parttime_wage", "timee"];
+// 販管費計に入る科目（人件費は含めない・計算科目は除く・表に出す科目＋まとめの電気・ガス・水道）
+export const SGA_KEYS = PL_ACCOUNTS.filter((a) => a.section === "販管費" && a.input_type !== "calc" && (a.in_pl || a.key === "utilities")).map((a) => a.key);
+export const LABOR_KEYS = ["salary", "help_adjust", "parttime_wage", "timee"];
 
 export type PlComputeInput = {
   values: Record<string, number | null | undefined>; // 保存された科目の値（manual/fixed/貼り付け上書き）
@@ -148,6 +149,27 @@ export function computePl(input: PlComputeInput): PlComputed {
   return out;
 }
 
+// その月の月末在庫（貼り付けの合計 → 食材＋ドリンク）。何も無ければ null。次の月の月初在庫に使う。
+export function closeInventoryOf(v: Record<string, number | null | undefined>): number | null {
+  const c = num(v.close_inventory);
+  if (c != null) return c;
+  const f = num(v.food_inventory), d = num(v.drink_inventory);
+  return f == null && d == null ? null : z(f) + z(d);
+}
+
+// 売上・客数をどこから取るか：ダイニーに1日でもあればダイニー。ただし sales_source='manual'（取り込みが月の途中までの月）は帳票の上書き値。
+export function resolveSales(
+  daily: { sales: number | null; guests: number | null; has: boolean } | null | undefined,
+  st: { sales_override: number | null; guests_override: number | null; sales_source?: string | null } | null | undefined,
+): { sales: number | null; guests: number | null; source: "daily" | "manual" | "none" } {
+  const manual = st?.sales_source === "manual" || !daily?.has;
+  if (!manual && daily) return { sales: daily.sales, guests: daily.guests, source: "daily" };
+  const sales = st?.sales_override != null ? Number(st.sales_override) : null;
+  const guests = st?.guests_override != null ? Number(st.guests_override) : null;
+  if (sales == null && guests == null && daily?.has) return { sales: daily.sales, guests: daily.guests, source: "daily" };
+  return { sales, guests, source: sales == null && guests == null ? "none" : "manual" };
+}
+
 // 売上比（%）。is_rate 科目の表示用。売上が0/無しなら null。
 export function rateOfSales(amount: number | null, sales: number | null): number | null {
   if (amount == null || !sales || sales === 0) return null;
@@ -193,7 +215,8 @@ export type PlParseResult = {
 };
 
 // A1〜D50 のタブ区切りテキストを解析。accounts は科目マスタ（名前＋別名で照合）。
-export function parsePlPaste(text: string, accounts: PlAccount[] = PL_ACCOUNTS): PlParseResult {
+// extraAliases は会社ごとの「読みかえの表」(pl_account_alias)。科目マスタの別名より優先する。
+export function parsePlPaste(text: string, accounts: PlAccount[] = PL_ACCOUNTS, extraAliases: { alias: string; account_key: string }[] = []): PlParseResult {
   const byName = new Map<string, string>(); // normName -> key
   for (const a of accounts) {
     byName.set(normName(a.name), a.key);
@@ -201,6 +224,7 @@ export function parsePlPaste(text: string, accounts: PlAccount[] = PL_ACCOUNTS):
       byName.set(normName(al), a.key);
     }
   }
+  for (const x of extraAliases) if (x.alias?.trim()) byName.set(normName(x.alias), x.account_key);
   const lines = (text || "").replace(/\r/g, "").split("\n");
   const matched: Record<string, number> = {};
   const unmatched: string[] = [];

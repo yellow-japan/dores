@@ -72,7 +72,10 @@ export default function PlStatement({ data, accounts, storeName, month, navPath 
   }
 
   const row = (key: string, band?: boolean, indent?: boolean) => {
-    const a = accounts[key]; if (!a || !a.in_pl) return null;
+    const a = accounts[key]; if (!a) return null;
+    // 電気・ガス・水道（まとめ）は、入れた月があるときだけ1行で出す
+    if (key === "utilities") { if (!cols.some(({ col }) => col.computed.utilities != null)) return null; }
+    else if (!a.in_pl) return null;
     return (
       <tr key={key} className={band ? "bg-neutral-100 font-bold" : ""}>
         <td className={`sticky left-0 z-10 whitespace-nowrap px-3 py-1.5 text-left ${band ? "bg-neutral-100" : "bg-white"} ${indent ? "pl-6 text-ink-sub" : ""}`}>{a.name}</td>

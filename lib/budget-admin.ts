@@ -1,7 +1,7 @@
 // 本部「予算管理」のデータ読み込み（サーバー専用）。予算は既存 store_budget を流用。
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { monthStart, jstDate } from "@/lib/store-page";
-import { computePl } from "@/lib/pl";
+import { computePl, closeInventoryOf, resolveSales } from "@/lib/pl";
 import { fetchAllRows } from "@/lib/fetch-all";
 
 function addMonth(ms: string, n: number): string {
@@ -117,11 +117,14 @@ export async function loadCompanyPva(supabase: SupabaseClient, month: string): P
     supabase.from("store_budget").select(SEL).eq("month", ms),
     fetchAllRows((f, t) => supabase.from("store_daily_sales").select("store_id, business_date, net_sales, guests").gte("business_date", ms).lt("business_date", me).order("store_id").order("business_date").order("id").range(f, t)).then((data) => ({ data })),
     fetchAllRows((f, t) => supabase.from("store_budget_daily").select("store_id, business_date, amount").gte("business_date", ms).lt("business_date", me).order("store_id").order("business_date").order("id").range(f, t)).then((data) => ({ data })),
-    supabase.from("pl_statement").select("id, store_id, status, sales_override, guests_override").eq("month", ms),
+    supabase.from("pl_statement").select("id, store_id, month, status, sales_override, guests_override, sales_source").in("month", [ms, addMonth(ms, -1)]),
   ]);
-  const statements = (sts ?? []) as { id: string; store_id: string; sales_override: number | null; guests_override: number | null }[];
-  const { data: lines } = statements.length
-    ? { data: await fetchAllRows((f, t) => supabase.from("pl_line").select("statement_id, account_key, amount").in("statement_id", statements.map((x) => x.id)).order("statement_id").order("account_key").range(f, t)) }
+  type St = { id: string; store_id: string; month: string; sales_override: number | null; guests_override: number | null; sales_source: string | null };
+  const allSts = (sts ?? []) as St[];
+  const statements = allSts.filter((x) => x.month === ms);
+  const prevStMap = new Map(allSts.filter((x) => x.month !== ms).map((x) => [x.store_id, x]));
+  const { data: lines } = allSts.length
+    ? { data: await fetchAllRows((f, t) => supabase.from("pl_line").select("statement_id, account_key, amount").in("statement_id", allSts.map((x) => x.id)).order("statement_id").order("account_key").range(f, t)) }
     : { data: [] };
   const linesBy = new Map<string, Record<string, number | null>>();
   for (const l of (lines ?? []) as { statement_id: string; account_key: string; amount: number }[]) {
@@ -149,10 +152,13 @@ export async function loadCompanyPva(supabase: SupabaseClient, month: string): P
     const budgetToDate = through ? dl.filter((d) => d.business_date <= through).reduce((a, d) => a + (Number(d.amount) || 0), 0) : (dl.length ? 0 : null);
     // PL（月）：売上・客数はダイニーが1日でもあればダイニー
     const st = stMap.get(s.id);
-    const pl = st ? computePl({
+    const resolved = st ? resolveSales({ sales: actualSales, guests: days.reduce((a, d) => a + (Number(d.guests) || 0), 0), has: days.length > 0 }, st) : null;
+    const prevSt = prevStMap.get(s.id);
+    const pl = st && resolved ? computePl({
       values: linesBy.get(st.id) ?? {},
-      sales: days.length > 0 ? actualSales : st.sales_override,
-      guests: days.length > 0 ? days.reduce((a, d) => a + (Number(d.guests) || 0), 0) : st.guests_override,
+      sales: resolved.sales,
+      guests: resolved.guests,
+      prevCloseInventory: prevSt ? closeInventoryOf(linesBy.get(prevSt.id) ?? {}) : null,
     }) : null;
     const hasPl = pl != null;
     const rateOf = (v: number | null | undefined) => (pl && v != null && pl.sales ? v / pl.sales : null);

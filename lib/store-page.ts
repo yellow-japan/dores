@@ -1,7 +1,7 @@
 // 店舗ページのデータ読み込み（サーバー専用）。RLS/関数で見える範囲は守られる。
 // 数字が無いところは null を返し、画面で「まだデータがありません」を出す。
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { computePl, PL_ACCOUNTS, type PlComputed } from "@/lib/pl";
+import { computePl, closeInventoryOf, resolveSales, PL_ACCOUNTS, type PlComputed } from "@/lib/pl";
 import {
   computeYLeague, type YCategory, type YItem, type YBand, type YMetrics, type YLeagueResult,
 } from "@/lib/y-league";
@@ -264,18 +264,19 @@ async function monthlyDiniiTotals(supabase: SupabaseClient, storeId: string, ms:
 }
 
 async function loadPlComputed(supabase: SupabaseClient, storeId: string, ms: string): Promise<{ pl: PlComputed; status: "draft" | "confirmed" } | null> {
-  const { data: st } = await supabase.from("pl_statement").select("id, status, sales_override, guests_override").eq("store_id", storeId).eq("month", ms).maybeSingle();
+  const { data: sts } = await supabase.from("pl_statement").select("id, month, status, sales_override, guests_override, sales_source")
+    .eq("store_id", storeId).in("month", [ms, addMonth(ms, -1)]);
+  const st = ((sts ?? []) as { id: string; month: string }[]).find((x) => x.month === ms);
   if (!st) return null;
-  const { data: lines } = await supabase.from("pl_line").select("account_key, amount").eq("statement_id", (st as { id: string }).id);
+  const prevSt = ((sts ?? []) as { id: string; month: string }[]).find((x) => x.month !== ms);
+  const { data: lines } = await supabase.from("pl_line").select("statement_id, account_key, amount").in("statement_id", [st.id, ...(prevSt ? [prevSt.id] : [])]);
   const values: Record<string, number | null> = {};
-  for (const l of (lines ?? []) as { account_key: string; amount: number }[]) values[l.account_key] = l.amount;
+  const prevValues: Record<string, number | null> = {};
+  for (const l of (lines ?? []) as { statement_id: string; account_key: string; amount: number }[]) (l.statement_id === st.id ? values : prevValues)[l.account_key] = l.amount;
   const dinii = await monthlyDiniiTotals(supabase, storeId, ms);
-  const s = st as { status: "draft" | "confirmed"; sales_override: number | null; guests_override: number | null };
-  const pl = computePl({
-    values,
-    sales: dinii.days > 0 ? dinii.sales : s.sales_override,
-    guests: dinii.days > 0 ? dinii.guests : s.guests_override,
-  });
+  const s = st as unknown as { status: "draft" | "confirmed"; sales_override: number | null; guests_override: number | null; sales_source: string | null };
+  const resolved = resolveSales({ sales: dinii.sales, guests: dinii.guests, has: dinii.days > 0 }, s);
+  const pl = computePl({ values, sales: resolved.sales, guests: resolved.guests, prevCloseInventory: closeInventoryOf(prevValues) });
   return { pl, status: s.status };
 }
 

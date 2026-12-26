@@ -2,7 +2,7 @@
 // 売上・客数はダイニー優先（store_daily_sales 月合計）、無ければ pl_statement の上書き値。
 // 総労働時間は「手入力/Excel(pl_line) → 実績(打刻 actual_hours) → 予定(シフト labor_hours)」の順。
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { computePl, PL_ACCOUNTS, type PlComputed } from "@/lib/pl";
+import { computePl, closeInventoryOf, resolveSales, PL_ACCOUNTS, type PlComputed } from "@/lib/pl";
 
 export type LaborSource = "excel" | "actual" | "plan" | "none";
 export type PlColumn = {
@@ -28,6 +28,8 @@ export function monthShift(ms: string, n: number): string {
 const monthEnd = (ms: string) => { const d = new Date(monthShift(ms, 1) + "T00:00:00Z"); d.setUTCDate(0); return d.toISOString().slice(0, 10); };
 const z = (v: number | null) => (v == null ? 0 : v);
 
+type StmtRow = { id: string; month: string; status: "draft" | "confirmed"; sales_override: number | null; guests_override: number | null; sales_source: "auto" | "manual" | null };
+
 export async function buildPlStatement(supabase: SupabaseClient, storeId: string, month: string): Promise<PlStatementData> {
   const cur = month, prev = monthShift(month, -1), prevYear = monthShift(month, -12);
   // 月次売上・客数に必要な月（各列＋その前年）
@@ -51,8 +53,8 @@ export async function buildPlStatement(supabase: SupabaseClient, storeId: string
   // pl_statement + pl_line（各列＋open_inventory用に前月ぶん）
   const stMonths = [...new Set([cur, prev, prevYear, monthShift(cur, -1), monthShift(prev, -1), monthShift(prevYear, -1)])];
   const { data: stmts } = await supabase.from("pl_statement")
-    .select("id, month, status, sales_override, guests_override").eq("store_id", storeId).in("month", stMonths);
-  const stmtRows = (stmts ?? []) as { id: string; month: string; status: "draft" | "confirmed"; sales_override: number | null; guests_override: number | null }[];
+    .select("id, month, status, sales_override, guests_override, sales_source").eq("store_id", storeId).in("month", stMonths);
+  const stmtRows = (stmts ?? []) as StmtRow[];
   const ids = stmtRows.map((s) => s.id);
   const { data: lines } = ids.length
     ? await supabase.from("pl_line").select("statement_id, account_key, amount").in("statement_id", ids)
@@ -80,16 +82,8 @@ export async function buildPlStatement(supabase: SupabaseClient, storeId: string
     laborByMonth.set(mk, e);
   }
 
-  const salesOf = (m: string): number | null => {
-    const d = dailyByMonth.get(m);
-    if (d?.has) return d.sales;
-    const s = stmtByMonth.get(m); return s?.sales_override != null ? Number(s.sales_override) : null;
-  };
-  const guestsOf = (m: string): number | null => {
-    const d = dailyByMonth.get(m);
-    if (d?.has) return d.guests;
-    const s = stmtByMonth.get(m); return s?.guests_override != null ? Number(s.guests_override) : null;
-  };
+  const salesOf = (m: string) => resolveSales(dailyByMonth.get(m), stmtByMonth.get(m)).sales;
+  const guestsOf = (m: string) => resolveSales(dailyByMonth.get(m), stmtByMonth.get(m)).guests;
 
   function col(m: string): PlColumn {
     const vals = { ...valuesOf(m) };
@@ -105,7 +99,7 @@ export async function buildPlStatement(supabase: SupabaseClient, storeId: string
     else if (lab.actual != null && lab.actual > 0) { usedHours = Math.round(lab.actual * 100) / 100; laborSource = "actual"; }
     else if (lab.plan != null && lab.plan > 0) { usedHours = Math.round(lab.plan * 100) / 100; laborSource = "plan"; }
     if (usedHours != null) vals.labor_hours = usedHours;
-    const prevClose = valuesOf(monthShift(m, -1)).close_inventory ?? null;
+    const prevClose = closeInventoryOf(valuesOf(monthShift(m, -1)));
     const computed = computePl({ values: vals, sales, guests, foodSales: vals.food_sales ?? null, drinkSales: vals.drink_sales ?? null, prevCloseInventory: prevClose });
     const s = stmtByMonth.get(m);
     const yrSales = salesOf(monthShift(m, -12));
@@ -129,7 +123,7 @@ export const PL_MAIN_ORDER: { key: string; band?: boolean; indent?: boolean }[] 
   { key: "cost", band: true }, { key: "open_inventory", indent: true }, { key: "purchase", indent: true }, { key: "close_inventory", indent: true },
   { key: "gross_profit", band: true },
   { key: "labor_cost", band: true }, { key: "salary", indent: true }, { key: "help_adjust", indent: true }, { key: "parttime_wage", indent: true }, { key: "timee", indent: true },
-  { key: "transport" }, { key: "advertising" }, { key: "recruiting_cost" }, { key: "electricity" }, { key: "gas" }, { key: "water" },
+  { key: "transport" }, { key: "advertising" }, { key: "recruiting_cost" }, { key: "electricity" }, { key: "gas" }, { key: "water" }, { key: "utilities" },
   { key: "legal_welfare" }, { key: "welfare" }, { key: "depreciation" }, { key: "rent" }, { key: "repair" }, { key: "sanitation" },
   { key: "communication" }, { key: "supplies" }, { key: "tax_insurance" }, { key: "fee" }, { key: "royalty" }, { key: "hq_fee" },
   { key: "voucher" }, { key: "other" }, { key: "rd" },

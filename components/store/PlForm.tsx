@@ -1,130 +1,71 @@
 "use client";
+// PL の Excel 貼り付け（入力画面 PlEntryForm の「Excel貼り付け」タブ）。会社の「読みかえの表」も使って科目を読む。
 import { Fragment, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { PL_ACCOUNTS, parsePlPaste, pasteValuesToSave, computePl } from "@/lib/pl";
-import { savePlPaste, savePlManual, setPlStatus } from "@/app/(main)/store/actions";
-import StoreBg from "@/components/store/StoreBg";
+import { savePlPaste } from "@/app/(main)/store/actions";
+import { Button, softCls } from "@/components/ui/cream";
 
 const yen = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("ja-JP"));
 
-export default function PlForm(props: {
-  storeId: string; storeName: string; month: string;
-  initialValues: Record<string, number>; status: "draft" | "confirmed" | null; isMas: boolean;
+export default function PlPastePanel(props: {
+  storeId: string; month: string; aliases: { alias: string; account_key: string }[]; locked: boolean;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"paste" | "manual">("paste");
   const [raw, setRaw] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [values, setValues] = useState<Record<string, string>>(() => {
-    const v: Record<string, string> = {};
-    for (const [k, n] of Object.entries(props.initialValues)) v[k] = String(n);
-    return v;
-  });
 
   // 貼り付けプレビュー（クライアントで解析）
   const preview = useMemo(() => {
     if (!raw.trim()) return null;
-    const parsed = parsePlPaste(raw);
+    const parsed = parsePlPaste(raw, undefined, props.aliases);
     const toSave = pasteValuesToSave(parsed.matched);
     const vals: Record<string, number> = {};
     for (const { key, amount } of toSave) vals[key] = amount;
     const computed = computePl({ values: vals, sales: parsed.matched["sales"] ?? null, guests: parsed.matched["guests"] ?? null });
     return { parsed, computed };
-  }, [raw]);
+  }, [raw, props.aliases]);
 
   async function doPaste(status: "draft" | "confirmed") {
     setBusy(true); setMsg(null);
     const r = await savePlPaste(props.storeId, props.month, raw, status);
     setBusy(false);
-    setMsg(r.ok ? `保存しました（科目${r.matched}件${r.unmatched.length ? "・未対応" + r.unmatched.length : ""}）` : r.error ?? "保存に失敗しました");
-    if (r.ok) router.refresh();
-  }
-  async function doManual(status: "draft" | "confirmed") {
-    setBusy(true); setMsg(null);
-    const lines = PL_ACCOUNTS.filter((a) => a.input_type === "manual" || a.input_type === "fixed")
-      .map((a) => ({ key: a.key, amount: values[a.key]?.trim() ? Number(values[a.key].replace(/,/g, "")) : null }))
-      .filter((l) => l.amount != null);
-    const r = await savePlManual(props.storeId, props.month, lines, status);
-    setBusy(false);
-    setMsg(r.ok ? "保存しました" : r.error ?? "保存に失敗しました");
-    if (r.ok) router.refresh();
-  }
-  async function unconfirm() {
-    const r = await setPlStatus(props.storeId, props.month, "draft");
-    setMsg(r.ok ? "確定を解除しました" : r.error ?? "失敗しました");
-    if (r.ok) router.refresh();
+    setMsg(r.ok ? `保存しました（科目${r.matched}件${r.unmatched.length ? "・読めなかった科目" + r.unmatched.length : ""}）` : r.error ?? "保存に失敗しました");
+    if (r.ok) { setRaw(""); router.refresh(); }
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 pb-28 pt-4">
-      <StoreBg />
-      <Link href={`/store?s=${props.storeId}&tab=month`} className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ 店舗ページへ戻る</Link>
-      <h1 className="dores-title-cream mt-2 text-xl font-bold text-ink">PL — {props.storeName}</h1>
-      <p className="text-sm text-ink-sub">{props.month.slice(0, 7)}　{props.status === "confirmed" ? "確定済み" : props.status === "draft" ? "下書き" : "未入力"}</p>
-      {props.status === "confirmed" && props.isMas && (
-        <button onClick={unconfirm} className="mt-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">確定を解除（本部）</button>
-      )}
-
-      <div className="mt-3 flex gap-2">
-        <Tab on={mode === "paste"} onClick={() => setMode("paste")}>Excel貼り付け</Tab>
-        <Tab on={mode === "manual"} onClick={() => setMode("manual")}>手入力</Tab>
-      </div>
-
-      {mode === "paste" ? (
-        <div className="mt-3 space-y-3">
-          <p className="text-xs text-ink-sub">「PL作成ファイル」のPLシート（A1〜D50）をコピーして貼り付け → 読み取り → 保存。売上・客数はダイニー優先。</p>
-          <textarea value={raw} onChange={(e) => setRaw(e.target.value)} rows={6} placeholder="ここに貼り付け（タブ区切り）"
-            className="w-full rounded-xl border border-line bg-surface-soft p-3 text-sm text-ink" />
-          {preview && (
-            <div className="rounded-2xl border border-line bg-surface-soft p-3 text-sm">
-              <div className="mb-2 text-ink-sub">プレビュー（{Object.keys(preview.parsed.matched).length}科目を認識）</div>
-              <div className="grid grid-cols-3 gap-y-1 text-xs">
-                <div className="text-ink-sub">科目</div><div className="text-right text-ink-sub">読み取り</div><div className="text-right text-ink-sub">計算値</div>
-                {["sales", "cost", "gross_profit", "labor_cost", "sga_total", "operating_profit"].map((k) => {
-                  const a = PL_ACCOUNTS.find((x) => x.key === k)!;
-                  return (
-                    <Fragment key={k}>
-                      <div className="text-ink">{a.name}</div>
-                      <div className="text-right text-ink-sub">{k in preview.parsed.matched ? yen(preview.parsed.matched[k]) : "—"}</div>
-                      <div className="text-right text-ink">{yen(preview.computed[k] ?? null)}</div>
-                    </Fragment>
-                  );
-                })}
-              </div>
-              {preview.parsed.unmatched.length > 0 && (
-                <div className="mt-2 rounded-lg bg-surface-soft p-2 text-xs text-accent-strong">未対応の科目：{preview.parsed.unmatched.join("、")}（無視して保存できます）</div>
-              )}
-            </div>
+    <div className="flex flex-col gap-3">
+      <p className="m-0 text-sm text-ink-sub">「PL作成ファイル」のPLシート（A1〜D50）をコピーして貼り付けます。科目の名前で読みます（読みかえの表も使います）。売上・客数は取り込みがある月は取り込みの数字を使います。</p>
+      <textarea value={raw} onChange={(e) => setRaw(e.target.value)} rows={6} placeholder="ここに貼り付け（タブ区切り）" disabled={props.locked}
+        className="w-full rounded-xl border border-line bg-white p-3 text-base text-ink outline-none focus:border-accent" />
+      {preview && (
+        <div className={`${softCls} p-3 text-sm`}>
+          <div className="mb-2 text-ink-sub">読み取り（{Object.keys(preview.parsed.matched).length}科目）</div>
+          <div className="grid grid-cols-3 gap-y-1 text-sm">
+            <div className="text-ink-sub">科目</div><div className="text-right text-ink-sub">読み取り</div><div className="text-right text-ink-sub">計算</div>
+            {["sales", "cost", "gross_profit", "labor_cost", "sga_total", "operating_profit"].map((k) => {
+              const a = PL_ACCOUNTS.find((x) => x.key === k)!;
+              return (
+                <Fragment key={k}>
+                  <div className="text-ink">{a.name}</div>
+                  <div className="text-right tabular-nums text-ink-sub">{k in preview.parsed.matched ? yen(preview.parsed.matched[k]) : "—"}</div>
+                  <div className="text-right tabular-nums text-ink">{yen(preview.computed[k] ?? null)}</div>
+                </Fragment>
+              );
+            })}
+          </div>
+          {preview.parsed.unmatched.length > 0 && (
+            <div className="mt-2 text-sm text-accent-strong">読めなかった科目：{preview.parsed.unmatched.join("、")}（そのまま保存できます。本部は「科目の読みかえ」で足せます）</div>
           )}
-          <div className="flex gap-2">
-            <button onClick={() => doPaste("draft")} disabled={busy || !raw.trim()} className="flex-1 rounded-xl border border-line bg-surface py-3 text-ink disabled:opacity-40">下書き保存</button>
-            <button onClick={() => doPaste("confirmed")} disabled={busy || !raw.trim()} className="flex-1 rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-40">確定して保存</button>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-3 space-y-3">
-          <p className="text-xs text-ink-sub">固定費などを直接入力（計算科目は自動）。売上・客数はダイニー優先。</p>
-          <div className="space-y-2 rounded-2xl border border-line bg-surface p-3">
-            {PL_ACCOUNTS.filter((a) => (a.input_type === "manual" || a.input_type === "fixed") && a.in_pl).map((a) => (
-              <label key={a.key} className="flex items-center justify-between gap-2">
-                <span className="text-sm text-ink-sub">{a.name}</span>
-                <input inputMode="numeric" value={values[a.key] ?? ""} onChange={(e) => setValues({ ...values, [a.key]: e.target.value })}
-                  className="w-32 rounded-lg border border-line bg-surface px-2 py-1.5 text-right text-ink" />
-              </label>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <button onClick={() => doManual("draft")} disabled={busy} className="flex-1 rounded-xl border border-line bg-surface py-3 text-ink disabled:opacity-40">下書き保存</button>
-            <button onClick={() => doManual("confirmed")} disabled={busy} className="flex-1 rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-40">確定して保存</button>
-          </div>
         </div>
       )}
-      {msg && <p className="mt-3 text-sm text-accent-strong">{msg}</p>}
+      <div className="flex gap-2">
+        <Button kind="secondary" className="flex-1" onClick={() => doPaste("draft")} disabled={busy || props.locked || !raw.trim()}>下書き保存</Button>
+        <Button kind="primary" className="flex-1" onClick={() => doPaste("confirmed")} disabled={busy || props.locked || !raw.trim()}>確定して保存</Button>
+      </div>
+      {msg && <p className="m-0 text-sm text-accent-strong">{msg}</p>}
     </div>
   );
-}
-function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm ${on ? "bg-accent text-white" : "border border-line bg-surface text-ink"}`}>{children}</button>;
 }
