@@ -39,7 +39,7 @@ export default async function TimecardReviewPage({ searchParams }: { searchParam
   return (
     <div className="mx-auto w-full max-w-md px-2 pb-28 pt-3">
       {stores.length > 1 && (
-        <div className="mb-2 flex flex-wrap gap-1.5">
+        <div className="mb-2 flex flex-wrap gap-1.5 rounded-[18px] border border-line bg-surface p-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
           {stores.map((s) => <Link key={s.id} href={`/timecard/review?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === store.id ? "bg-accent font-bold text-white" : "border border-line bg-surface text-ink"}`}>{s.name}</Link>)}
         </div>
       )}

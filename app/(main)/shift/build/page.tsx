@@ -15,9 +15,9 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   const supabase = await createClient();
   const [states, stores] = await Promise.all([featureStates(supabase), getViewableStores(supabase)]);
   if (stateOf(states, "shifts") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">シフトはまだ使えません。</div>;
+    return <div className="mx-auto max-w-md p-6 text-ink">シフトはまだ使えません。</div>;
   }
-  if (stores.length === 0) return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+  if (stores.length === 0) return <div className="mx-auto max-w-md p-6 text-ink">見られる店舗がありません。</div>;
   const store = stores.find((s) => s.id === sp.s) ?? stores[0];
   const storeId = store.id;
   const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
@@ -185,12 +185,13 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   }
 
   return (
-    <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-4 pb-[calc(130px+env(safe-area-inset-bottom))] pt-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
-        <h1 className="text-xl font-bold text-white">シフト作成</h1>
-        <Link href={`/shift/manage?s=${storeId}`} className="ml-auto rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">希望の確認</Link>
-        <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">設定</Link>
+    <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-4 pb-[calc(200px+env(safe-area-inset-bottom))] pt-4 sm:pb-[calc(130px+env(safe-area-inset-bottom))]">
+      {/* 見出しはカードの上に（写真の上にじかに置かない） */}
+      <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-line bg-surface px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+        <Link href="/store" className="flex min-h-11 items-center text-sm text-ink-sub">‹ 店舗</Link>
+        <h1 className="m-0 font-serif text-xl font-semibold text-ink">シフト作成</h1>
+        <Link href={`/shift/manage?s=${storeId}`} className="ml-auto flex min-h-11 items-center rounded-lg border border-line bg-surface-soft px-2.5 text-xs font-bold text-ink">希望の確認</Link>
+        <Link href={`/shift/settings?s=${storeId}`} className="flex min-h-11 items-center rounded-lg border border-line bg-surface-soft px-2.5 text-xs font-bold text-ink">設定</Link>
       </div>
       <ShiftHalfTable
         key={`${storeId}:${per.start}`}  // 店・半月を変えたら締切・並び順などの状態を作り直す

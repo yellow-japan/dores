@@ -21,13 +21,15 @@ export default async function MainLayout({ children }: { children: React.ReactNo
 
   const backgroundUrl = await backgroundUrlFor(supabase, shell.backgroundPath);
   const me = shell.personId;
-  const showReport = widgetAvailable(states, "dailyReport");
+  // 日報のドック。アルバイトで店のシフトがオンなら、日報のかわりにシフトを出す（下の showShift）
+  const showShift0 = widgetAvailable(states, "shift") && !!shell.personId && shell.useShifts;
+  const showReport = widgetAvailable(states, "dailyReport") && !(shell.isPart && showShift0);
   // タスクのドックは、会社で使える＆本人が社員のときだけ
   const showTasks = widgetAvailable(states, "task") && !!me && shell.canUseTasks;
   // カレンダーのドックは、会社で使えるとき
   const showCalendar = widgetAvailable(states, "calendar");
   // シフトのドックは、会社で使える＆本人の店の use_shifts がオンのとき（店ごと）
-  const showShift = widgetAvailable(states, "shift") && !!me && shell.useShifts;
+  const showShift = showShift0;
   // 本人ページ（マイページ・前の PRIVATE）は全員に出す（本部・運営も通知を受け取る側なので。代表決定 2026-12-12）
   const showPrivate = true;
   // 通知のベル（未確認件数）は、通知が使える会社の社員以上。アルバイトは「店の」シフトがオンのときだけ（シフトの通知を受け取るため）。

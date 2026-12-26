@@ -301,11 +301,20 @@ export default function StorePageView(props: {
   const curMs = props.today ? props.today.slice(0, 7) + "-01" : selMonth;
   const goMonth = (ms: string) => router.push(`/store?s=${selectedId}${ms === curMs ? "" : `&m=${ms.slice(0, 7)}`}`, { scroll: false });
   const ts = data.todaySummary;
+  // タブを切りかえたとき：上にくっついているなら、タブの元の場所までもどす（下のカードの見出しがタブにかぶらないように）
+  const pickTab = (k: string) => {
+    setTab(k);
+    const el = tabsRef.current;
+    if (el && fixedAt) {
+      const y = el.getBoundingClientRect().top + window.scrollY - fixedAt.top;
+      window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
+    }
+  };
   const tabBar = (
     <div className="rounded-[14px] bg-[#FFF8F0] p-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
       <div className="flex gap-1 rounded-xl bg-[#F7E3CC] p-1" role="tablist" aria-label="店舗ページのタブ">
         {TABS.map((t) => (
-          <button key={t.k} onClick={() => setTab(t.k)} role="tab" aria-selected={tabOn === t.k}
+          <button key={t.k} onClick={() => pickTab(t.k)} role="tab" aria-selected={tabOn === t.k}
             className={`min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-[9px] px-1 text-[13px] font-bold text-[#1A1A1A] ${tabOn === t.k ? "bg-[#FFF8F0] shadow-sm" : ""}`}>{t.label}</button>
         ))}
       </div>
@@ -561,7 +570,7 @@ function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-[#1A1A1A]">{m.name}</span>
-                        {m.isNew && <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-black">NEW 採用</span>}
+                        {m.isNew && <span className="rounded bg-[#DB6010] px-1.5 py-0.5 text-xs font-bold text-white">新しく入った人</span>}
                         {m.pending && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-[#A6470A]">退職予定 {m.pending.replaceAll("-", "/")}</span>}
                         {m.transfer && <TransferCancelBadge reservationId={m.transfer.id} label={`${m.transfer.on.slice(5).replaceAll("-", "/")}〜 ${m.transfer.toName}へ`} canCancel={!!canRetire} />}
                       </div>
