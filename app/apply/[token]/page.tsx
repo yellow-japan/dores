@@ -15,7 +15,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   return (
     <div className="relative min-h-dvh">
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-800 via-slate-900 to-black" />
+      <div aria-hidden className="dores-bg -z-10 bg-gradient-to-b from-slate-800 via-slate-900 to-black" />
       <main className="mx-auto w-full max-w-lg px-4 py-8">
         <div className="mb-5 text-center">
           <p className="text-lg font-black tracking-wide text-white">DO&rsquo;reS</p>
