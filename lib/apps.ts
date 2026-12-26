@@ -22,6 +22,7 @@ export const FEATURE_HREF: Record<string, string> = {
   budget_admin: "/budget",
   shifts: "/shift",
   timecard: "/timecard",
+  library: "/library",
 };
 
 // まだ画面が無い機能（準備中で出す。available にはしない想定）。
