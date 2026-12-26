@@ -91,31 +91,22 @@ const STATUS: Record<string, { label: string; fg: string; bg: string; dot: strin
   help: { label: "ヘルプ", fg: "#FFFFFF", bg: "#5B2908", dot: "#5B2908" },
 };
 export function ShiftToday({ sh, href }: { sh: NonNullable<TodaySummary["shift"]>; href: string }) {
-  const short = sh.hours.filter((x) => x.need != null && x.have < x.need);
-  const max = Math.max(1, ...sh.hours.map((x) => Math.max(x.have, x.need ?? 0)));
-  const msg = sh.people.length === 0 ? "" : short.length === 0 ? "足りています"
-    : short.length === 1 ? `${short[0].h}時台が${short[0].need! - short[0].have}人たりない`
-    : `${short.length}つの時間帯がたりない（${short[0].h}時台など）`;
+  // 時間ごとの人数だけを出す（「足りない時間」の表示はしない・代表 2026-12-26）
+  const max = Math.max(1, ...sh.hours.map((x) => x.have));
   return (
-    <TCard title="今日のシフト" right={msg && <span className="text-[13px] font-bold" style={{ color: short.length ? SC.red : SC.green }}>{msg}</span>}>
+    <TCard title="今日のシフト" right={sh.people.length > 0 && <span className="text-[13px] font-bold" style={{ color: SC.sub }}>{sh.people.length}人</span>}>
       {sh.people.length === 0 ? (
         <p className="m-0 text-sm" style={{ color: SC.sub }}>{sh.use_shifts ? "今日のシフトはまだありません。" : "この店はシフトをまだ使っていません。"}</p>
       ) : (
         <>
-          <div className="flex h-[78px] items-end gap-1" aria-label="時間ごとの人数（足りている・足りない）">
-            {sh.hours.map((x) => {
-              const lack = x.need != null && x.have < x.need;
-              return (
-                <div key={x.h} className="flex min-w-0 flex-1 flex-col items-center gap-[3px]" title={`${x.h}時台 ${x.have}人${x.need != null ? `（必要${x.need}人）` : ""}`}>
-                  <div className="w-full rounded" style={{ height: `${Math.max(4, Math.round((Math.max(x.have, lack ? x.need! : 0) / max) * 58))}px`, background: lack ? "#F3D2B0" : x.have ? SC.accent : SC.soft, border: lack ? `1px dashed ${SC.red}` : undefined }} />
-                  <span className="text-[10px]" style={{ color: SC.sub }}>{x.h}</span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex gap-3 text-xs" style={{ color: SC.body }}>
-            <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-[3px] align-middle" style={{ background: SC.accent }} />足りている</span>
-            <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-[3px] align-middle" style={{ background: "#F3D2B0", border: `1px dashed ${SC.red}` }} />足りない</span>
+          <div className="flex h-[78px] items-end gap-1" aria-label="時間ごとの人数">
+            {sh.hours.map((x) => (
+              <div key={x.h} className="flex min-w-0 flex-1 flex-col items-center gap-[3px]" title={`${x.h}時台 ${x.have}人`}>
+                <span className="text-[10px] font-bold" style={{ color: SC.body }}>{x.have || ""}</span>
+                <div className="w-full rounded" style={{ height: `${Math.max(4, Math.round((x.have / max) * 50))}px`, background: x.have ? SC.accent : SC.soft }} />
+                <span className="text-[10px]" style={{ color: SC.sub }}>{x.h}</span>
+              </div>
+            ))}
           </div>
           <div className="flex flex-col">
             {sh.people.map((p, i) => {
