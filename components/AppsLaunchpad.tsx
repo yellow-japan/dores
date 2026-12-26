@@ -81,7 +81,7 @@ export default function AppsLaunchpad({
 
       {filtered.map((g) => (
         <section key={g.code}>
-          <h2 className="mb-2 text-sm font-bold text-white/85">{g.label}</h2>
+          <h2 className="dores-label mb-2 text-sm font-bold text-white/90">{g.label}</h2>
           <div className="grid grid-cols-4 gap-3">
             {g.items.map((it) => {
               const Icon = iconOf(it.key);

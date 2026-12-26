@@ -48,12 +48,12 @@ export default function StoreStatusAdmin({ initial, today }: { initial: StoreSta
         <Link href="/store" className="text-sm text-white/70 hover:text-white">← 全店一覧</Link>
         <h1 className="dores-title text-xl font-black text-white">店の状態・オープン日</h1>
       </div>
-      <p className="text-xs text-white/55">準備中（オープン前）の店は全店一覧の合計に入りません。営業中にすると一覧に出ます。変えられるのは本部だけです。</p>
+      <p className="rounded-xl border border-white/10 bg-black/85 px-3 py-2 text-xs text-white/75">準備中（オープン前）の店は全店一覧の合計に入りません。営業中にすると一覧に出ます。変えられるのは本部だけです。</p>
       {err && <p className="rounded-lg bg-rose-600/90 px-3 py-2 text-sm text-white">{err}</p>}
 
       {areas.map((an) => (
         <section key={an} className="space-y-2">
-          <h2 className="text-xs font-bold text-white/60">{an}</h2>
+          <h2 className="dores-label text-xs font-bold text-white/85">{an}</h2>
           <div className="space-y-2">
             {rows.filter((r) => (r.area_name ?? "エリア未設定") === an).map((r) => {
               const overdue = r.status === "preparing" && r.opened_on && r.opened_on < today;
