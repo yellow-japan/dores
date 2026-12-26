@@ -64,7 +64,7 @@ export default async function HomePage() {
   const shiftFlags = show.shift && me ? await myStoreShiftFlags(supabase, me.id) : { storeId: null, useShifts: false, useTimecard: false };
 
   // 4つの小窓（日報・タスク・シフト・カレンダー）は互いに独立なので並行で用意する（以前は順番待ちだった）。
-  const [daily, tasks, shiftHome, agenda] = await Promise.all([
+  const [daily, tasks, shiftHome, agenda, myDepts] = await Promise.all([
     // 「今日の日報」：日報が使える＆本人が社員＆「書かない人」でないときだけ
     (async (): Promise<Parameters<typeof HomeView>[0]["daily"]> => {
       if (!(show.dailyReport && me)) return null;
@@ -134,6 +134,13 @@ export default async function HomePage() {
         next: a.next ? { title: a.next.title, date: a.next.occurrence_date, time: a.next.all_day ? "終日" : a.next.start, color: a.next.type_color, status: a.next.status } : null,
       };
     })(),
+    // 「部署」：部署ページが使えて、所属・責任者の部署があるときだけ（本部の「全部見られる」は出さない）
+    (async (): Promise<{ id: string; name: string }[]> => {
+      if (!me || stateOf(states, "dept_page") !== "available") return [];
+      const { data } = await supabase.rpc("my_departments");
+      return ((data ?? []) as { id: string; name: string; is_member: boolean; is_lead: boolean }[])
+        .filter((d) => d.is_member || d.is_lead).map((d) => ({ id: d.id, name: d.name }));
+    })(),
   ]);
 
   // 通知の「許可してください」案内：通知が使える会社の、区分アルバイト以外（社員）にだけ
@@ -157,6 +164,7 @@ export default async function HomePage() {
         agenda={agenda}
         shiftHome={shiftHome}
         showHqPeoplePower={showHqPeoplePower}
+        myDepts={myDepts}
       />
     </div>
   );

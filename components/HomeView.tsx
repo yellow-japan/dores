@@ -33,6 +33,7 @@ type Props = {
     next: { title: string; date: string; time: string; color: string; status: string } | null;
   } | null;
   showHqPeoplePower?: boolean; // 本部：会社/個人の人材力＋見え方の確認
+  myDepts?: { id: string; name: string }[]; // 所属・責任者の部署（部署ページへの入口）
 };
 
 function hm(time: string): string {
@@ -63,7 +64,7 @@ const DEFAULT_LAYOUT: HomeWidget[] = [
   { widget_key: "myPeoplePower", size: "large", enabled: true },
 ];
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, shiftHome, showHqPeoplePower }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, shiftHome, showHqPeoplePower, myDepts }: Props) {
   // 立場の並び順で、使える＆ONの部品だけを集める。tile＝小窓 / block＝横いっぱい。
   const TILE = new Set(["calendar", "myStore", "shift", "task", "apps", "store", "people", "recruiting", "peopleAnalytics"]);
   const visible = (layout && layout.length > 0 ? layout : DEFAULT_LAYOUT)
@@ -173,6 +174,15 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         <h1 className="mt-1 text-2xl font-bold text-white drop-shadow">おかえりなさい、{userName}さん</h1>
       </section>
       {showHqPeoplePower && <HqPeoplePower />}
+      {myDepts && myDepts.length > 0 && (
+        <section className="flex flex-wrap gap-2">
+          {myDepts.map((d) => (
+            <Link key={d.id} href={`/dept/${d.id}`} className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-white/12 bg-black/55 px-3.5 text-sm font-bold text-white transition hover:bg-black/65">
+              <IconUser className="h-4 w-4 text-white/80" />部署：{d.name} ›
+            </Link>
+          ))}
+        </section>
+      )}
       {blocks}
       <p className="text-xs text-white/40">
         ホームに出す部品・大きさ・並びは、DO&rsquo;reS の運営が立場ごとに決めます。ほかの機能は下の「機能」から。

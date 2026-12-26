@@ -22,6 +22,7 @@ export const FEATURE_HREF: Record<string, string> = {
   budget_admin: "/budget",
   shifts: "/shift",
   timecard: "/timecard",
+  dept_page: "/dept",
   library: "/library",
 };
 
