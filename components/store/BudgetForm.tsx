@@ -44,36 +44,36 @@ export default function BudgetForm(props: {
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4 md:max-w-2xl">
       <StoreBg />
-      <Link href={`/store?s=${props.storeId}&tab=month`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
-      <h1 className="mt-2 text-xl font-bold text-white">予算（本部）— {props.storeName}</h1>
-      <p className="text-sm text-white/55">{props.month.slice(0, 7)} の予算</p>
+      <Link href={`/store?s=${props.storeId}&tab=month`} className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ 店舗ページへ戻る</Link>
+      <h1 className="dores-title-cream mt-2 text-xl font-bold text-ink">予算（本部）— {props.storeName}</h1>
+      <p className="text-sm text-ink-sub">{props.month.slice(0, 7)} の予算</p>
 
-      <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
+      <div className="mt-4 space-y-3 rounded-2xl border border-line bg-surface-soft p-4 ">
         <Field label="売上予算（税抜・円）" value={sales} onChange={setSales} />
         <Field label="営業利益予算（円）" value={profit} onChange={setProfit} />
         <Field label="予算原価率（%）" value={costRate} onChange={setCostRate} />
         <Field label="客数予算（任意）" value={guests} onChange={setGuests} />
-        <button onClick={save} disabled={busy} className="w-full rounded-xl bg-amber-400 py-3 font-semibold text-black disabled:opacity-50">
+        <button onClick={save} disabled={busy} className="w-full rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-50">
           {busy ? "保存中…" : "予算を保存"}
         </button>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
-        <h2 className="mb-2 text-[15px] font-semibold text-white">曜日の重み（日割り）</h2>
-        <p className="mb-3 text-xs text-white/50">初期はすべて1。祝日は「祝」で設定（初期は土日と同じ考え方）。変えると予算・目標の日割りが配分し直されます。</p>
+      <div className="mt-4 rounded-2xl border border-line bg-surface-soft p-4 ">
+        <h2 className="mb-2 text-[15px] font-semibold text-ink">曜日の重み（日割り）</h2>
+        <p className="mb-3 text-xs text-ink-sub">初期はすべて1。祝日は「祝」で設定（初期は土日と同じ考え方）。変えると予算・目標の日割りが配分し直されます。</p>
         <div className="space-y-2">
           {[1, 2, 3, 4, 5, 6, 0, 7].map((wd) => (
             <div key={wd} className="flex items-center gap-2">
-              <span className="w-8 text-sm text-white/80">{DOW[wd]}</span>
+              <span className="w-8 text-sm text-ink">{DOW[wd]}</span>
               <input inputMode="decimal" value={weights[wd]} onChange={(e) => setWeights({ ...weights, [wd]: e.target.value })}
-                className="w-20 rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white" />
-              <button onClick={() => saveW(wd)} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/80">保存</button>
+                className="w-20 rounded-lg border border-line bg-surface px-2 py-1.5 text-ink" />
+              <button onClick={() => saveW(wd)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">保存</button>
             </div>
           ))}
         </div>
       </div>
 
-      {msg && <p className="mt-3 text-sm text-amber-300">{msg}</p>}
+      {msg && <p className="mt-3 text-sm text-accent-strong">{msg}</p>}
       {props.calendar}
     </div>
   );
@@ -82,9 +82,9 @@ export default function BudgetForm(props: {
 function Field({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <label className="block">
-      <span className="text-sm text-white/70">{label}</span>
+      <span className="text-sm text-ink-sub">{label}</span>
       <input inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" />
+        className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink" />
     </label>
   );
 }

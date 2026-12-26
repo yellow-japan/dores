@@ -20,20 +20,20 @@ export default function TypeCheckRating({ personId, current, hidden }: { personI
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3">
-      <p className="text-sm font-bold text-white">見立て（店長）</p>
-      <p className="mt-0.5 text-xs text-white/55">
+    <div className="mt-3 rounded-xl border border-line bg-surface p-3">
+      <p className="text-sm font-bold text-ink">見立て（店長）</p>
+      <p className="mt-0.5 text-xs text-ink-sub">
         {hidden ? "ふだんの様子から、いちばん近いタイプを1つ選んでください。選ぶと、スタッフで試した診断の結果が見られます。" : "ふだんの様子から見て、いちばん近いタイプ（あとで直せます）。"}
       </p>
       <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {ORDER.map((k) => (
           <button key={k} type="button" disabled={busy} onClick={() => pick(k)}
-            className={`min-h-10 rounded-lg border px-2 text-sm ${current === k ? "border-amber-300 bg-amber-300 font-bold text-black" : "border-white/15 bg-black/25 text-white/85"}`}>
+            className={`min-h-10 rounded-lg border px-2 text-sm ${current === k ? "border-accent/40 bg-amber-300 font-bold text-ink" : "border-line bg-surface text-ink"}`}>
             {TYPES[k].emoji} {TYPES[k].name}
           </button>
         ))}
       </div>
-      {msg && <p className="mt-2 text-xs text-amber-300">{msg}</p>}
+      {msg && <p className="mt-2 text-xs text-accent-strong">{msg}</p>}
     </div>
   );
 }

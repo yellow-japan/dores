@@ -64,29 +64,29 @@ export default function NotificationSettings({ vapidPublicKey }: { vapidPublicKe
   }
 
   if (!vapidPublicKey) {
-    return <p className="text-sm text-white/55">通知はまもなく使えます（準備中）。</p>;
+    return <p className="text-sm text-ink-sub">通知はまもなく使えます（準備中）。</p>;
   }
   if (!supported) {
-    return <p className="text-sm text-white/55">この端末では通知を使えません。iPhone は「ホーム画面に追加」したアプリから開くと使えます。</p>;
+    return <p className="text-sm text-ink-sub">この端末では通知を使えません。iPhone は「ホーム画面に追加」したアプリから開くと使えます。</p>;
   }
 
   return (
     <div className="space-y-3">
       {subscribed ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-emerald-400/20 px-2.5 py-1 text-xs font-bold text-emerald-200">通知オン</span>
-          <button onClick={testPush} disabled={busy} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-white hover:bg-white/15 disabled:opacity-50">
+          <span className="rounded-full bg-[#E6EDDC] px-2.5 py-1 text-xs font-bold text-[#4E6B2E]">通知オン</span>
+          <button onClick={testPush} disabled={busy} className="rounded-lg border border-line bg-surface-soft px-3 py-1 text-xs font-bold text-ink hover:bg-[#F7E3CC] disabled:opacity-50">
             テスト通知を送る
           </button>
-          <button onClick={unsubscribe} disabled={busy} className="text-xs text-white/60 underline">このスマホで止める</button>
+          <button onClick={unsubscribe} disabled={busy} className="text-xs text-ink-sub underline">このスマホで止める</button>
         </div>
       ) : (
-        <button onClick={subscribe} disabled={busy} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">
+        <button onClick={subscribe} disabled={busy} className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white hover:bg-accent-strong disabled:opacity-50">
           {busy ? "設定中…" : "通知を許可する"}
         </button>
       )}
-      {msg && <p className="text-xs text-white/70">{msg}</p>}
-      <p className="text-[11px] text-white/55">通知は全員が受け取ります（種類ごとの切り替えはありません）。夜中（0〜7時）は届きません（日報のリマインドだけ23時）。</p>
+      {msg && <p className="text-xs text-ink-sub">{msg}</p>}
+      <p className="text-[11px] text-ink-sub">通知は全員が受け取ります（種類ごとの切り替えはありません）。夜中（0〜7時）は届きません（日報のリマインドだけ23時）。</p>
     </div>
   );
 }

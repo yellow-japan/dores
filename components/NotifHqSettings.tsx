@@ -41,14 +41,14 @@ export default function NotifHqSettings({ settings }: { settings: Row[] }) {
   return (
     <div className="space-y-2">
       {rows.map((r) => (
-        <div key={r.type} className="rounded-2xl border border-white/12 bg-black/25 p-3.5">
+        <div key={r.type} className="rounded-2xl border border-line bg-surface p-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-bold text-white">{r.label}</p>
-              <p className="mt-0.5 text-xs text-white/50">{r.when}</p>
+              <p className="font-bold text-ink">{r.label}</p>
+              <p className="mt-0.5 text-xs text-ink-sub">{r.when}</p>
             </div>
-            <label className="flex shrink-0 items-center gap-2 text-sm text-white/80">
-              <span className={r.enabled ? "text-emerald-300" : "text-white/55"}>{r.enabled ? "オン" : "オフ"}</span>
+            <label className="flex shrink-0 items-center gap-2 text-sm text-ink">
+              <span className={r.enabled ? "text-[#4E6B2E]" : "text-ink-sub"}>{r.enabled ? "オン" : "オフ"}</span>
               <input
                 type="checkbox"
                 checked={r.enabled}
@@ -59,7 +59,7 @@ export default function NotifHqSettings({ settings }: { settings: Row[] }) {
             </label>
           </div>
           {msg?.type === r.type && (
-            <p className={`mt-1.5 text-xs ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>
+            <p className={`mt-1.5 text-xs ${msg.ok ? "text-[#4E6B2E]" : "text-danger"}`}>{msg.text}</p>
           )}
         </div>
       ))}

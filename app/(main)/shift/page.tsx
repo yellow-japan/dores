@@ -15,10 +15,10 @@ export default async function ShiftPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const states = await featureStates(supabase);
   if (stateOf(states, "shifts") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">シフトはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">シフトはまだ使えません。</div>;
   }
   const me = await getMe(supabase);
-  if (!me) return <div className="mx-auto max-w-md p-6 text-white/80">ログインしてください。</div>;
+  if (!me) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">ログインしてください。</div>;
 
   // 店長・SV・本部は、押したらすぐ③作成画面へ（これから作る半月＝今日より後でまだ公開していないいちばん早い半月。無ければ③が自動でつくる）。
   const mgrStores = await getViewableStores(supabase);
@@ -56,16 +56,16 @@ export default async function ShiftPage({ searchParams }: { searchParams: Promis
   const firstDay = plan[0] ?? null;
   const storeId = firstDay?.storeId ?? null;
   const storeName = firstDay?.storeName ?? "お店";
-  if (!storeId) return <div className="mx-auto max-w-md p-6 text-white/80">所属している店舗がありません。店長にご確認ください。</div>;
+  if (!storeId) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">所属している店舗がありません。店長にご確認ください。</div>;
 
   const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
 
   // どの日もシフト未使用なら、シフト機能は出さない（らくしふのまま）。店長には設定への入口。
   if (!plan.some((p) => p.uses)) {
     return (
-      <div className="mx-auto max-w-md space-y-3 p-6 text-white/80">
+      <div className="mx-auto mt-2 max-w-md space-y-3 rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
         <p>このお店（{storeName}）はまだシフト機能を使っていません。いまはらくしふをご利用ください。</p>
-        {canManage === true && <Link href={`/shift/settings?s=${storeId}`} className="inline-block rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">店の設定でオンにする</Link>}
+        {canManage === true && <Link href={`/shift/settings?s=${storeId}`} className="inline-block rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white">店の設定でオンにする</Link>}
       </div>
     );
   }
@@ -168,12 +168,12 @@ export default async function ShiftPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-28 pt-4">
-      <div className="flex items-center gap-2"><Link href="/" className="text-sm text-white/60">‹ ホーム</Link><h1 className="text-xl font-bold text-white">シフト（{storeName}）</h1></div>
+      <div className="flex items-center gap-2"><Link href="/" className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ ホーム</Link><h1 className="dores-title-cream text-xl font-bold text-ink">シフト（{storeName}）</h1></div>
       {canManage === true && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Link href={`/shift/manage?s=${storeId}`} className="rounded-lg border border-white/20 bg-black/25 px-3 py-1.5 text-sm text-white/85">希望の確認</Link>
-          <Link href={`/shift/build?s=${storeId}`} className="rounded-lg border border-white/20 bg-black/25 px-3 py-1.5 text-sm text-white/85">シフトを作る（半月の表）</Link>
-          <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 bg-black/25 px-3 py-1.5 text-sm text-white/85">店の設定</Link>
+          <Link href={`/shift/manage?s=${storeId}`} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">希望の確認</Link>
+          <Link href={`/shift/build?s=${storeId}`} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">シフトを作る（半月の表）</Link>
+          <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">店の設定</Link>
         </div>
       )}
       <ShiftSubmit

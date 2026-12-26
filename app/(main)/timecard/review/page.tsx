@@ -19,13 +19,13 @@ export default async function TimecardReviewPage({ searchParams }: { searchParam
   const sp = await searchParams;
   const supabase = await createClient();
   if (stateOf(await featureStates(supabase), "timecard") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">タイムカードはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">タイムカードはまだ使えません。</div>;
   }
   const stores = await getViewableStores(supabase);
   const store = stores.find((s) => s.id === sp.s) ?? stores[0];
-  if (!store) return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+  if (!store) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">見られる店舗がありません。</div>;
   const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: store.id });
-  if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">見られるのは店長以上・SV・本部だけです。</div>;
+  if (canManage !== true) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">見られるのは店長以上・SV・本部だけです。</div>;
 
   const today = businessToday();
   const date = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
@@ -40,7 +40,7 @@ export default async function TimecardReviewPage({ searchParams }: { searchParam
     <div className="mx-auto w-full max-w-md px-2 pb-28 pt-3">
       {stores.length > 1 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
-          {stores.map((s) => <Link key={s.id} href={`/timecard/review?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === store.id ? "bg-amber-400 font-bold text-black" : "border border-white/15 bg-black/25 text-white/80"}`}>{s.name}</Link>)}
+          {stores.map((s) => <Link key={s.id} href={`/timecard/review?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === store.id ? "bg-accent font-bold text-white" : "border border-line bg-surface text-white"}`}>{s.name}</Link>)}
         </div>
       )}
       <TimecardReview

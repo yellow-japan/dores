@@ -32,7 +32,7 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
         style={bg.style}
       />
       {/* 文字が読めるよう暗い膜。薄くする設定のときは濃いめ */}
-      <div aria-hidden className={`dores-bg -z-10 ${bgDim ? "bg-black/75" : "bg-gradient-to-b from-black/40 via-black/25 to-black/50"}`} />
+      <div aria-hidden className={`dores-bg -z-10 ${bgDim ? "bg-surface" : "bg-gradient-to-b from-black/40 via-black/25 to-black/50"}`} />
 
       <div className="relative min-h-dvh overflow-x-hidden">
 

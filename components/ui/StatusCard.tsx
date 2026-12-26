@@ -9,7 +9,7 @@ export default function StatusCard({ title, text, children }: { title: string; t
   return (
     <div className="relative grid min-h-dvh place-items-center px-4">
       <div aria-hidden className={`dores-bg -z-10 bg-cover bg-center ${bg.className}`} style={bg.style} />
-      <div aria-hidden className="dores-bg -z-10 bg-black/30" />
+      <div aria-hidden className="dores-bg -z-10 bg-surface" />
       <div className={`${cardCls} w-full max-w-sm p-6 text-center`}>
         <p className="m-0 text-xs font-bold tracking-[0.2em] text-ink-sub">DO&rsquo;reS</p>
         <h1 className="m-0 mt-1 font-serif text-2xl font-semibold text-ink">{title}</h1>

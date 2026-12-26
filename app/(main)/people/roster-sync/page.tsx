@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function RosterSyncPage() {
   const supabase = await createClient();
   const isMas = await getIsMas(supabase);
-  if (!isMas) return <div className="mx-auto max-w-md p-6 text-white/80">この画面は本部だけです。</div>;
+  if (!isMas) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">この画面は本部だけです。</div>;
 
   const { data: cfg } = await supabase.from("roster_sync_config").select("*").maybeSingle();
   const { data: runsRaw } = await supabase.from("roster_sync_runs").select("*").order("started_at", { ascending: false }).limit(10);
@@ -27,8 +27,8 @@ export default async function RosterSyncPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
-      <Link href="/people" className="text-sm text-white/60">‹ 人材</Link>
-      <h1 className="mt-1 text-xl font-bold text-white">ポータルの名簿の取り込み</h1>
+      <Link href="/people" className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ 人材</Link>
+      <h1 className="dores-title-cream mt-1 text-xl font-bold text-ink">ポータルの名簿の取り込み</h1>
       <RosterSyncPanel
         config={cfg ? { spreadsheet_id: cfg.spreadsheet_id, sheet_store: cfg.sheet_store, sheet_emp: cfg.sheet_emp, sheet_part: cfg.sheet_part, enabled: cfg.enabled } : null}
         runs={runs}

@@ -12,9 +12,9 @@ function reg(p: PersonLite, invited: Set<string>) {
   return invited.has(p.id) ? "sent" : "unreg";
 }
 const badge: Record<string, { t: string; c: string }> = {
-  registered: { t: "登録済み", c: "bg-emerald-400/20 text-emerald-200" },
-  sent: { t: "送付済み", c: "bg-sky-400/20 text-sky-200" },
-  unreg: { t: "未登録", c: "bg-white/10 text-white/70" },
+  registered: { t: "登録済み", c: "bg-[#E6EDDC] text-[#4E6B2E]" },
+  sent: { t: "送付済み", c: "bg-[#E3ECF5] text-[#2F5D8A]" },
+  unreg: { t: "未登録", c: "bg-surface-soft text-ink-sub" },
 };
 
 export default function StorePeopleList({
@@ -41,7 +41,7 @@ export default function StorePeopleList({
 
   const shown = list.slice(0, limit);
   const chip = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-xs ${active ? "border-white/40 bg-white/15 text-white" : "border-white/15 bg-white/5 text-white/60 hover:text-white/85"}`;
+    `rounded-full border px-3 py-1 text-xs ${active ? "border-line bg-[#F7E3CC] text-ink" : "border-line bg-surface-soft text-ink-sub hover:text-ink"}`;
 
   return (
     <div className="space-y-3">
@@ -50,22 +50,22 @@ export default function StorePeopleList({
         <button className={chip(f === "employee")} onClick={() => setF("employee")}>社員</button>
         <button className={chip(f === "part")} onClick={() => setF("part")}>アルバイト</button>
         <button className={chip(f === "unreg")} onClick={() => setF("unreg")}>未登録だけ</button>
-        <span className="ml-auto text-xs text-white/50">{list.length}人</span>
+        <span className="ml-auto text-xs text-ink-sub">{list.length}人</span>
       </div>
 
       {list.length === 0 ? (
-        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">当てはまる人がいません。</p>
+        <p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">当てはまる人がいません。</p>
       ) : (
         <ul className="space-y-2">
           {shown.map((p) => {
             const r = (!p.auth_user_id && stuckBadge(progress[p.id])) || badge[reg(p, invitedSet)];
             const registered = !!p.auth_user_id;
             return (
-              <li key={p.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+              <li key={p.id} className="rounded-xl border border-line bg-surface-soft p-3">
                 <div className="flex items-center gap-2">
-                  <Link href={`/people/person/${p.id}`} className="font-bold text-white hover:underline">{p.display_name}</Link>
-                  <span className="text-[11px] text-white/55">{p.employee_code}</span>
-                  <span className="text-[11px] text-white/55">{kindLabel[p.kind]}</span>
+                  <Link href={`/people/person/${p.id}`} className="font-bold text-ink hover:underline">{p.display_name}</Link>
+                  <span className="text-[11px] text-ink-sub">{p.employee_code}</span>
+                  <span className="text-[11px] text-ink-sub">{kindLabel[p.kind]}</span>
                   <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] ${r.c}`}>{r.t}</span>
                 </div>
                 {!registered && (
@@ -82,7 +82,7 @@ export default function StorePeopleList({
       {limit < list.length && (
         <button
           onClick={() => setLimit((n) => n + STEP)}
-          className="mx-auto block rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20"
+          className="mx-auto block rounded-lg border border-line bg-surface-soft px-4 py-2 text-sm font-bold text-ink hover:bg-[#F7E3CC]"
         >
           もっと見る（残り {list.length - limit}人）
         </button>

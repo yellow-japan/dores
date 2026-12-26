@@ -31,8 +31,8 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
   const [added, setAdded] = useState<{ person_id: string; employee_code: string; name: string } | null>(null);
 
   const rankChoices = useMemo(() => options.ranks.filter((r) => r.kind == null || r.kind === kind), [options.ranks, kind]);
-  const seg = (a: boolean) => `rounded-lg border px-3 py-1.5 text-sm ${a ? "border-white/50 bg-white/20 text-white" : "border-white/15 bg-white/5 text-white/70 hover:text-white"}`;
-  const field = "w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-white/40";
+  const seg = (a: boolean) => `rounded-lg border px-3 py-1.5 text-sm ${a ? "border-line bg-[#F7E3CC] text-ink" : "border-line bg-surface-soft text-ink-sub hover:text-ink"}`;
+  const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-line";
   const toggle = (arr: string[], set: (v: string[]) => void, id: string) => set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
 
   function buildInput(): AddPersonInput {
@@ -79,31 +79,31 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
   if (added) {
     return (
       <div className="space-y-3">
-        <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+        <div className="rounded-xl border border-[#4E6B2E]/40 bg-[#E6EDDC] px-4 py-3 text-sm text-[#4E6B2E]">
           <p className="font-bold">{added.name} さんを追加しました（番号 {added.employee_code}）。</p>
-          <p className="mt-1 text-emerald-200/80">続けて登録リンクを出して本人に送れます。</p>
+          <p className="mt-1 text-[#4E6B2E]">続けて登録リンクを出して本人に送れます。</p>
         </div>
         <div>
-          <p className="mb-1 text-sm text-white/70">登録リンク</p>
+          <p className="mb-1 text-sm text-ink-sub">登録リンク</p>
           <InviteActions personId={added.person_id} personName={added.name} hasActiveInvite={false} />
         </div>
         <div className="flex gap-2">
-          <Link href={`/people/person/${added.person_id}`} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white">個人ページへ</Link>
-          <button onClick={() => { setAdded(null); setName(""); setCode(""); setPrimary(""); setConcurrent([]); setMasOn(false); setLeaOn(false); setSvAreas([]); setSvStores([]); setMgrAreas([]); setMgrStores([]); setRankId(""); setTopDreamer(false); setReason(""); }} className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-black text-black">続けてもう1人</button>
-          <button onClick={onClose} className="rounded-lg border border-white/20 px-3 py-1.5 text-xs text-white/80">閉じる</button>
+          <Link href={`/people/person/${added.person_id}`} className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs font-bold text-ink">個人ページへ</Link>
+          <button onClick={() => { setAdded(null); setName(""); setCode(""); setPrimary(""); setConcurrent([]); setMasOn(false); setLeaOn(false); setSvAreas([]); setSvStores([]); setMgrAreas([]); setMgrStores([]); setRankId(""); setTopDreamer(false); setReason(""); }} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-black text-white">続けてもう1人</button>
+          <button onClick={onClose} className="rounded-lg border border-line px-3 py-1.5 text-xs text-ink">閉じる</button>
         </div>
       </div>
     );
   }
 
   const Scope = ({ title, selAreas, setAreas, selStores, setStores }: { title: string; selAreas: string[]; setAreas: (v: string[]) => void; selStores: string[]; setStores: (v: string[]) => void }) => (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-2.5">
-      <p className="mb-1.5 text-xs font-bold text-white/70">{title}</p>
+    <div className="rounded-xl border border-line bg-surface p-2.5">
+      <p className="mb-1.5 text-xs font-bold text-ink-sub">{title}</p>
       {options.areas.length > 0 && (<>
-        <p className="mb-1 text-[11px] text-white/60">エリア</p>
+        <p className="mb-1 text-[11px] text-ink-sub">エリア</p>
         <div className="mb-2 flex flex-wrap gap-2">{options.areas.map((a) => <button key={a.id} type="button" className={seg(selAreas.includes(a.id))} onClick={() => toggle(selAreas, setAreas, a.id)}>{a.name}</button>)}</div>
       </>)}
-      <p className="mb-1 text-[11px] text-white/60">店（FC含む）</p>
+      <p className="mb-1 text-[11px] text-ink-sub">店（FC含む）</p>
       <div className="flex flex-wrap gap-2">{options.stores.map((s) => <button key={s.id} type="button" className={seg(selStores.includes(s.id))} onClick={() => toggle(selStores, setStores, s.id)}>{s.name}</button>)}</div>
     </div>
   );
@@ -111,16 +111,16 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-1 text-xs text-white/55">名前（ニックネーム）※必須</p>
+        <p className="mb-1 text-xs text-ink-sub">名前（ニックネーム）※必須</p>
         <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="例：たろう" />
       </div>
       <div>
-        <p className="mb-1 text-xs text-white/55">社員番号（空なら自動で振ります）</p>
+        <p className="mb-1 text-xs text-ink-sub">社員番号（空なら自動で振ります）</p>
         <input className={field} value={code} onChange={(e) => setCode(e.target.value)} placeholder="空欄でOK" />
       </div>
 
       <div>
-        <p className="mb-1 text-xs text-white/55">区分 ※必須</p>
+        <p className="mb-1 text-xs text-ink-sub">区分 ※必須</p>
         <div className="flex gap-2">
           <button type="button" className={seg(kind === "employee")} onClick={() => setKind("employee")}>社員</button>
           <button type="button" className={seg(kind === "part")} onClick={() => setKind("part")}>アルバイト</button>
@@ -128,14 +128,14 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
       </div>
 
       <div>
-        <p className="mb-1 text-xs text-white/55">主所属の店 ※必須</p>
+        <p className="mb-1 text-xs text-ink-sub">主所属の店 ※必須</p>
         <select className={field} value={primary} onChange={(e) => setPrimary(e.target.value)}>
           <option value="">選んでください</option>
           {options.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </div>
       <div>
-        <p className="mb-1 text-xs text-white/55">兼務の店（任意）</p>
+        <p className="mb-1 text-xs text-ink-sub">兼務の店（任意）</p>
         <div className="flex flex-wrap gap-2">
           {options.stores.filter((s) => s.id !== primary).map((s) => <button key={s.id} type="button" className={seg(concurrent.includes(s.id))} onClick={() => toggle(concurrent, setConcurrent, s.id)}>{s.name}</button>)}
         </div>
@@ -144,12 +144,12 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
       {kind === "employee" && (
         <div className="space-y-3">
           <div>
-            <p className="mb-1 text-xs text-white/55">役職（いくつでも・なし＝一般）</p>
+            <p className="mb-1 text-xs text-ink-sub">役職（いくつでも・なし＝一般）</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
               <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
             </div>
-            {leaOn && <p className="mt-1 text-[11px] text-white/55">店長は主所属の店の店長になります。</p>}
+            {leaOn && <p className="mt-1 text-[11px] text-ink-sub">店長は主所属の店の店長になります。</p>}
           </div>
           <Scope title="スーパーバイザー（担当：エリア・店。空ならなし）" selAreas={svAreas} setAreas={setSvAreas} selStores={svStores} setStores={setSvStores} />
           <Scope title="マネージャー（担当：エリア・店。FC店もOK。空ならなし）" selAreas={mgrAreas} setAreas={setMgrAreas} selStores={mgrStores} setStores={setMgrStores} />
@@ -157,14 +157,14 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
       )}
 
       <div>
-        <p className="mb-1 text-xs text-white/55">ランク（{kind === "part" ? "アルバイト" : "社員"}用・任意）</p>
+        <p className="mb-1 text-xs text-ink-sub">ランク（{kind === "part" ? "アルバイト" : "社員"}用・任意）</p>
         <select className={field} value={rankId} onChange={(e) => setRankId(e.target.value)}>
           <option value="">未設定</option>
           {rankChoices.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </div>
       {kind === "part" && (
-        <label className="flex items-center gap-2 text-sm text-white/85">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={topDreamer} onChange={(e) => setTopDreamer(e.target.checked)} className="h-4 w-4" />
           トップドリーマーにする（自店の売上を見せる）
         </label>
@@ -172,37 +172,37 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <p className="mb-1 text-xs text-white/55">入社日（空なら今日）</p>
+          <p className="mb-1 text-xs text-ink-sub">入社日（空なら今日）</p>
           <input type="date" className={field} value={joinedOn} onChange={(e) => setJoinedOn(e.target.value)} />
         </div>
         <div>
-          <p className="mb-1 text-xs text-white/55">理由（記録に残ります・任意）</p>
+          <p className="mb-1 text-xs text-ink-sub">理由（記録に残ります・任意）</p>
           <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例：中途入社・異動" />
         </div>
       </div>
 
       {warn && (
-        <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100">
+        <div className="rounded-xl border border-accent/40 bg-surface-soft p-3 text-sm text-accent-strong">
           <p className="font-bold">会社の中に同じ名前の人がいます。同じ人ではありませんか？</p>
-          <ul className="mt-1 space-y-0.5 text-amber-200/90">
+          <ul className="mt-1 space-y-0.5 text-accent-strong">
             {warn.map((s) => <li key={s.id}>・{s.display_name}（{s.employee_code}・{s.store_name}）</li>)}
           </ul>
           <div className="mt-2 flex gap-2">
-            <button disabled={saving} onClick={() => submit(true)} className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-black text-black">それでも追加する</button>
-            <button disabled={saving} onClick={() => setWarn(null)} className="rounded-lg border border-white/20 px-3 py-1.5 text-xs text-white/80">やめる</button>
+            <button disabled={saving} onClick={() => submit(true)} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-black text-white">それでも追加する</button>
+            <button disabled={saving} onClick={() => setWarn(null)} className="rounded-lg border border-line px-3 py-1.5 text-xs text-ink">やめる</button>
           </div>
         </div>
       )}
 
-      {msg && <p className={`text-sm ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}
+      {msg && <p className={`text-sm ${msg.ok ? "text-[#4E6B2E]" : "text-danger"}`}>{msg.text}</p>}
 
       {!warn && (
         <div className="flex gap-2">
-          <button disabled={saving} onClick={() => submit(false)} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">{saving ? "追加中…" : "この人を追加"}</button>
-          <button disabled={saving} onClick={onClose} className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white/80">閉じる</button>
+          <button disabled={saving} onClick={() => submit(false)} className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white hover:bg-accent-strong disabled:opacity-50">{saving ? "追加中…" : "この人を追加"}</button>
+          <button disabled={saving} onClick={onClose} className="rounded-xl border border-line px-4 py-2 text-sm text-ink">閉じる</button>
         </div>
       )}
-      <p className="text-[11px] text-white/55">本名・電話・生年月日などは入れません（本人が登録リンクから入れます）。</p>
+      <p className="text-[11px] text-ink-sub">本名・電話・生年月日などは入れません（本人が登録リンクから入れます）。</p>
     </div>
   );
 }

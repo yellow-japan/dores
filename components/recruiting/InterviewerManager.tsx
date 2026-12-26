@@ -46,22 +46,22 @@ export default function InterviewerManager({ initial }: { initial: Row[] }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="面接官の名前" className={rc.field + " w-auto"} />
-        <button onClick={add} disabled={busy || !name.trim()} className="rounded-lg bg-black px-3 py-2 text-sm font-black text-white hover:bg-black/85 disabled:opacity-50">追加</button>
+        <button onClick={add} disabled={busy || !name.trim()} className="rounded-lg bg-accent px-3 py-2 text-sm font-black text-white hover:bg-surface-soft disabled:opacity-50">追加</button>
       </div>
       {err && <p className={rc.err}>{err}</p>}
 
       <ul className="divide-y divide-black/10">
-        {rows.length === 0 && <li className="py-2 text-sm text-black/50">まだいません。上で追加してください。</li>}
+        {rows.length === 0 && <li className="py-2 text-sm text-ink-sub">まだいません。上で追加してください。</li>}
         {rows.map((r, i) => (
           <li key={r.id} className="flex items-center gap-2 py-2">
             <div className="flex flex-col">
-              <button onClick={() => move(i, -1)} disabled={busy || i === 0} className="px-1 text-black/50 disabled:opacity-20">▲</button>
-              <button onClick={() => move(i, 1)} disabled={busy || i === rows.length - 1} className="px-1 text-black/50 disabled:opacity-20">▼</button>
+              <button onClick={() => move(i, -1)} disabled={busy || i === 0} className="px-1 text-ink-sub disabled:opacity-20">▲</button>
+              <button onClick={() => move(i, 1)} disabled={busy || i === rows.length - 1} className="px-1 text-ink-sub disabled:opacity-20">▼</button>
             </div>
             <input defaultValue={r.display_name} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== r.display_name) save(r.id, v, r.active, r.sort_order); }}
               className={`${rc.field} flex-1 ${r.active ? "" : "opacity-50 line-through"}`} />
             <button onClick={() => save(r.id, r.display_name, !r.active, r.sort_order)} disabled={busy}
-              className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold ${r.active ? "border-black/20 text-black/70" : "border-emerald-600 text-emerald-700"}`}>
+              className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold ${r.active ? "border-line text-ink-sub" : "border-[#4E6B2E]/40 text-[#4E6B2E]"}`}>
               {r.active ? "休止" : "復帰"}
             </button>
           </li>

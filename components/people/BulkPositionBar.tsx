@@ -43,8 +43,8 @@ export default function BulkPositionBar({
   const [reason, setReason] = useState("");
 
   const n = selectedIds.length;
-  const field = "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-white/40";
-  const seg = (a: boolean) => `rounded-lg border px-3 py-1.5 text-sm ${a ? "border-white/50 bg-white/20 text-white" : "border-white/15 bg-white/5 text-white/70"}`;
+  const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-line";
+  const seg = (a: boolean) => `rounded-lg border px-3 py-1.5 text-sm ${a ? "border-line bg-[#F7E3CC] text-ink" : "border-line bg-surface-soft text-ink-sub"}`;
   const toggleIn = (arr: string[], set: (v: string[]) => void, id: string) => set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
 
   const anyChange = kind || primary || rankId || rolesOn || ovrSel;
@@ -82,18 +82,18 @@ export default function BulkPositionBar({
 
   return (
     <div className="sticky bottom-[calc(130px+env(safe-area-inset-bottom))] z-10">
-      <div className="rounded-2xl border border-amber-300/30 bg-black/70 p-3 backdrop-blur-xl">
+      <div className="rounded-2xl border border-accent/40 bg-surface p-3 ">
         <div className="flex items-center gap-3">
-          <span className="font-bold text-white">{n}人を選択中</span>
-          <button onClick={onClear} className="text-xs text-white/60 underline">選択を消す</button>
-          <button onClick={() => { setOpen((v) => !v); setMsg(null); }} className="ml-auto rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-black text-black hover:bg-amber-300">
+          <span className="font-bold text-ink">{n}人を選択中</span>
+          <button onClick={onClear} className="text-xs text-ink-sub underline">選択を消す</button>
+          <button onClick={() => { setOpen((v) => !v); setMsg(null); }} className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-sm font-black text-white hover:bg-accent-strong">
             まとめて設定
           </button>
         </div>
 
         {open && (
-          <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
-            <p className="text-[11px] text-white/50">変えたい項目だけ設定します（ほかはそのまま）。</p>
+          <div className="mt-3 space-y-3 border-t border-line pt-3">
+            <p className="text-[11px] text-ink-sub">変えたい項目だけ設定します（ほかはそのまま）。</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Sel label="区分" value={kind} onChange={setKind} opts={[["employee", "社員"], ["part", "アルバイト"]]} field={field} />
               <Sel label="主所属の店" value={primary} onChange={setPrimary} opts={options.stores.map((s) => [s.id, s.name])} field={field} />
@@ -101,12 +101,12 @@ export default function BulkPositionBar({
             </div>
 
             {/* 役職をまとめて設定 */}
-            <label className="flex items-center gap-2 text-sm text-white/85">
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input type="checkbox" checked={rolesOn} onChange={(e) => setRolesOn(e.target.checked)} className="h-4 w-4" />
               役職をまとめて設定する（チェックした役職だけにする／全部外すと役職なし）
             </label>
             {rolesOn && (
-              <div className="space-y-2 rounded-lg border border-white/10 p-2">
+              <div className="space-y-2 rounded-lg border border-line p-2">
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
                   <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
@@ -115,7 +115,7 @@ export default function BulkPositionBar({
                   selAreas={svAreas} setAreas={setSvAreas} selStores={svStores} setStores={setSvStores} seg={seg} toggle={toggleIn} />
                 <ScopeRows title="マネージャー担当（エリア・店／FC含む）" areas={options.areas} stores={options.stores}
                   selAreas={mgrAreas} setAreas={setMgrAreas} selStores={mgrStores} setStores={setMgrStores} seg={seg} toggle={toggleIn} />
-                <p className="text-[11px] text-white/55">店長は各人の主所属の店になります。チェックした役職だけにします。</p>
+                <p className="text-[11px] text-ink-sub">店長は各人の主所属の店になります。チェックした役職だけにします。</p>
               </div>
             )}
 
@@ -133,24 +133,24 @@ export default function BulkPositionBar({
               </div>
             )}
             {ovrSel && ovrSel !== "none" && (
-              <div><p className="mb-1 text-xs text-white/55">段階のいつまで（空＝無期限）</p><input type="date" className={field} value={ovrExpires} onChange={(e) => setOvrExpires(e.target.value)} /></div>
+              <div><p className="mb-1 text-xs text-ink-sub">段階のいつまで（空＝無期限）</p><input type="date" className={field} value={ovrExpires} onChange={(e) => setOvrExpires(e.target.value)} /></div>
             )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div><p className="mb-1 text-xs text-white/55">いつから</p><input type="date" className={field} value={effectiveOn} onChange={(e) => setEffectiveOn(e.target.value)} /></div>
-              <div><p className="mb-1 text-xs text-white/55">理由（記録に残ります・任意）</p><input type="text" className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例：配布前の一括設定" /></div>
+              <div><p className="mb-1 text-xs text-ink-sub">いつから</p><input type="date" className={field} value={effectiveOn} onChange={(e) => setEffectiveOn(e.target.value)} /></div>
+              <div><p className="mb-1 text-xs text-ink-sub">理由（記録に残ります・任意）</p><input type="text" className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例：配布前の一括設定" /></div>
             </div>
 
-            {msg && <p className={`text-sm ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}
+            {msg && <p className={`text-sm ${msg.ok ? "text-[#4E6B2E]" : "text-danger"}`}>{msg.text}</p>}
 
             {!confirm ? (
-              <button disabled={!anyChange} onClick={() => setConfirm(true)} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-40">確認へ</button>
+              <button disabled={!anyChange} onClick={() => setConfirm(true)} className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white hover:bg-accent-strong disabled:opacity-40">確認へ</button>
             ) : (
-              <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 p-3">
-                <p className="text-sm text-white"><span className="font-black">{n}人</span> に設定します。よろしいですか？</p>
+              <div className="rounded-xl border border-accent/40 bg-surface-soft p-3">
+                <p className="text-sm text-ink"><span className="font-black">{n}人</span> に設定します。よろしいですか？</p>
                 <div className="mt-2 flex gap-2">
-                  <button disabled={saving} onClick={apply} className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">{saving ? "保存中…" : "この内容で保存"}</button>
-                  <button disabled={saving} onClick={() => setConfirm(false)} className="rounded-lg border border-white/20 px-4 py-2 text-sm text-white/80">やめる</button>
+                  <button disabled={saving} onClick={apply} className="rounded-lg bg-accent px-4 py-2 text-sm font-black text-white hover:bg-accent-strong disabled:opacity-50">{saving ? "保存中…" : "この内容で保存"}</button>
+                  <button disabled={saving} onClick={() => setConfirm(false)} className="rounded-lg border border-line px-4 py-2 text-sm text-ink">やめる</button>
                 </div>
               </div>
             )}
@@ -173,8 +173,8 @@ function ScopeRows({
   toggle: (arr: string[], set: (v: string[]) => void, id: string) => void;
 }) {
   return (
-    <div className="rounded-lg border border-white/10 p-2">
-      <p className="mb-1 text-[11px] font-bold text-white/60">{title}</p>
+    <div className="rounded-lg border border-line p-2">
+      <p className="mb-1 text-[11px] font-bold text-ink-sub">{title}</p>
       {areas.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-2">
           {areas.map((a) => <button key={a.id} type="button" className={seg(selAreas.includes(a.id))} onClick={() => toggle(selAreas, setAreas, a.id)}>{a.name}</button>)}
@@ -194,7 +194,7 @@ function Sel({
 }) {
   return (
     <div>
-      <p className="mb-1 text-xs text-white/55">{label}</p>
+      <p className="mb-1 text-xs text-ink-sub">{label}</p>
       <select className={field} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{placeholder}</option>
         {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

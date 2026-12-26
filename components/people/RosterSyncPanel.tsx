@@ -54,58 +54,58 @@ export default function RosterSyncPanel({ config, runs, review }: { config: Cfg 
     setBusy("");
   }
 
-  const box = "rounded-2xl border border-white/15 bg-neutral-900/90 p-4 backdrop-blur-xl";
+  const box = "rounded-2xl border border-line bg-surface p-4 ";
   const btn = "rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-50";
 
   return (
     <div className="mt-3 space-y-4">
-      <p className="text-xs text-white/70">ポータルの従業員名簿（店舗・社員・アルバイト）を読んで、DO&rsquo;reS に反映します。<b className="text-white">追加・退職・異動</b>を自動で。ポータルは読むだけ。名前・給与などは読みません。</p>
+      <p className="text-xs text-ink-sub">ポータルの従業員名簿（店舗・社員・アルバイト）を読んで、DO&rsquo;reS に反映します。<b className="text-ink">追加・退職・異動</b>を自動で。ポータルは読むだけ。名前・給与などは読みません。</p>
 
       {/* 設定 */}
       <div className={box}>
-        <p className="text-sm font-bold text-white">スプレッドシート</p>
-        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="スプレッドシートのURL（またはID）" className="mt-2 w-full rounded-lg border border-white/25 bg-black/45 px-3 py-2 text-sm text-white" />
-        <label className="mt-2 flex items-center gap-2 text-sm text-white/85"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />毎日の自動取り込みをオンにする（夜2時ごろ）</label>
+        <p className="text-sm font-bold text-ink">スプレッドシート</p>
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="スプレッドシートのURL（またはID）" className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />
+        <label className="mt-2 flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />毎日の自動取り込みをオンにする（夜2時ごろ）</label>
         <div className="mt-2 flex items-center gap-2">
-          <button onClick={save} disabled={busy !== ""} className={`${btn} bg-white/15 text-white`}>{busy === "save" ? "保存中…" : "設定を保存"}</button>
-          {saveMsg && <span className="text-sm text-amber-300">{saveMsg}</span>}
+          <button onClick={save} disabled={busy !== ""} className={`${btn} bg-[#F7E3CC] text-ink`}>{busy === "save" ? "保存中…" : "設定を保存"}</button>
+          {saveMsg && <span className="text-sm text-accent-strong">{saveMsg}</span>}
         </div>
-        <p className="mt-2 text-xs text-white/60">※ スプレッドシートを <code className="text-white/80">dores-sales@dores-517304.iam.gserviceaccount.com</code> に「閲覧者」で共有してください。</p>
+        <p className="mt-2 text-xs text-ink-sub">※ スプレッドシートを <code className="text-ink">dores-sales@dores-517304.iam.gserviceaccount.com</code> に「閲覧者」で共有してください。</p>
       </div>
 
       {/* 取り込み */}
       <div className={box}>
-        <p className="text-sm font-bold text-white">今すぐ取り込む</p>
+        <p className="text-sm font-bold text-ink">今すぐ取り込む</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button onClick={() => run(true)} disabled={busy !== "" || !config?.spreadsheet_id} className={`${btn} bg-white/15 text-white`}>{busy === "dry" ? "下見中…" : "下見する"}</button>
-          <button onClick={() => run(false)} disabled={busy !== "" || !preview} className={`${btn} bg-amber-400 text-black`}>{busy === "apply" ? "反映中…" : "反映する"}</button>
-          {msg && <span className="text-sm text-amber-300">{msg}</span>}
+          <button onClick={() => run(true)} disabled={busy !== "" || !config?.spreadsheet_id} className={`${btn} bg-[#F7E3CC] text-ink`}>{busy === "dry" ? "下見中…" : "下見する"}</button>
+          <button onClick={() => run(false)} disabled={busy !== "" || !preview} className={`${btn} bg-accent text-white`}>{busy === "apply" ? "反映中…" : "反映する"}</button>
+          {msg && <span className="text-sm text-accent-strong">{msg}</span>}
         </div>
         {preview && (
           <div className="mt-3 grid grid-cols-5 gap-2 text-center">
             {([["追加", preview.added], ["退職", preview.resigned], ["異動", preview.transferred], ["役割", preview.roles], ["要確認", preview.review]] as const).map(([l, v]) => (
-              <div key={l} className="rounded-xl border border-white/12 bg-black/25 px-2 py-2"><p className="text-xs text-white/70">{l}</p><p className="text-lg font-black text-white">{v}</p></div>
+              <div key={l} className="rounded-xl border border-line bg-surface px-2 py-2"><p className="text-xs text-ink-sub">{l}</p><p className="text-lg font-black text-ink">{v}</p></div>
             ))}
           </div>
         )}
         {previewReview && previewReview.length > 0 && (
-          <ul className="mt-2 space-y-1 text-xs text-amber-200/90">{previewReview.map((r, i) => <li key={i}>要確認：{r.reason}（旧番号 {r.legacy}）</li>)}</ul>
+          <ul className="mt-2 space-y-1 text-xs text-accent-strong">{previewReview.map((r, i) => <li key={i}>要確認：{r.reason}（旧番号 {r.legacy}）</li>)}</ul>
         )}
       </div>
 
       {/* 要確認（直近） */}
       {review.length > 0 && (
         <div className={box}>
-          <p className="text-sm font-bold text-white">要確認（直近の取り込み）</p>
+          <p className="text-sm font-bold text-ink">要確認（直近の取り込み）</p>
           <ul className="mt-2 space-y-1.5">
             {review.map((r, i) => (
-              <li key={i} className="flex items-center justify-between gap-2 text-sm text-white/85">
-                <span>{r.reason}<span className="ml-1 text-xs text-white/55">旧番号 {r.legacy}</span></span>
-                {r.personId && <Link href={`/people/person/${r.personId}`} className="shrink-0 text-xs text-amber-300 underline">人材ページ</Link>}
+              <li key={i} className="flex items-center justify-between gap-2 text-sm text-ink">
+                <span>{r.reason}<span className="ml-1 text-xs text-ink-sub">旧番号 {r.legacy}</span></span>
+                {r.personId && <Link href={`/people/person/${r.personId}`} className="shrink-0 text-xs text-accent-strong underline">人材ページ</Link>}
                 {!r.personId && r.type === "same_name" && r.samePersonId && (
                   <span className="flex shrink-0 items-center gap-2">
-                    <Link href={`/people/person/${r.samePersonId}`} className="text-xs text-amber-300 underline">その人</Link>
-                    <button onClick={() => attach(r.samePersonId!, r.legacy)} disabled={busy !== ""} className="rounded border border-amber-300/50 px-2 py-0.5 text-xs text-amber-200 disabled:opacity-50">同じ人（番号を付ける）</button>
+                    <Link href={`/people/person/${r.samePersonId}`} className="text-xs text-accent-strong underline">その人</Link>
+                    <button onClick={() => attach(r.samePersonId!, r.legacy)} disabled={busy !== ""} className="rounded border border-accent/40 px-2 py-0.5 text-xs text-accent-strong disabled:opacity-50">同じ人（番号を付ける）</button>
                   </span>
                 )}
               </li>
@@ -116,13 +116,13 @@ export default function RosterSyncPanel({ config, runs, review }: { config: Cfg 
 
       {/* 記録 */}
       <div className={box}>
-        <p className="text-sm font-bold text-white">取り込みの記録</p>
+        <p className="text-sm font-bold text-ink">取り込みの記録</p>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[520px] text-xs">
-            <thead className="text-white/70"><tr><th className="px-2 py-1 text-left">日時</th><th>種類</th><th>追加</th><th>退職</th><th>異動</th><th>役割</th><th>要確認</th></tr></thead>
+            <thead className="text-ink-sub"><tr><th className="px-2 py-1 text-left">日時</th><th>種類</th><th>追加</th><th>退職</th><th>異動</th><th>役割</th><th>要確認</th></tr></thead>
             <tbody>
-              {runs.length === 0 ? <tr><td colSpan={7} className="px-2 py-3 text-center text-white/60">まだありません</td></tr> : runs.map((r) => (
-                <tr key={r.id} className="border-t border-white/10 text-center text-white/85">
+              {runs.length === 0 ? <tr><td colSpan={7} className="px-2 py-3 text-center text-ink-sub">まだありません</td></tr> : runs.map((r) => (
+                <tr key={r.id} className="border-t border-line text-center text-ink">
                   <td className="px-2 py-1 text-left">{dt(r.finished_at ?? r.started_at)}</td>
                   <td>{r.source === "cron" ? "自動" : "手動"}{r.dry ? "(下見)" : ""}</td>
                   <td>{r.added}</td><td>{r.resigned}</td><td>{r.transferred}</td><td>{r.roles}</td><td>{r.review}</td>

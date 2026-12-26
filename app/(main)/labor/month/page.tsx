@@ -14,12 +14,12 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const supabase = await createClient();
   const storeId = sp.s;
-  if (!storeId) return <div className="p-6 text-white/80">店舗が指定されていません。</div>;
+  if (!storeId) return <div className="rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店舗が指定されていません。</div>;
   if (stateOf(await featureStates(supabase), "labor_sim") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">人時売上シミュレーターはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">人時売上シミュレーターはまだ使えません。</div>;
   }
   const { data: canSee } = await supabase.rpc("can_see_sales", { p_store_id: storeId });
-  if (canSee !== true) return <div className="mx-auto max-w-md p-6 text-white/80">この店の数字は見られません。</div>;
+  if (canSee !== true) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">この店の数字は見られません。</div>;
 
   const ms = /^\d{4}-\d{2}$/.test(sp.m ?? "") ? `${sp.m}-01` : monthStart(jstDate());
   const me = monthEnd(ms);
@@ -77,18 +77,18 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-24 pt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/labor?s=${storeId}`} className="text-sm text-white/60">‹ 日の画面</Link>
-        <h1 className="text-xl font-bold text-white">人時売上（月）— {store?.name ?? ""}</h1>
+        <Link href={`/labor?s=${storeId}`} className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ 日の画面</Link>
+        <h1 className="dores-title-cream text-xl font-bold text-ink">人時売上（月）— {store?.name ?? ""}</h1>
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <Link href={`/labor/month?s=${storeId}&m=${shiftMonth(ms, -1).slice(0, 7)}`} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">◀</Link>
-        <span className="font-bold text-white">{mLabel}</span>
-        <Link href={`/labor/month?s=${storeId}&m=${shiftMonth(ms, 1).slice(0, 7)}`} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</Link>
+        <Link href={`/labor/month?s=${storeId}&m=${shiftMonth(ms, -1).slice(0, 7)}`} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">◀</Link>
+        <span className="font-bold text-ink">{mLabel}</span>
+        <Link href={`/labor/month?s=${storeId}&m=${shiftMonth(ms, 1).slice(0, 7)}`} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">▶</Link>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl shadow-lg shadow-black/40">
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-line bg-surface shadow-lg shadow-black/40">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-white/12 text-xs text-white/80">
+          <thead className="bg-[#F7E3CC] text-xs text-ink">
             <tr>
               <th className="px-2 py-2 text-left">日</th><th className="px-2 py-2 text-right">人数</th>
               <th className="px-2 py-2 text-right">総労働</th><th className="px-2 py-2 text-right">人件費</th>
@@ -98,24 +98,24 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? <tr><td colSpan={9} className="px-3 py-4 text-center text-white/70">この月のシフトはまだありません</td></tr> : rows.map((r) => (
-              <tr key={r.date} className="border-t border-white/8">
-                <td className="px-2 py-1.5"><Link href={`/labor?s=${storeId}`} className="text-white/85 hover:underline">{Number(r.date.slice(5, 7))}/{Number(r.date.slice(8, 10))}</Link></td>
-                <td className="px-2 py-1.5 text-right text-white/80">{r.headcount}</td>
-                <td className="px-2 py-1.5 text-right text-white/80">{r.h ?? "—"}h</td>
-                <td className="px-2 py-1.5 text-right text-white/80">{yen(r.cost)}</td>
-                <td className="px-2 py-1.5 text-right text-white/80">{pct(r.ratePlan)}</td>
-                <td className="px-2 py-1.5 text-right font-bold text-amber-200">{yen(r.sphPlan)}</td>
-                <td className="px-2 py-1.5 text-right text-white/80">{r.past ? pct(r.rateAct) : "—"}</td>
-                <td className="px-2 py-1.5 text-right font-bold text-emerald-200">{r.past ? yen(r.sphAct) : "—"}</td>
-                <td className="px-2 py-1.5 text-center text-[11px] text-white/75">{METHOD[r.method] ?? r.method}・{SALEMODE[r.mode] ?? r.mode}</td>
+            {rows.length === 0 ? <tr><td colSpan={9} className="px-3 py-4 text-center text-ink-sub">この月のシフトはまだありません</td></tr> : rows.map((r) => (
+              <tr key={r.date} className="border-t border-line">
+                <td className="px-2 py-1.5"><Link href={`/labor?s=${storeId}`} className="text-ink hover:underline">{Number(r.date.slice(5, 7))}/{Number(r.date.slice(8, 10))}</Link></td>
+                <td className="px-2 py-1.5 text-right text-ink">{r.headcount}</td>
+                <td className="px-2 py-1.5 text-right text-ink">{r.h ?? "—"}h</td>
+                <td className="px-2 py-1.5 text-right text-ink">{yen(r.cost)}</td>
+                <td className="px-2 py-1.5 text-right text-ink">{pct(r.ratePlan)}</td>
+                <td className="px-2 py-1.5 text-right font-bold text-accent-strong">{yen(r.sphPlan)}</td>
+                <td className="px-2 py-1.5 text-right text-ink">{r.past ? pct(r.rateAct) : "—"}</td>
+                <td className="px-2 py-1.5 text-right font-bold text-[#4E6B2E]">{r.past ? yen(r.sphAct) : "—"}</td>
+                <td className="px-2 py-1.5 text-center text-[11px] text-ink-sub">{METHOD[r.method] ?? r.method}・{SALEMODE[r.mode] ?? r.mode}</td>
               </tr>
             ))}
             {rows.length > 0 && (
-              <tr className="border-t-2 border-white/20 bg-white/[0.06] font-bold">
-                <td className="px-2 py-2 text-white">月計</td><td></td>
-                <td className="px-2 py-2 text-right text-white">{Math.round(tot.h * 10) / 10}h</td>
-                <td className="px-2 py-2 text-right text-white">{yen(tot.cost)}</td>
+              <tr className="border-t-2 border-line bg-white/[0.06] font-bold">
+                <td className="px-2 py-2 text-ink">月計</td><td></td>
+                <td className="px-2 py-2 text-right text-ink">{Math.round(tot.h * 10) / 10}h</td>
+                <td className="px-2 py-2 text-right text-ink">{yen(tot.cost)}</td>
                 <td colSpan={5}></td>
               </tr>
             )}
@@ -125,16 +125,16 @@ export default async function LaborMonthPage({ searchParams }: { searchParams: P
       {(helpOutMin > 0 || helpInMin > 0) && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-sm">
           <div className="rounded-xl border border-slate-300/30 bg-slate-500/10 px-3 py-2 text-center">
-            <p className="text-xs text-white/75">他店へ出したヘルプ</p>
+            <p className="text-xs text-ink-sub">他店へ出したヘルプ</p>
             <p className="text-lg font-black text-slate-100">{h1(helpOutMin)} h</p>
           </div>
-          <div className="rounded-xl border border-emerald-300/30 bg-emerald-500/10 px-3 py-2 text-center">
-            <p className="text-xs text-white/75">他店から受けたヘルプ</p>
-            <p className="text-lg font-black text-emerald-100">{h1(helpInMin)} h</p>
+          <div className="rounded-xl border border-[#4E6B2E]/40 bg-[#E6EDDC] px-3 py-2 text-center">
+            <p className="text-xs text-ink-sub">他店から受けたヘルプ</p>
+            <p className="text-lg font-black text-[#4E6B2E]">{h1(helpInMin)} h</p>
           </div>
         </div>
       )}
-      <p className="mt-2 text-[11px] text-white/65">予定＝選んだ売上（目標/予算/直近）で計算。実績＝終わった日はダイニーの実売上で計算。日を押すとその日の画面へ。ヘルプ時間は参考（出した＝よそで働いた分・受けた＝よそから来た分）。</p>
+      <p className="mt-2 text-[11px] text-ink-sub">予定＝選んだ売上（目標/予算/直近）で計算。実績＝終わった日はダイニーの実売上で計算。日を押すとその日の画面へ。ヘルプ時間は参考（出した＝よそで働いた分・受けた＝よそから来た分）。</p>
     </div>
   );
 }

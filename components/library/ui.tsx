@@ -36,5 +36,5 @@ export function Tag({ children, strong }: { children: React.ReactNode; strong?: 
     : <span className="rounded-full px-2.5 py-0.5 text-xs" style={{ border: `1px solid ${LB.line}`, color: LB.body }}>{children}</span>;
 }
 export function NotAvailable({ text }: { text: string }) {
-  return <div className="mx-auto max-w-md p-6 text-white/80">{text}</div>;
+  return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">{text}</div>;
 }

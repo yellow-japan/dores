@@ -13,11 +13,11 @@ const toMin = (hhmmStr: string) => { const [h, m] = hhmmStr.split(":").map(Numbe
 function Field({ label, value, set, suffix, w = "w-24", disabled }: { label: string; value: string; set: (v: string) => void; suffix?: string; w?: string; disabled?: boolean }) {
   return (
     <label className="flex items-center justify-between gap-2 py-1.5">
-      <span className="text-sm text-white/85">{label}</span>
+      <span className="text-sm text-ink">{label}</span>
       <span className="flex items-center gap-1">
         <input value={value} onChange={(e) => set(e.target.value)} disabled={disabled} readOnly={disabled}
-          className={`${w} rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-right text-white disabled:border-white/10 disabled:bg-white/5 disabled:text-white/70`} />
-        {suffix && <span className="text-xs text-white/75">{suffix}</span>}
+          className={`${w} rounded-lg border border-line bg-surface px-2 py-1 text-right text-ink disabled:border-line disabled:bg-surface-soft disabled:text-ink-sub`} />
+        {suffix && <span className="text-xs text-ink-sub">{suffix}</span>}
       </span>
     </label>
   );
@@ -56,12 +56,12 @@ export default function LaborSettingForm({ storeId, storeName, setting, canEdit 
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-24 pt-4">
       <div className="flex items-center gap-2">
-        <Link href={`/labor?s=${storeId}`} className="text-sm text-white/80">‹ シミュレーター</Link>
-        <h1 className="text-xl font-bold text-white">店の設定 — {storeName}</h1>
+        <Link href={`/labor?s=${storeId}`} className="text-sm text-ink">‹ シミュレーター</Link>
+        <h1 className="dores-title-cream text-xl font-bold text-ink">店の設定 — {storeName}</h1>
       </div>
-      {ro && <p className="mt-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white/85">この設定を変えられるのは本部だけです。ここでは今の内容を見るだけです。</p>}
-      <p className="mt-2 text-xs text-white/75">アルバイトの平均時給は、下の「アルバイトの平均時給（履歴）」で開始日つきに管理します。</p>
-      <div className={`mt-2 divide-y divide-white/10 ${panel} p-4`}>
+      {ro && <p className="mt-2 rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm text-ink">この設定を変えられるのは本部だけです。ここでは今の内容を見るだけです。</p>}
+      <p className="mt-2 text-xs text-ink-sub">アルバイトの平均時給は、下の「アルバイトの平均時給（履歴）」で開始日つきに管理します。</p>
+      <div className={`mt-2 divide-y divide-line ${panel} p-4`}>
         <Field label="深夜割増（22-5時）" value={night} set={setNight} suffix="×" w="w-16" disabled={ro} />
         <Field label="社員の平均月給" value={staffMonthly} set={setStaffMonthly} suffix="円" disabled={ro} />
         <Field label="社員の人数" value={staffCount} set={setStaffCount} suffix="人" w="w-16" disabled={ro} />
@@ -73,11 +73,11 @@ export default function LaborSettingForm({ storeId, storeName, setting, canEdit 
         <Field label="営業終了（翌日は26:00等）" value={close} set={setClose} w="w-20" disabled={ro} />
         <Field label="月の営業日数" value={bizDays} set={setBizDays} suffix="日" w="w-16" disabled={ro} />
       </div>
-      <p className="mt-2 text-xs text-white/75">社員費＝月給×人数×係数÷営業日数（1日あたり）。個人ごとの時給は持ちません。</p>
+      <p className="mt-2 text-xs text-ink-sub">社員費＝月給×人数×係数÷営業日数（1日あたり）。個人ごとの時給は持ちません。</p>
       {canEdit && (
         <>
-          <button onClick={save} disabled={busy} className="mt-3 rounded-xl bg-amber-400 px-5 py-2.5 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
-          {msg && <span className="ml-2 text-sm text-amber-300">{msg}</span>}
+          <button onClick={save} disabled={busy} className="mt-3 rounded-xl bg-accent px-5 py-2.5 font-semibold text-white disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
+          {msg && <span className="ml-2 text-sm text-accent-strong">{msg}</span>}
         </>
       )}
     </div>

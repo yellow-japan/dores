@@ -120,70 +120,70 @@ export default function EventCreateForm({ options, edit }: { options: TargetOpti
     router.refresh();
   }
 
-  const field = "w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-white/40";
+  const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-sub/70 outline-none focus:border-line";
 
   return (
-    <div className="space-y-3 rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-      <h2 className="text-base font-bold text-white">{edit ? "予定を直す" : "予定を作る"}</h2>
+    <div className="space-y-3 rounded-2xl border border-line bg-surface p-4 ">
+      <h2 className="text-base font-bold text-ink">{edit ? "予定を直す" : "予定を作る"}</h2>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1"><span className="text-xs text-white/55">種類</span>
+        <label className="space-y-1"><span className="text-xs text-ink-sub">種類</span>
           <select value={typeId} onChange={(e) => setTypeId(e.target.value)} className={field}>
             <option value="">（種類なし）</option>
             {options.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
-        <label className="space-y-1"><span className="text-xs text-white/55">タイトル</span>
+        <label className="space-y-1"><span className="text-xs text-ink-sub">タイトル</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} className={field} placeholder="店長会議 など" />
         </label>
-        <label className="space-y-1"><span className="text-xs text-white/55">開始</span>
+        <label className="space-y-1"><span className="text-xs text-ink-sub">開始</span>
           <input type="datetime-local" value={starts} onChange={(e) => setStarts(e.target.value)} className={field} />
         </label>
-        <label className="space-y-1"><span className="text-xs text-white/55">終了（任意）</span>
+        <label className="space-y-1"><span className="text-xs text-ink-sub">終了（任意）</span>
           <input type="datetime-local" value={ends} onChange={(e) => setEnds(e.target.value)} className={field} />
         </label>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-white/80">
+      <label className="flex items-center gap-2 text-sm text-ink">
         <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> 終日
       </label>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1"><span className="text-xs text-white/55">場所</span>
+        <label className="space-y-1"><span className="text-xs text-ink-sub">場所</span>
           <input value={locText} onChange={(e) => setLocText(e.target.value)} className={field} placeholder="本部会議室 など" />
         </label>
-        <label className="space-y-1"><span className="text-xs text-white/55">地図リンク（任意）</span>
+        <label className="space-y-1"><span className="text-xs text-ink-sub">地図リンク（任意）</span>
           <input value={locUrl} onChange={(e) => setLocUrl(e.target.value)} className={field} placeholder="https://maps…" />
         </label>
-        <label className="space-y-1"><span className="text-xs text-white/55">オンライン会議URL（任意）</span>
+        <label className="space-y-1"><span className="text-xs text-ink-sub">オンライン会議URL（任意）</span>
           <input value={meetUrl} onChange={(e) => setMeetUrl(e.target.value)} className={field} placeholder="https://meet…" />
         </label>
-        <label className="flex items-end gap-2 pb-2 text-sm text-white/80">
+        <label className="flex items-end gap-2 pb-2 text-sm text-ink">
           <input type="checkbox" checked={takeAtt} onChange={(e) => setTakeAtt(e.target.checked)} /> 出欠をとる
         </label>
       </div>
 
-      <label className="space-y-1 block"><span className="text-xs text-white/55">メモ（任意）</span>
+      <label className="space-y-1 block"><span className="text-xs text-ink-sub">メモ（任意）</span>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} className={`${field} min-h-[64px]`} />
       </label>
 
       {/* 繰り返し（新規作成のときだけ。繰り返しの変更は作り直し） */}
-      {!edit && <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3">
-        <p className="text-xs text-white/55">繰り返し</p>
+      {!edit && <div className="space-y-2 rounded-xl border border-line bg-surface-soft p-3">
+        <p className="text-xs text-ink-sub">繰り返し</p>
         <div className="flex flex-wrap items-center gap-2">
           <select value={freq} onChange={(e) => setFreq(e.target.value as "none" | "weekly" | "monthly")} className={`${field} w-auto`}>
             <option value="none">なし（単発）</option>
             <option value="weekly">毎週</option>
             <option value="monthly">毎月</option>
           </select>
-          {freq === "weekly" && starts && <span className="text-xs text-white/60">毎週 {WEEKDAYS[new Date(`${starts}:00+09:00`).getDay()]}曜</span>}
+          {freq === "weekly" && starts && <span className="text-xs text-ink-sub">毎週 {WEEKDAYS[new Date(`${starts}:00+09:00`).getDay()]}曜</span>}
           {freq === "monthly" && (
-            <label className="flex items-center gap-1.5 text-xs text-white/70">
+            <label className="flex items-center gap-1.5 text-xs text-ink-sub">
               <input type="checkbox" checked={monthlyNth} onChange={(e) => setMonthlyNth(e.target.checked)} /> 第◯曜日にする（例：第2火曜）
             </label>
           )}
           {freq !== "none" && (
-            <label className="flex items-center gap-1.5 text-xs text-white/70">いつまで
+            <label className="flex items-center gap-1.5 text-xs text-ink-sub">いつまで
               <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${field} w-auto`} />
             </label>
           )}
@@ -191,14 +191,14 @@ export default function EventCreateForm({ options, edit }: { options: TargetOpti
       </div>}
 
       {/* 対象 */}
-      <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3">
-        <p className="text-xs text-white/55">対象（だれに見せるか・複数を足せる）</p>
+      <div className="space-y-2 rounded-xl border border-line bg-surface-soft p-3">
+        <p className="text-xs text-ink-sub">対象（だれに見せるか・複数を足せる）</p>
         <div className="flex flex-wrap gap-1.5">
-          {targets.length === 0 && <span className="text-xs text-white/55">まだありません</span>}
+          {targets.length === 0 && <span className="text-xs text-ink-sub">まだありません</span>}
           {targets.map((t, i) => (
-            <span key={i} className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs text-white">
+            <span key={i} className="flex items-center gap-1 rounded-full bg-[#F7E3CC] px-2.5 py-1 text-xs text-ink">
               {labelFor(t)}
-              <button type="button" onClick={() => setTargets((p) => p.filter((_, j) => j !== i))} className="text-white/60 hover:text-white">×</button>
+              <button type="button" onClick={() => setTargets((p) => p.filter((_, j) => j !== i))} className="text-ink-sub hover:text-ink">×</button>
             </span>
           ))}
         </div>
@@ -224,17 +224,17 @@ export default function EventCreateForm({ options, edit }: { options: TargetOpti
             </select>
           )}
           {(addKind === "role" || addKind === "rank") && (
-            <label className="flex items-center gap-1 text-xs text-white/70">
+            <label className="flex items-center gap-1 text-xs text-ink-sub">
               <input type="checkbox" checked={addLeast} onChange={(e) => setAddLeast(e.target.checked)} /> 以上
             </label>
           )}
-          <button type="button" onClick={addTarget} className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20">足す</button>
+          <button type="button" onClick={addTarget} className="rounded-lg border border-line bg-surface-soft px-3 py-2 text-xs font-bold text-ink hover:bg-[#F7E3CC]">足す</button>
         </div>
       </div>
 
-      {err && <p className="rounded-lg bg-rose-500/20 px-3 py-2 text-sm text-rose-100">{err}</p>}
+      {err && <p className="rounded-lg bg-[#FBE9E4] px-3 py-2 text-sm text-danger">{err}</p>}
       <button type="button" onClick={submit} disabled={busy}
-        className="w-full rounded-xl bg-white px-4 py-2.5 text-sm font-black text-black hover:bg-white/90 disabled:opacity-60">
+        className="w-full rounded-xl bg-white px-4 py-2.5 text-sm font-black text-ink hover:bg-[#F7E3CC] disabled:opacity-60">
         {busy ? "保存中…" : edit ? "この内容で直す" : "この内容で予定を作る"}
       </button>
     </div>

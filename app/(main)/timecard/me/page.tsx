@@ -11,10 +11,10 @@ export default async function TimecardMePage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const supabase = await createClient();
   if (stateOf(await featureStates(supabase), "timecard") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">タイムカードはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">タイムカードはまだ使えません。</div>;
   }
   const me = await getMe(supabase);
-  if (!me) return <div className="mx-auto max-w-md p-6 text-white/80">ログインしてください。</div>;
+  if (!me) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">ログインしてください。</div>;
   const { data, error } = await supabase.rpc("my_timecard_days", { p_from: jstDate(-45), p_to: jstDate() });
   const days = (data ?? []) as MyTcDay[];
   const focus = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : null;

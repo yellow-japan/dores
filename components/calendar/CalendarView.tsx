@@ -89,7 +89,7 @@ export default function CalendarView({
           : <div className="space-y-3">
               {[...byDate.keys()].sort().map((d) => (
                 <div key={d}>
-                  <p className="dores-label-cream mb-1 text-xs font-bold">{Number(d.slice(5, 7))}/{Number(d.slice(8, 10))}（{WEEKDAYS[new Date(`${d}T00:00:00+09:00`).getUTCDay()]}）{d === today && <span className="ml-1 rounded bg-[#F7E3CC] px-1 text-xs">今日</span>}</p>
+                  <p className="dores-label-cream-cream mb-1 text-xs font-bold">{Number(d.slice(5, 7))}/{Number(d.slice(8, 10))}（{WEEKDAYS[new Date(`${d}T00:00:00+09:00`).getUTCDay()]}）{d === today && <span className="ml-1 rounded bg-[#F7E3CC] px-1 text-xs">今日</span>}</p>
                   <div className="space-y-1.5">{byDate.get(d)!.map(Row)}</div>
                 </div>
               ))}
@@ -121,7 +121,7 @@ export default function CalendarView({
         <div className="space-y-3">
           {weekDates.map((d) => (
             <div key={d}>
-              <p className="dores-label-cream mb-1 text-xs font-bold">{Number(d.slice(5, 7))}/{Number(d.slice(8, 10))}（{WEEKDAYS[new Date(`${d}T00:00:00+09:00`).getUTCDay()]}）{d === today && <span className="ml-1 rounded bg-[#F7E3CC] px-1 text-xs">今日</span>}</p>
+              <p className="dores-label-cream-cream mb-1 text-xs font-bold">{Number(d.slice(5, 7))}/{Number(d.slice(8, 10))}（{WEEKDAYS[new Date(`${d}T00:00:00+09:00`).getUTCDay()]}）{d === today && <span className="ml-1 rounded bg-[#F7E3CC] px-1 text-xs">今日</span>}</p>
               <div className="space-y-1.5">
                 {(byDate.get(d) ?? []).length === 0 ? <p className="m-0 rounded-xl bg-surface px-3 py-2 text-xs text-ink-sub">予定なし</p> : byDate.get(d)!.map(Row)}
               </div>

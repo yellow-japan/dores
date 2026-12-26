@@ -32,9 +32,9 @@ export default function RecruitAdmin({
         <div>
           <p className={`mb-1.5 text-xs ${rc.sub}`}>どの部署が「採用部」か（チェックした部署の人が応募者を見られる）</p>
           <div className="space-y-1">
-            {departments.length === 0 && <p className="text-xs text-black/50">部署がありません。先に部署を登録してください。</p>}
+            {departments.length === 0 && <p className="text-xs text-ink-sub">部署がありません。先に部署を登録してください。</p>}
             {departments.map((d) => (
-              <label key={d.id} className={`flex items-center gap-2 ${rc.item} text-sm text-black`}>
+              <label key={d.id} className={`flex items-center gap-2 ${rc.item} text-sm text-ink`}>
                 <input type="checkbox" checked={d.is_recruiting} disabled={busy} onChange={(e) => toggleDept(d.id, e.target.checked)} /> {d.name}
               </label>
             ))}
@@ -43,13 +43,13 @@ export default function RecruitAdmin({
         <div>
           <p className={`mb-1.5 text-xs ${rc.sub}`}>応募の入口（分析の集計軸）</p>
           <div className="mb-2 flex flex-wrap gap-1.5">
-            {sources.map((s) => <span key={s.id} className="rounded-full bg-black/10 px-2.5 py-1 text-xs font-medium text-black">{s.name}</span>)}
+            {sources.map((s) => <span key={s.id} className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{s.name}</span>)}
           </div>
           <div className="flex gap-2">
             <input value={newSource} onChange={(e) => setNewSource(e.target.value)} placeholder="入口を足す（例：タウンワーク）" className={rc.field + " flex-1"} />
             <button onClick={addSource} disabled={busy} className={rc.btnSub}>足す</button>
           </div>
-          {err && <p className="mt-1 text-xs text-rose-700">{err}</p>}
+          {err && <p className="mt-1 text-xs text-danger">{err}</p>}
         </div>
       </div>
     </details>

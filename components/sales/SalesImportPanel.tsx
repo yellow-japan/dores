@@ -77,12 +77,12 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
       {/* 自動取り込みの設定 */}
       <section className={sc.card + " space-y-3"}>
         <h2 className={sc.h2}>自動取り込みの設定</h2>
-        <p className="text-xs text-white/55">DO&rsquo;reS 専用の Google サービスアカウントに、CSV の入ったドライブのフォルダを「閲覧者」で共有してください。そのフォルダの ID をここに入れます（2時間おきに自動で読み込みます）。</p>
+        <p className="text-xs text-ink-sub">DO&rsquo;reS 専用の Google サービスアカウントに、CSV の入ったドライブのフォルダを「閲覧者」で共有してください。そのフォルダの ID をここに入れます（2時間おきに自動で読み込みます）。</p>
         <label className="block space-y-1">
-          <span className="text-xs text-white/55">ドライブのフォルダ ID（フォルダのリンクを貼ってもOK）</span>
+          <span className="text-xs text-ink-sub">ドライブのフォルダ ID（フォルダのリンクを貼ってもOK）</span>
           <input value={folder} onChange={(e) => setFolder(e.target.value)} className={`${sc.field} w-full`} placeholder="フォルダのリンクを貼り付け（またはID）" />
         </label>
-        <label className="flex items-center gap-2 text-sm text-white/80">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> 自動取り込みを有効にする
         </label>
         {cfgErr && <p className={sc.err}>{cfgErr}</p>}
@@ -97,16 +97,16 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files?.length) uploadFiles(e.dataTransfer.files); }}
-          className={`rounded-xl border-2 border-dashed px-4 py-8 text-center text-sm ${drag ? "border-white/60 bg-white/10" : "border-white/20"} text-white/70`}
+          className={`rounded-xl border-2 border-dashed px-4 py-8 text-center text-sm ${drag ? "border-line bg-surface-soft" : "border-line"} text-ink-sub`}
         >
           ここに CSV をドラッグ＆ドロップ、または
           <label className="ml-1 cursor-pointer underline">
             ファイルを選ぶ
             <input type="file" accept=".csv" multiple className="hidden" onChange={(e) => { if (e.target.files?.length) uploadFiles(e.target.files); }} />
           </label>
-          <p className="mt-1 text-xs text-white/55">ファイル名の日付（YYYYMMDD-YYYYMMDD）で日付を判定します。1日分のみ取り込みます。</p>
+          <p className="mt-1 text-xs text-ink-sub">ファイル名の日付（YYYYMMDD-YYYYMMDD）で日付を判定します。1日分のみ取り込みます。</p>
         </div>
-        {upBusy && <p className="text-sm text-white/60">取り込み中…</p>}
+        {upBusy && <p className="text-sm text-ink-sub">取り込み中…</p>}
         {upErr && <p className={sc.err}>{upErr}</p>}
         {upMsg && <p className={sc.okMsg}>{upMsg}</p>}
       </section>
@@ -114,9 +114,9 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
       {/* 過去分 */}
       <section className={sc.card + " space-y-3"}>
         <h2 className={sc.h2}>過去分をまとめて取り込む（1回ずつ）</h2>
-        <p className="text-xs text-white/55">ドライブにある過去の CSV を、開始日以降ぶんまとめて取り込みます。多いときは何回かに分けて実行してください。</p>
+        <p className="text-xs text-ink-sub">ドライブにある過去の CSV を、開始日以降ぶんまとめて取り込みます。多いときは何回かに分けて実行してください。</p>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-white/70">開始日
+          <label className="flex items-center gap-1 text-xs text-ink-sub">開始日
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={sc.field} />
           </label>
           <button onClick={runBackfill} disabled={bfBusy || !from} className={sc.btnSub}>{bfBusy ? "取り込み中…" : "まとめて取り込む"}</button>
@@ -124,20 +124,20 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
         {bfErr && <p className={sc.err}>{bfErr}</p>}
         {bfMsg && <p className={sc.okMsg}>{bfMsg}</p>}
         {bfDiag && (
-          <div className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs text-white/70">
-            {bfDiag.serviceAccount && <p className="break-all">設定のサービスアカウント：<b className="text-white">{bfDiag.serviceAccount}</b></p>}
-            {bfDiag.tokenEmail && <p className="break-all">実際のアカウント(Google)：<b className="text-white">{bfDiag.tokenEmail}</b><br /><span className="text-white/60">（このメールに、フォルダを「編集者」で共有してください）</span></p>}
-            <p className="mt-1">読み込み中のフォルダ：<b className="text-white">{bfDiag.folderVisible ? (bfDiag.folderName ?? "（名前不明）") : "見えていません"}</b></p>
-            {bfDiag.folderError && <p className="break-all text-rose-300/90">フォルダ取得エラー：{bfDiag.folderError}</p>}
-            {bfDiag.folderId && <p className="break-all text-white/55">ID: {bfDiag.folderId}</p>}
-            <p className="mt-1">フォルダで見えたCSV：<b className="text-white">{bfDiag.listed}</b> 件／取り込み対象（1日分）：<b className="text-white">{bfDiag.matched}</b> 件</p>
-            {bfDiag.folderVisible === false && <p className="mt-1 text-rose-300/90">このフォルダがサービスアカウントから見えていません。フォルダIDが違うか、共有がまだです。</p>}
-            {bfDiag.folderVisible && bfDiag.listed === 0 && <p className="mt-1 text-amber-300/90">フォルダは見えていますが中身が0件です（共有の反映待ちのことがあります。少し待って再実行）。</p>}
+          <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-sub">
+            {bfDiag.serviceAccount && <p className="break-all">設定のサービスアカウント：<b className="text-ink">{bfDiag.serviceAccount}</b></p>}
+            {bfDiag.tokenEmail && <p className="break-all">実際のアカウント(Google)：<b className="text-ink">{bfDiag.tokenEmail}</b><br /><span className="text-ink-sub">（このメールに、フォルダを「編集者」で共有してください）</span></p>}
+            <p className="mt-1">読み込み中のフォルダ：<b className="text-ink">{bfDiag.folderVisible ? (bfDiag.folderName ?? "（名前不明）") : "見えていません"}</b></p>
+            {bfDiag.folderError && <p className="break-all text-danger">フォルダ取得エラー：{bfDiag.folderError}</p>}
+            {bfDiag.folderId && <p className="break-all text-ink-sub">ID: {bfDiag.folderId}</p>}
+            <p className="mt-1">フォルダで見えたCSV：<b className="text-ink">{bfDiag.listed}</b> 件／取り込み対象（1日分）：<b className="text-ink">{bfDiag.matched}</b> 件</p>
+            {bfDiag.folderVisible === false && <p className="mt-1 text-danger">このフォルダがサービスアカウントから見えていません。フォルダIDが違うか、共有がまだです。</p>}
+            {bfDiag.folderVisible && bfDiag.listed === 0 && <p className="mt-1 text-accent-strong">フォルダは見えていますが中身が0件です（共有の反映待ちのことがあります。少し待って再実行）。</p>}
             {bfDiag.listed > 0 && bfDiag.matched === 0 && (
-              <p className="mt-1 text-amber-300/90">ファイルは見えていますが、名前から日付が読めていません。下の名前を代表にご相談ください。</p>
+              <p className="mt-1 text-accent-strong">ファイルは見えていますが、名前から日付が読めていません。下の名前を代表にご相談ください。</p>
             )}
             {bfDiag.sampleNames?.length > 0 && (
-              <p className="mt-1 break-all text-white/50">ファイル名の例：{bfDiag.sampleNames.join(" ／ ")}</p>
+              <p className="mt-1 break-all text-ink-sub">ファイル名の例：{bfDiag.sampleNames.join(" ／ ")}</p>
             )}
           </div>
         )}

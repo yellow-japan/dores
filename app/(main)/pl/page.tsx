@@ -11,14 +11,14 @@ export default async function PlAllStoresPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const supabase = await createClient();
   if (stateOf(await featureStates(supabase), "pl") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">PLはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">PLはまだ使えません。</div>;
   }
   const month = sp.m ? monthStart(sp.m) : monthStart(jstDate());
   const { data: isMas } = await supabase.rpc("is_mas");
   const fc = sp.fc === "1" && isMas === true;
 
   const viewable = await getViewableStores(supabase);
-  if (viewable.length === 0) return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+  if (viewable.length === 0) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">見られる店舗がありません。</div>;
   const ids = viewable.map((s) => s.id);
   const { data: meta } = await supabase.from("stores").select("id, area_id, operation_type, areas(name)").in("id", ids);
   const metaById = new Map(((meta ?? []) as unknown as { id: string; area_id: string | null; operation_type: string; areas: { name: string } | null }[]).map((m) => [m.id, m]));

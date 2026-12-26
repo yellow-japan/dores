@@ -42,7 +42,7 @@ export default function RetirePartButton({ personId, name, storeId, today }: {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-[#A32018] hover:bg-rose-500/20">
+      <button onClick={() => setOpen(true)} className="rounded-lg border border-danger/40 bg-[#FBE9E4] px-2.5 py-1 text-xs font-bold text-[#A32018] hover:bg-[#FBE9E4]">
         退職にする
       </button>
 
@@ -51,47 +51,47 @@ export default function RetirePartButton({ personId, name, storeId, today }: {
           <div>
             {!confirming ? (
               <>
-                <h3 className="text-base font-bold text-white">{name}さんを退職にする</h3>
+                <h3 className="text-base font-bold text-ink">{name}さんを退職にする</h3>
                 <div className="mt-3 space-y-3">
                   <label className="block">
-                    <span className="mb-1 block text-xs text-white/60">退職日</span>
+                    <span className="mb-1 block text-xs text-ink-sub">退職日</span>
                     <input type="date" value={leftOn} onChange={(e) => setLeftOn(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
-                    {future && <span className="mt-1 block text-[11px] text-amber-200/80">未来の日付＝「退職予定」。その日の翌日に自動で反映されます。</span>}
+                      className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />
+                    {future && <span className="mt-1 block text-[11px] text-accent-strong">未来の日付＝「退職予定」。その日の翌日に自動で反映されます。</span>}
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs text-white/60">理由</span>
+                    <span className="mb-1 block text-xs text-ink-sub">理由</span>
                     <select value={reason} onChange={(e) => setReason(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
-                      {REASONS.map((r) => <option key={r.value} value={r.value} className="bg-neutral-800">{r.label}</option>)}
+                      className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+                      {REASONS.map((r) => <option key={r.value} value={r.value} className="bg-surface-soft">{r.label}</option>)}
                     </select>
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs text-white/60">ひとこと（任意）</span>
+                    <span className="mb-1 block text-xs text-ink-sub">ひとこと（任意）</span>
                     <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="補足があれば"
-                      className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
+                      className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />
                   </label>
                 </div>
-                {err && <p className="mt-2 text-xs text-rose-300">{err}</p>}
+                {err && <p className="mt-2 text-xs text-danger">{err}</p>}
                 <div className="mt-4 flex justify-end gap-2">
-                  <button onClick={reset} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">やめる</button>
+                  <button onClick={reset} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink-sub">やめる</button>
                   <button onClick={() => { setErr(""); setConfirming(true); }} disabled={!leftOn}
                     className="rounded-lg bg-rose-500 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">確認へ</button>
                 </div>
               </>
             ) : (
               <>
-                <h3 className="text-base font-bold text-white">この内容で退職にします</h3>
-                <p className="mt-3 text-sm text-white/85">
+                <h3 className="text-base font-bold text-ink">この内容で退職にします</h3>
+                <p className="mt-3 text-sm text-ink">
                   <b>{name}</b> さんを <b>{dateJa}</b> 付けで退職にします。
                 </p>
-                <p className="mt-1 text-xs text-white/55">
+                <p className="mt-1 text-xs text-ink-sub">
                   理由：{REASONS.find((r) => r.value === reason)?.label}{note.trim() && `／${note.trim()}`}
                 </p>
-                <p className="mt-2 text-[11px] text-white/60">所属・役職の付与は退職日で終了します（履歴は残ります）。個人情報は消えません。本部だけ取り消せます。</p>
-                {err && <p className="mt-2 text-xs text-rose-300">{err}</p>}
+                <p className="mt-2 text-[11px] text-ink-sub">所属・役職の付与は退職日で終了します（履歴は残ります）。個人情報は消えません。本部だけ取り消せます。</p>
+                {err && <p className="mt-2 text-xs text-danger">{err}</p>}
                 <div className="mt-4 flex justify-end gap-2">
-                  <button onClick={() => setConfirming(false)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">もどる</button>
+                  <button onClick={() => setConfirming(false)} disabled={busy} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink-sub">もどる</button>
                   <button onClick={save} disabled={busy} className="rounded-lg bg-rose-500 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">
                     {busy ? "保存中…" : "退職にする"}
                   </button>

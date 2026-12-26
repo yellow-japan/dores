@@ -57,20 +57,20 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
               <option value="">面接官（任意）</option>
               {interviewers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <label className="flex items-center gap-1 text-xs text-black/70">期限<select value={days} onChange={(e) => setDays(e.target.value)} className={rc.field + " w-auto"}><option value="1">1日</option><option value="3">3日</option><option value="7">7日</option><option value="14">14日</option></select></label>
+            <label className="flex items-center gap-1 text-xs text-ink-sub">期限<select value={days} onChange={(e) => setDays(e.target.value)} className={rc.field + " w-auto"}><option value="1">1日</option><option value="3">3日</option><option value="7">7日</option><option value="14">14日</option></select></label>
           </div>
-          <p className="text-xs text-black/55">面接の時間だけ「受付中」にしておくと、いたずらをほぼ防げます（作った後に下のボタンで切替）。</p>
+          <p className="text-xs text-ink-sub">面接の時間だけ「受付中」にしておくと、いたずらをほぼ防げます（作った後に下のボタンで切替）。</p>
           {err && <p className={rc.err}>{err}</p>}
           <button onClick={create} disabled={busy} className={rc.btn}>{busy ? "作成中…" : "作る"}</button>
         </div>
       )}
 
       {url && (
-        <div className="space-y-2 rounded-xl border border-black/25 bg-white/80 p-3">
-          <p className="text-xs font-bold text-black">この URL を面接の応募者に渡してください（1回だけ表示）。応募者がフォームで希望店を選びます。</p>
+        <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
+          <p className="text-xs font-bold text-ink">この URL を面接の応募者に渡してください（1回だけ表示）。応募者がフォームで希望店を選びます。</p>
           <div className="flex gap-2">
-            <input readOnly value={url} className="flex-1 rounded-lg border border-black/20 bg-white px-3 py-2 text-xs text-black outline-none" />
-            <button onClick={copy} className="rounded-lg bg-black px-3 py-2 text-xs font-bold text-white hover:bg-black/85">{copied ? "コピー済" : "コピー"}</button>
+            <input readOnly value={url} className="flex-1 rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink outline-none" />
+            <button onClick={copy} className="rounded-lg bg-accent px-3 py-2 text-xs font-bold text-white hover:bg-surface-soft">{copied ? "コピー済" : "コピー"}</button>
           </div>
         </div>
       )}
@@ -83,33 +83,33 @@ export default function InterviewSessionPanel({ sessions, interviewers }: { sess
             const dead = !!s.revoked_at || expired;
             const state = s.revoked_at ? "停止" : expired ? "期限切れ" : s.is_open ? "受付中" : "受付終了";
             return (
-              <div key={s.id} className={`flex items-center justify-between gap-2 ${rc.item} text-sm`}>
+              <div key={s.id} className={`flex flex-col gap-2 ${rc.item} text-sm`}>
                 <div className="min-w-0">
                   <p className={`truncate ${rc.title}`}>{s.label}</p>
-                  <p className="text-xs text-black/60">
-                    <span className={!dead && s.is_open ? "font-bold text-emerald-700" : !dead ? "font-bold text-black/70" : ""}>{state}</span>
+                  <p className="text-xs text-ink-sub">
+                    <span className={!dead && s.is_open ? "font-bold text-[#4E6B2E]" : !dead ? "font-bold text-ink-sub" : ""}>{state}</span>
                     ・{s.used_count}人応募{!dead && `・期限 ${s.expires_at.slice(0, 10)}`}
                   </p>
                 </div>
                 {!dead ? (
-                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                  <div className="grid grid-cols-3 gap-1.5">
                     {s.url_token
                       ? <button onClick={() => copyRow(s.id, s.url_token!)} disabled={busy} className={rc.btnSub}>{copiedId === s.id ? "コピー済" : "コピー"}</button>
-                      : <span className="self-center text-[11px] text-black/40">再コピー不可</span>}
+                      : <span className="flex min-h-11 items-center justify-center rounded-xl border border-dashed border-line text-xs text-ink-sub">再コピー不可</span>}
                     <button onClick={() => toggleOpen(s.id, !s.is_open)} disabled={busy}
                       className={s.is_open ? rc.btnSub : rc.btn}>{s.is_open ? "受付を終了" : "受付を開始"}</button>
                     <button onClick={() => revoke(s.id)} disabled={busy} className={rc.btnSub}>止める</button>
                   </div>
                 ) : delId === s.id ? (
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-[11px] text-black/60">一覧から消します。応募者のデータは消えません</span>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs text-ink-sub">一覧から消します。応募者のデータは消えません</span>
                     <div className="flex gap-1.5">
-                      <button onClick={() => remove(s.id)} disabled={busy} className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-rose-500">消す</button>
+                      <button onClick={() => remove(s.id)} disabled={busy} className="rounded-lg bg-danger px-2.5 py-1 text-xs font-bold text-white hover:bg-[#8A1A14]">消す</button>
                       <button onClick={() => setDelId(null)} disabled={busy} className={rc.btnSub}>やめる</button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex shrink-0 gap-1.5">
+                  <div className="flex gap-1.5">
                     <button onClick={() => setDelId(s.id)} disabled={busy} className={rc.btnSub}>削除</button>
                   </div>
                 )}

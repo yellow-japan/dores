@@ -44,7 +44,7 @@ export default function ApplicationList({ apps }: { apps: ApplicationRow[] }) {
       </div>
 
       {shown.length === 0 ? (
-        <div className={rc.item + " space-y-2 text-sm text-black/70"}>
+        <div className={rc.item + " space-y-2 text-sm text-ink-sub"}>
           <p>{status === "applied" && month === "all" ? "応募中の人はいません。" : "この条件の応募はありません。"}</p>
           {status !== "all" && (
             <button onClick={() => { setStatus("all"); setMonth("all"); }} className={rc.btnSub}>すべてを見る</button>
@@ -56,10 +56,10 @@ export default function ApplicationList({ apps }: { apps: ApplicationRow[] }) {
             <li key={a.id}>
               <Link href={`/recruiting/${a.id}`} className={`flex items-center justify-between ${rc.item} transition hover:bg-amber-100/80`}>
                 <div className="min-w-0">
-                  <p className={`truncate text-[15px] ${rc.title}`}>{a.applicant_name ?? "（氏名なし）"}{a.status === "hired" && a.hired_name && <span className="ml-1 text-xs font-bold text-emerald-800">→ {a.hired_name}{a.hired_code ? `（${a.hired_code}）` : ""}</span>}</p>
-                  <p className="truncate text-xs text-black/60">{Number(a.interview_on.slice(5, 7))}/{Number(a.interview_on.slice(8, 10))}{a.store_name ? ` ・ ${a.store_name}` : ""}{a.source_name ? ` ・ ${a.source_name}` : ""}</p>
+                  <p className={`truncate text-[15px] ${rc.title}`}>{a.applicant_name ?? "（氏名なし）"}{a.status === "hired" && a.hired_name && <span className="ml-1 text-xs font-bold text-[#4E6B2E]">→ {a.hired_name}{a.hired_code ? `（${a.hired_code}）` : ""}</span>}</p>
+                  <p className="truncate text-xs text-ink-sub">{Number(a.interview_on.slice(5, 7))}/{Number(a.interview_on.slice(8, 10))}{a.store_name ? ` ・ ${a.store_name}` : ""}{a.source_name ? ` ・ ${a.source_name}` : ""}</p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${a.status === "hired" ? "bg-emerald-600 text-white" : a.status === "rejected" ? "bg-black/15 text-black/70" : "bg-black text-white"}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${a.status === "hired" ? "bg-emerald-600 text-white" : a.status === "rejected" ? "bg-surface text-ink-sub" : "bg-accent text-white"}`}>
                   {APP_STATUS_LABEL[a.status]}
                 </span>
               </Link>

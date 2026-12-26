@@ -60,11 +60,11 @@ export default function PlForm(props: {
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4">
       <StoreBg />
-      <Link href={`/store?s=${props.storeId}&tab=month`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
-      <h1 className="mt-2 text-xl font-bold text-white">PL — {props.storeName}</h1>
-      <p className="text-sm text-white/55">{props.month.slice(0, 7)}　{props.status === "confirmed" ? "確定済み" : props.status === "draft" ? "下書き" : "未入力"}</p>
+      <Link href={`/store?s=${props.storeId}&tab=month`} className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ 店舗ページへ戻る</Link>
+      <h1 className="dores-title-cream mt-2 text-xl font-bold text-ink">PL — {props.storeName}</h1>
+      <p className="text-sm text-ink-sub">{props.month.slice(0, 7)}　{props.status === "confirmed" ? "確定済み" : props.status === "draft" ? "下書き" : "未入力"}</p>
       {props.status === "confirmed" && props.isMas && (
-        <button onClick={unconfirm} className="mt-2 rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/80">確定を解除（本部）</button>
+        <button onClick={unconfirm} className="mt-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">確定を解除（本部）</button>
       )}
 
       <div className="mt-3 flex gap-2">
@@ -74,57 +74,57 @@ export default function PlForm(props: {
 
       {mode === "paste" ? (
         <div className="mt-3 space-y-3">
-          <p className="text-xs text-white/55">「PL作成ファイル」のPLシート（A1〜D50）をコピーして貼り付け → 読み取り → 保存。売上・客数はダイニー優先。</p>
+          <p className="text-xs text-ink-sub">「PL作成ファイル」のPLシート（A1〜D50）をコピーして貼り付け → 読み取り → 保存。売上・客数はダイニー優先。</p>
           <textarea value={raw} onChange={(e) => setRaw(e.target.value)} rows={6} placeholder="ここに貼り付け（タブ区切り）"
-            className="w-full rounded-xl border border-white/15 bg-white/10 p-3 text-sm text-white" />
+            className="w-full rounded-xl border border-line bg-surface-soft p-3 text-sm text-ink" />
           {preview && (
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-3 text-sm">
-              <div className="mb-2 text-white/70">プレビュー（{Object.keys(preview.parsed.matched).length}科目を認識）</div>
+            <div className="rounded-2xl border border-line bg-surface-soft p-3 text-sm">
+              <div className="mb-2 text-ink-sub">プレビュー（{Object.keys(preview.parsed.matched).length}科目を認識）</div>
               <div className="grid grid-cols-3 gap-y-1 text-xs">
-                <div className="text-white/50">科目</div><div className="text-right text-white/50">読み取り</div><div className="text-right text-white/50">計算値</div>
+                <div className="text-ink-sub">科目</div><div className="text-right text-ink-sub">読み取り</div><div className="text-right text-ink-sub">計算値</div>
                 {["sales", "cost", "gross_profit", "labor_cost", "sga_total", "operating_profit"].map((k) => {
                   const a = PL_ACCOUNTS.find((x) => x.key === k)!;
                   return (
                     <Fragment key={k}>
-                      <div className="text-white/80">{a.name}</div>
-                      <div className="text-right text-white/60">{k in preview.parsed.matched ? yen(preview.parsed.matched[k]) : "—"}</div>
-                      <div className="text-right text-white">{yen(preview.computed[k] ?? null)}</div>
+                      <div className="text-ink">{a.name}</div>
+                      <div className="text-right text-ink-sub">{k in preview.parsed.matched ? yen(preview.parsed.matched[k]) : "—"}</div>
+                      <div className="text-right text-ink">{yen(preview.computed[k] ?? null)}</div>
                     </Fragment>
                   );
                 })}
               </div>
               {preview.parsed.unmatched.length > 0 && (
-                <div className="mt-2 rounded-lg bg-amber-400/15 p-2 text-xs text-amber-200">未対応の科目：{preview.parsed.unmatched.join("、")}（無視して保存できます）</div>
+                <div className="mt-2 rounded-lg bg-surface-soft p-2 text-xs text-accent-strong">未対応の科目：{preview.parsed.unmatched.join("、")}（無視して保存できます）</div>
               )}
             </div>
           )}
           <div className="flex gap-2">
-            <button onClick={() => doPaste("draft")} disabled={busy || !raw.trim()} className="flex-1 rounded-xl border border-white/15 bg-black/30 py-3 text-white disabled:opacity-40">下書き保存</button>
-            <button onClick={() => doPaste("confirmed")} disabled={busy || !raw.trim()} className="flex-1 rounded-xl bg-amber-400 py-3 font-semibold text-black disabled:opacity-40">確定して保存</button>
+            <button onClick={() => doPaste("draft")} disabled={busy || !raw.trim()} className="flex-1 rounded-xl border border-line bg-surface py-3 text-ink disabled:opacity-40">下書き保存</button>
+            <button onClick={() => doPaste("confirmed")} disabled={busy || !raw.trim()} className="flex-1 rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-40">確定して保存</button>
           </div>
         </div>
       ) : (
         <div className="mt-3 space-y-3">
-          <p className="text-xs text-white/55">固定費などを直接入力（計算科目は自動）。売上・客数はダイニー優先。</p>
-          <div className="space-y-2 rounded-2xl border border-white/15 bg-black/30 p-3">
+          <p className="text-xs text-ink-sub">固定費などを直接入力（計算科目は自動）。売上・客数はダイニー優先。</p>
+          <div className="space-y-2 rounded-2xl border border-line bg-surface p-3">
             {PL_ACCOUNTS.filter((a) => (a.input_type === "manual" || a.input_type === "fixed") && a.in_pl).map((a) => (
               <label key={a.key} className="flex items-center justify-between gap-2">
-                <span className="text-sm text-white/75">{a.name}</span>
+                <span className="text-sm text-ink-sub">{a.name}</span>
                 <input inputMode="numeric" value={values[a.key] ?? ""} onChange={(e) => setValues({ ...values, [a.key]: e.target.value })}
-                  className="w-32 rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-right text-white" />
+                  className="w-32 rounded-lg border border-line bg-surface px-2 py-1.5 text-right text-ink" />
               </label>
             ))}
           </div>
           <div className="flex gap-2">
-            <button onClick={() => doManual("draft")} disabled={busy} className="flex-1 rounded-xl border border-white/15 bg-black/30 py-3 text-white disabled:opacity-40">下書き保存</button>
-            <button onClick={() => doManual("confirmed")} disabled={busy} className="flex-1 rounded-xl bg-amber-400 py-3 font-semibold text-black disabled:opacity-40">確定して保存</button>
+            <button onClick={() => doManual("draft")} disabled={busy} className="flex-1 rounded-xl border border-line bg-surface py-3 text-ink disabled:opacity-40">下書き保存</button>
+            <button onClick={() => doManual("confirmed")} disabled={busy} className="flex-1 rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-40">確定して保存</button>
           </div>
         </div>
       )}
-      {msg && <p className="mt-3 text-sm text-amber-300">{msg}</p>}
+      {msg && <p className="mt-3 text-sm text-accent-strong">{msg}</p>}
     </div>
   );
 }
 function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"}`}>{children}</button>;
+  return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm ${on ? "bg-accent text-white" : "border border-line bg-surface text-white"}`}>{children}</button>;
 }

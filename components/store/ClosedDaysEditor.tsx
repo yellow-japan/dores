@@ -34,24 +34,24 @@ export default function ClosedDaysEditor({ storeId, data, onChanged }: { storeId
     if (r.ok) { router.refresh(); onChanged?.(); }
   }
 
-  const sel = "rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-sm text-white";
+  const sel = "rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink";
   return (
     <div className="space-y-4">
       <section>
-        <h3 className="text-sm font-bold text-white">定休日のルール</h3>
-        {data.rules.length === 0 ? <p className="mt-1 text-xs text-white/55">まだありません。</p> : (
+        <h3 className="text-sm font-bold text-ink">定休日のルール</h3>
+        {data.rules.length === 0 ? <p className="mt-1 text-xs text-ink-sub">まだありません。</p> : (
           <ul className="mt-1 space-y-1">
             {data.rules.map((r) => (
-              <li key={r.id} className="flex items-center justify-between rounded-lg bg-black/25 px-3 py-1.5 text-sm text-white">
+              <li key={r.id} className="flex items-center justify-between rounded-lg bg-surface px-3 py-1.5 text-sm text-ink">
                 <span>{ruleLabel(r)}</span>
                 {data.canEdit && <button disabled={busy} onClick={() => confirmRebuild() && run(() => deleteClosedRule(r.id), `${ruleLabel(r)} を消しました`)}
-                  className="rounded border border-white/15 px-2 py-0.5 text-xs text-white/75">消す</button>}
+                  className="rounded border border-line px-2 py-0.5 text-xs text-ink-sub">消す</button>}
               </li>
             ))}
           </ul>
         )}
         {data.canEdit && (
-          <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-white/10 p-2">
+          <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-line p-2">
             <select value={kind} onChange={(e) => setKind(e.target.value as "weekly")} className={sel}>
               <option value="weekly">毎週</option><option value="monthly_nth">毎月 第n</option>
             </select>
@@ -63,41 +63,41 @@ export default function ClosedDaysEditor({ storeId, data, onChanged }: { storeId
             <select value={weekday} onChange={(e) => setWeekday(Number(e.target.value))} className={sel}>
               {DOW.map((d, i) => <option key={i} value={i}>{d}曜</option>)}
             </select>
-            <label className="text-[11px] text-white/60">いつから<input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={`${sel} ml-1`} /></label>
-            <label className="text-[11px] text-white/60">いつまで<input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={`${sel} ml-1`} /></label>
+            <label className="text-[11px] text-ink-sub">いつから<input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={`${sel} ml-1`} /></label>
+            <label className="text-[11px] text-ink-sub">いつまで<input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={`${sel} ml-1`} /></label>
             <button disabled={busy} onClick={() => confirmRebuild() && run(() => addClosedRule(storeId, kind, weekday, kind === "monthly_nth" ? nth : null, start || null, end || null), "定休日を足しました")}
-              className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-black disabled:opacity-50">足す</button>
+              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">足す</button>
           </div>
         )}
       </section>
 
       <section>
-        <h3 className="text-sm font-bold text-white">日付の決まり（その日だけ）</h3>
-        {data.dates.length === 0 ? <p className="mt-1 text-xs text-white/55">まだありません（年末年始・改装の休み、定休日の臨時営業など）。</p> : (
+        <h3 className="text-sm font-bold text-ink">日付の決まり（その日だけ）</h3>
+        {data.dates.length === 0 ? <p className="mt-1 text-xs text-ink-sub">まだありません（年末年始・改装の休み、定休日の臨時営業など）。</p> : (
           <ul className="mt-1 space-y-1">
             {data.dates.map((d) => (
-              <li key={d.business_date} className="flex items-center justify-between rounded-lg bg-black/25 px-3 py-1.5 text-sm text-white">
+              <li key={d.business_date} className="flex items-center justify-between rounded-lg bg-surface px-3 py-1.5 text-sm text-ink">
                 <span>{d.business_date.replace(/-/g, "/")}（{DOW[new Date(d.business_date + "T00:00:00Z").getUTCDay()]}）{d.kind === "closed" ? "休み" : "この日だけ営業"}</span>
                 {data.canEdit && <button disabled={busy} onClick={() => run(() => setClosedDate(storeId, d.business_date, null), "消しました")}
-                  className="rounded border border-white/15 px-2 py-0.5 text-xs text-white/75">消す</button>}
+                  className="rounded border border-line px-2 py-0.5 text-xs text-ink-sub">消す</button>}
               </li>
             ))}
           </ul>
         )}
         {data.canEdit && (
-          <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-white/10 p-2">
+          <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-line p-2">
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={sel} />
             <select value={dateKind} onChange={(e) => setDateKind(e.target.value as "closed")} className={sel}>
               <option value="closed">その日だけ休み</option><option value="open">定休日だけど営業</option>
             </select>
             <button disabled={busy || !date} onClick={() => run(() => setClosedDate(storeId, date, dateKind), "登録しました")}
-              className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-black disabled:opacity-50">登録</button>
+              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">登録</button>
           </div>
         )}
       </section>
-      {!data.canEdit && <p className="text-xs text-white/55">定休日を変えられるのは本部と、この店の店長です。</p>}
-      <p className="text-[11px] text-white/60">変えると、この店の今月以降の予算・目標の日割りを作り直します（手で直した日はそのまま・過去の月は変えません）。</p>
-      {msg && <p className="text-sm text-amber-300">{msg}</p>}
+      {!data.canEdit && <p className="text-xs text-ink-sub">定休日を変えられるのは本部と、この店の店長です。</p>}
+      <p className="text-[11px] text-ink-sub">変えると、この店の今月以降の予算・目標の日割りを作り直します（手で直した日はそのまま・過去の月は変えません）。</p>
+      {msg && <p className="text-sm text-accent-strong">{msg}</p>}
     </div>
   );
 }

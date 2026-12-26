@@ -105,7 +105,7 @@ export default function RecruitStats({ options }: { options: Options }) {
     return r;
   }, [rows, tab]);
 
-  const arrow = (d: number) => d > 0 ? <span className="text-emerald-700">↑{d}</span> : d < 0 ? <span className="text-rose-700">↓{-d}</span> : <span className="text-black/65">±0</span>;
+  const arrow = (d: number) => d > 0 ? <span className="text-[#4E6B2E]">↑{d}</span> : d < 0 ? <span className="text-danger">↓{-d}</span> : <span className="text-ink-sub">±0</span>;
   const monthLabel = (k: string) => /^\d{4}-\d{2}$/.test(k) ? `${Number(k.slice(0, 4))}年${Number(k.slice(5, 7))}月` : k;
 
   return (
@@ -147,19 +147,19 @@ export default function RecruitStats({ options }: { options: Options }) {
       {/* 今月のまとめ */}
       <section className="grid grid-cols-3 gap-2">
         <div className={`${rc.item} text-center`}>
-          <p className="text-xs text-black/70">今月の応募</p>
-          <p className="text-xl font-black text-black">{summary.applied}</p>
-          <p className="text-xs">{arrow(summary.dApplied)} <span className="text-black/65">先月比</span></p>
+          <p className="text-xs text-ink-sub">今月の応募</p>
+          <p className="text-xl font-black text-ink">{summary.applied}</p>
+          <p className="text-xs">{arrow(summary.dApplied)} <span className="text-ink-sub">先月比</span></p>
         </div>
         <div className={`${rc.item} text-center`}>
-          <p className="text-xs text-black/70">今月の採用</p>
-          <p className="text-xl font-black text-black">{summary.hired}</p>
-          <p className="text-xs">{arrow(summary.dHired)} <span className="text-black/65">先月比</span></p>
+          <p className="text-xs text-ink-sub">今月の採用</p>
+          <p className="text-xl font-black text-ink">{summary.hired}</p>
+          <p className="text-xs">{arrow(summary.dHired)} <span className="text-ink-sub">先月比</span></p>
         </div>
         <div className={`${rc.item} text-center`}>
-          <p className="text-xs text-black/70">採用率</p>
-          <p className="text-xl font-black text-black">{summary.rate}</p>
-          <p className="text-xs text-black/65">今月</p>
+          <p className="text-xs text-ink-sub">採用率</p>
+          <p className="text-xl font-black text-ink">{summary.rate}</p>
+          <p className="text-xs text-ink-sub">今月</p>
         </div>
       </section>
 
@@ -167,7 +167,7 @@ export default function RecruitStats({ options }: { options: Options }) {
       <div className="flex flex-wrap gap-1.5">
         {TABS.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold ${tab === t.key ? "bg-black text-white" : "border border-black/20 bg-white/60 text-black/70 hover:bg-white/80"}`}>
+            className={`rounded-full px-3 py-1.5 text-xs font-bold ${tab === t.key ? "bg-accent text-white" : "border border-line bg-surface text-ink-sub hover:bg-[#F7E3CC]"}`}>
             {t.label}
           </button>
         ))}
@@ -181,10 +181,10 @@ export default function RecruitStats({ options }: { options: Options }) {
             {bars.data.map((d) => (
               <div key={d.m} className="flex min-w-[20px] flex-1 flex-col items-center gap-0.5">
                 <div className="flex h-20 w-full items-end justify-center gap-0.5">
-                  <div className="w-2 rounded-t bg-black/70" style={{ height: `${(d.applied / bars.max) * 100}%` }} title={`応募 ${d.applied}`} />
+                  <div className="w-2 rounded-t bg-surface" style={{ height: `${(d.applied / bars.max) * 100}%` }} title={`応募 ${d.applied}`} />
                   <div className="w-2 rounded-t bg-emerald-600" style={{ height: `${(d.hired / bars.max) * 100}%` }} title={`採用 ${d.hired}`} />
                 </div>
-                <span className="text-xs text-black/65">{Number(d.m.slice(5, 7))}月</span>
+                <span className="text-xs text-ink-sub">{Number(d.m.slice(5, 7))}月</span>
               </div>
             ))}
           </div>
@@ -194,14 +194,14 @@ export default function RecruitStats({ options }: { options: Options }) {
       {/* 表 */}
       <section className={`space-y-2 ${rc.card}`}>
         {loading ? (
-          <p className="text-sm text-black/60">読み込み中…</p>
+          <p className="text-sm text-ink-sub">読み込み中…</p>
         ) : sorted.length === 0 ? (
-          <p className="text-sm text-black/60">この条件の応募はありません。</p>
+          <p className="text-sm text-ink-sub">この条件の応募はありません。</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[460px] text-sm">
               <thead>
-                <tr className="text-black/65">
+                <tr className="text-ink-sub">
                   <th className="py-1 text-left font-medium">{TABS.find((t) => t.key === tab)?.label.replace("ごと", "")}</th>
                   <th className="text-right font-medium">応募</th>
                   <th className="text-right font-medium">合格</th>
@@ -213,14 +213,14 @@ export default function RecruitStats({ options }: { options: Options }) {
               </thead>
               <tbody>
                 {sorted.map((r) => (
-                  <tr key={r.gkey} className="border-t border-black/15">
-                    <td className="py-1.5 text-black/85">{tab === "month" ? monthLabel(r.label) : r.label}</td>
-                    <td className="text-right text-black">{r.applied}</td>
-                    <td className="text-right text-emerald-800">{r.hired}</td>
-                    <td className="text-right text-black/70">{r.rejected}</td>
-                    <td className="text-right text-black/70">{r.pending}</td>
-                    <td className="text-right font-bold text-black">{pct(r.hired, r.applied)}</td>
-                    <td className="text-right text-black">{r.stay3_elig ? pct(r.stay3_stay, r.stay3_elig) : "—"}</td>
+                  <tr key={r.gkey} className="border-t border-line">
+                    <td className="py-1.5 text-ink">{tab === "month" ? monthLabel(r.label) : r.label}</td>
+                    <td className="text-right text-ink">{r.applied}</td>
+                    <td className="text-right text-[#4E6B2E]">{r.hired}</td>
+                    <td className="text-right text-ink-sub">{r.rejected}</td>
+                    <td className="text-right text-ink-sub">{r.pending}</td>
+                    <td className="text-right font-bold text-ink">{pct(r.hired, r.applied)}</td>
+                    <td className="text-right text-ink">{r.stay3_elig ? pct(r.stay3_stay, r.stay3_elig) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

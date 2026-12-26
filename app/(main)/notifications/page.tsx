@@ -28,8 +28,8 @@ export default async function NotificationsPage() {
   if (!notifOn) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold text-white">通知の設定</h1>
-        <p className="text-sm text-white/55">通知はまもなく使えます（準備中）。</p>
+        <h1 className="dores-title-cream text-xl font-bold text-ink">通知の設定</h1>
+        <p className="text-sm text-ink-sub">通知はまもなく使えます（準備中）。</p>
       </div>
     );
   }
@@ -52,35 +52,35 @@ export default async function NotificationsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold text-white">通知の設定</h1>
+      <h1 className="dores-title-cream text-xl font-bold text-ink">通知の設定</h1>
 
       {/* 本人（社員） */}
-      <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-        <h2 className="mb-2 text-base font-bold text-white">このスマホで受け取る</h2>
+      <section className="rounded-2xl border border-line bg-surface p-4 ">
+        <h2 className="mb-2 text-base font-bold text-ink">このスマホで受け取る</h2>
         {me ? (
           <NotificationSettings vapidPublicKey={vapidKey} />
         ) : (
-          <p className="text-sm text-white/55">ログインするとスマホで通知を受け取れます。</p>
+          <p className="text-sm text-ink-sub">ログインするとスマホで通知を受け取れます。</p>
         )}
       </section>
 
       {/* 会社（本部だけ） */}
       {isMas && (
-        <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-          <h2 className="text-base font-bold text-white">会社の通知（本部）</h2>
-          <p className="mt-1 mb-3 text-sm text-white/60">
-            既定は全部オン。<span className="text-white/85">要らないものだけオフ</span>にできます。
+        <section className="rounded-2xl border border-line bg-surface p-4 ">
+          <h2 className="text-base font-bold text-ink">会社の通知（本部）</h2>
+          <p className="mt-1 mb-3 text-sm text-ink-sub">
+            既定は全部オン。<span className="text-ink">要らないものだけオフ</span>にできます。
             オフにすると、その種類は会社の誰にも送られません。
           </p>
           <NotifHqSettings settings={companySettings} />
-          <p className="mt-2 text-[11px] text-white/55">送る時刻などの細かい設定は運営が行います。</p>
+          <p className="mt-2 text-[11px] text-ink-sub">送る時刻などの細かい設定は運営が行います。</p>
         </section>
       )}
 
       {/* テスト通知を送る（本部だけ） */}
       {isMas && (
-        <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-          <h2 className="mb-2 text-base font-bold text-white">テスト通知を送る</h2>
+        <section className="rounded-2xl border border-line bg-surface p-4 ">
+          <h2 className="mb-2 text-base font-bold text-ink">テスト通知を送る</h2>
           <NotifBroadcastTest stores={stores} people={people} />
         </section>
       )}

@@ -81,26 +81,26 @@ export default function ApplyForm({ token }: { token: string }) {
     }
   }
 
-  const field = "w-full rounded-lg border border-black/25 bg-white/85 px-3 py-2 text-sm text-black placeholder-black/40 outline-none focus:border-black/60";
-  const label = "block text-xs text-black/60 mb-1";
+  const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-sub/70 outline-none focus:border-line";
+  const label = "block text-xs text-ink-sub mb-1";
 
-  if (meta === null) return <p className="text-black/70">読み込み中…</p>;
+  if (meta === null) return <p className="text-ink-sub">読み込み中…</p>;
   if (!meta.valid) return (
-    <div className="rounded-2xl border border-black/15 bg-amber-100/55 p-5 text-center">
-      <p className="text-black">この応募URLは使えません。</p>
-      <p className="mt-1 text-sm text-black/60">受付終了・期限切れ・停止の可能性があります。面接官にお問い合わせください。</p>
+    <div className="rounded-2xl border border-line bg-amber-100/55 p-5 text-center">
+      <p className="text-ink">この応募URLは使えません。</p>
+      <p className="mt-1 text-sm text-ink-sub">受付終了・期限切れ・停止の可能性があります。面接官にお問い合わせください。</p>
     </div>
   );
   if (done) return (
-    <div className="rounded-2xl border border-black/15 bg-amber-100/55 p-6 text-center">
-      <p className="text-xl font-black text-black">ご回答ありがとうございました</p>
-      <p className="mt-2 text-sm text-black/70">Zoomの画面をオンにしてお待ちください。</p>
+    <div className="rounded-2xl border border-line bg-amber-100/55 p-6 text-center">
+      <p className="text-xl font-black text-ink">ご回答ありがとうございました</p>
+      <p className="mt-2 text-sm text-ink-sub">Zoomの画面をオンにしてお待ちください。</p>
     </div>
   );
 
   return (
     <div className="space-y-3">
-      {meta.label && <p className="text-sm text-black/60">{meta.label}</p>}
+      {meta.label && <p className="text-sm text-ink-sub">{meta.label}</p>}
       <div><label className={label}>お名前</label><input value={name} onChange={(e) => setName(e.target.value)} className={field} placeholder="山田 太郎" /></div>
       <div className="grid grid-cols-2 gap-3">
         <div><label className={label}>年齢</label><input value={age} onChange={(e) => setAge(e.target.value)} inputMode="numeric" className={field} placeholder="例）20" /></div>
@@ -131,9 +131,9 @@ export default function ApplyForm({ token }: { token: string }) {
 
       {meta.type_check && <TypeCheckSection onChange={setTc} />}
 
-      {err && <p className="rounded-lg bg-rose-600/90 px-3 py-2 text-sm text-white">{err}</p>}
+      {err && <p className="rounded-lg bg-[#FBE9E4] px-3 py-2 text-sm text-ink">{err}</p>}
       <button type="button" onClick={submit} disabled={busy}
-        className="w-full rounded-xl bg-black px-4 py-3 text-sm font-black text-white hover:bg-black/85 disabled:opacity-60">
+        className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-black text-white hover:bg-surface-soft disabled:opacity-60">
         {busy ? "送信中…" : "送信する"}
       </button>
     </div>

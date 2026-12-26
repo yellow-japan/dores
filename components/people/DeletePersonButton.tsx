@@ -23,7 +23,7 @@ export default function DeletePersonButton({ personId, name }: { personId: strin
     <>
       <button
         onClick={() => { setErr(""); setOpen(true); }}
-        className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-200 hover:bg-rose-500/20"
+        className="rounded-lg border border-danger/40 bg-[#FBE9E4] px-2.5 py-1 text-xs font-bold text-danger hover:bg-[#FBE9E4]"
       >
         削除
       </button>
@@ -31,20 +31,20 @@ export default function DeletePersonButton({ personId, name }: { personId: strin
       {open && (
         <ModalPortal onClose={() => !busy && setOpen(false)}>
           <div>
-            <h3 className="text-base font-bold text-white">{name}さんを削除します</h3>
-            <p className="mt-2 text-sm text-white/80">登録用のリンクも使えなくなります。</p>
-            <p className="mt-1 text-[11px] text-white/60">
+            <h3 className="text-base font-bold text-ink">{name}さんを削除します</h3>
+            <p className="mt-2 text-sm text-ink">登録用のリンクも使えなくなります。</p>
+            <p className="mt-1 text-[11px] text-ink-sub">
               日報・タスク・売上の入力・採用など、その人のデータが何も無いときだけ消せます。
               データがあるときは消せません（そのときは「退職にする」を使ってください）。
             </p>
             {err && (
-              <div className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-2">
-                <p className="text-xs font-bold text-rose-200">削除できませんでした</p>
-                <p className="mt-0.5 break-all text-[11px] text-rose-200/80">{err}</p>
+              <div className="mt-3 rounded-lg border border-danger/40 bg-[#FBE9E4] px-3 py-2">
+                <p className="text-xs font-bold text-danger">削除できませんでした</p>
+                <p className="mt-0.5 break-all text-[11px] text-danger">{err}</p>
               </div>
             )}
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => setOpen(false)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">やめる</button>
+              <button onClick={() => setOpen(false)} disabled={busy} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink-sub">やめる</button>
               <button onClick={run} disabled={busy} className="rounded-lg bg-rose-500 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">
                 {busy ? "削除中…" : "削除する"}
               </button>

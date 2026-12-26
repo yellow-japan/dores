@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function StoreNewPage() {
   const supabase = await createClient();
   const isMas = await getIsMas(supabase);
-  if (!isMas) return <div className="mx-auto max-w-md p-6 text-white/80">店舗を追加できるのは本部だけです。</div>;
+  if (!isMas) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店舗を追加できるのは本部だけです。</div>;
   const areas = await getAreas(supabase);
   return <StoreNewForm areas={areas} />;
 }

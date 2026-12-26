@@ -77,17 +77,17 @@ export default function ApplicantDecision({ applicationId, status, hiredPersonId
     return (
       <div className="space-y-2">
         {status === "hired" ? (
-          <div className="rounded-xl border border-emerald-500/50 bg-emerald-200/70 p-3 text-sm">
-            <p className="font-bold text-emerald-900">採用済み。名簿に登録しました{hiredName ? `：${hiredName}${hiredCode ? `（${hiredCode}）` : ""}` : "（YA番号・所属店舗つき）"}。</p>
-            {hiredPersonId && <Link href={`/people/person/${hiredPersonId}`} className="mt-1 inline-block font-bold text-black underline">人材ページで登録リンクを発行する →</Link>}
+          <div className="rounded-xl border border-[#4E6B2E]/40 bg-[#E6EDDC] p-3 text-sm">
+            <p className="font-bold text-[#4E6B2E]">採用済み。名簿に登録しました{hiredName ? `：${hiredName}${hiredCode ? `（${hiredCode}）` : ""}` : "（YA番号・所属店舗つき）"}。</p>
+            {hiredPersonId && <Link href={`/people/person/${hiredPersonId}`} className="mt-1 inline-block font-bold text-ink underline">人材ページで登録リンクを発行する →</Link>}
           </div>
         ) : (
-          <div className="rounded-xl border border-black/15 bg-amber-100/55 p-3 text-sm text-black/70">不採用にしました。</div>
+          <div className="rounded-xl border border-line bg-amber-100/55 p-3 text-sm text-ink-sub">不採用にしました。</div>
         )}
         <div className={`flex flex-wrap items-center gap-2 ${rc.card}`}>
           <span className={`text-xs ${rc.sub}`}>面接官</span>
           {ivSelect(iv, changeIv)}
-          <span className="text-[11px] text-black/45">（分析はこの面接官で数えます・直すと記録に残ります）</span>
+          <span className="text-xs text-ink-sub">（分析はこの面接官で数えます・直すと記録に残ります）</span>
         </div>
         {err && <p className={rc.err}>{err}</p>}
       </div>
@@ -106,7 +106,7 @@ export default function ApplicantDecision({ applicationId, status, hiredPersonId
         </select>
         {choice && (
           <button onClick={apply} disabled={busy || !iv || (choice === "hired" && !nickOk)}
-            className={choice === "hired" ? "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-60" : "rounded-lg bg-black px-4 py-2 text-sm font-black text-white hover:bg-black/85 disabled:opacity-60"}>
+            className={choice === "hired" ? "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-60" : "rounded-lg bg-accent px-4 py-2 text-sm font-black text-white hover:bg-surface-soft disabled:opacity-60"}>
             {busy ? "処理中…" : choice === "hired" ? "名簿に登録して採用" : "不採用にする"}
           </button>
         )}
@@ -119,7 +119,7 @@ export default function ApplicantDecision({ applicationId, status, hiredPersonId
           <p className={`text-xs ${rc.sub}`}>DO&apos;reS ではこの名前で出ます（シフト・日報・タイムカードなど）。本名は本人と本部だけが見られます。</p>
           {nickT.length > 12 && <p className={rc.err}>12文字までにしてください。</p>}
           {dup && dup.nick === nickT && dup.count > 0 && (
-            <p className="rounded-lg border border-amber-600/40 bg-amber-100 px-3 py-2 text-sm text-black/80">
+            <p className="rounded-lg border border-accent/40 bg-amber-100 px-3 py-2 text-sm text-ink">
               {dup.store || "この店"}に「{nickT}」さんがもういます。区別できるように、ほかの名前にしますか？（例：{nickT}({(dup.store || "").replace(/^yellow/i, "").slice(0, 2) || "店"})）このまま採用もできます。
             </p>
           )}

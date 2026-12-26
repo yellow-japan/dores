@@ -530,117 +530,117 @@ export default function LaborSim(props: {
       {props.useShifts && (
         <section className={`${panel} p-3`}>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-bold text-white">シフト作成（1日）</p>
+            <p className="text-sm font-bold text-ink">シフト作成（1日）</p>
             <div className="flex items-center gap-2">
-              {props.need && <span className="text-xs text-white/75">必要 ランチ{props.need.lunch}・ディナー{props.need.dinner}</span>}
+              {props.need && <span className="text-xs text-ink-sub">必要 ランチ{props.need.lunch}・ディナー{props.need.dinner}</span>}
               {props.shiftMode && <span className="flex items-center gap-1">
-                <button onClick={() => changeDate(new Date(new Date(date + "T00:00:00Z").getTime() - 86400000).toISOString().slice(0, 10))} className="rounded-lg border border-white/25 px-2 py-1 text-xs text-white/85">◀前の日</button>
-                <button onClick={() => changeDate(new Date(new Date(date + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10))} className="rounded-lg border border-white/25 px-2 py-1 text-xs text-white/85">次の日▶</button>
+                <button onClick={() => changeDate(new Date(new Date(date + "T00:00:00Z").getTime() - 86400000).toISOString().slice(0, 10))} className="rounded-lg border border-line px-2 py-1 text-xs text-ink">◀前の日</button>
+                <button onClick={() => changeDate(new Date(new Date(date + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10))} className="rounded-lg border border-line px-2 py-1 text-xs text-ink">次の日▶</button>
               </span>}
-              <button onClick={() => router.push(`/shift/build?s=${props.storeId}`)} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">‹ 半月の表</button>
+              <button onClick={() => router.push(`/shift/build?s=${props.storeId}`)} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink">‹ 半月の表</button>
             </div>
           </div>
           {ghostReqs.length > 0 ? (
             <div className="mt-2">
-              <p className="text-xs text-white/70">まだ入れていない希望（押すと入ります）</p>
+              <p className="text-xs text-ink-sub">まだ入れていない希望（押すと入ります）</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {ghostReqs.map((q, i) => (
                   <button key={i} onClick={() => props.canEdit && addFromRequest(q)} disabled={!props.canEdit}
-                    className="rounded-lg border border-dashed border-amber-300/60 bg-amber-400/10 px-2 py-1 text-xs text-amber-100 disabled:opacity-50">
+                    className="rounded-lg border border-dashed border-accent/40 bg-surface-soft px-2 py-1 text-xs text-accent-strong disabled:opacity-50">
                     {q.name} {hhmm(q.start)}〜{hhmm(q.end)} ＋
                   </button>
                 ))}
               </div>
             </div>
-          ) : <p className="mt-1 text-xs text-white/55">未反映の希望はありません。保存すると公開用のシフト（この日）になります。</p>}
+          ) : <p className="mt-1 text-xs text-ink-sub">未反映の希望はありません。保存すると公開用のシフト（この日）になります。</p>}
 
           {/* 出勤のお願い */}
-          <div className="mt-3 border-t border-white/10 pt-2">
+          <div className="mt-3 border-t border-line pt-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-white/80">出勤のお願い</p>
-              <button onClick={() => setAskOpen((v) => !v)} disabled={!props.canEdit} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85 disabled:opacity-50">この日に送る</button>
+              <p className="text-xs font-bold text-ink">出勤のお願い</p>
+              <button onClick={() => setAskOpen((v) => !v)} disabled={!props.canEdit} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink disabled:opacity-50">この日に送る</button>
             </div>
             {(props.dayAsks ?? []).length > 0 && (
               <div className="mt-1 space-y-1">
                 {(props.dayAsks ?? []).map((a) => (
-                  <div key={a.id} className="flex items-center justify-between rounded bg-black/25 px-2 py-1 text-xs text-white/85">
+                  <div key={a.id} className="flex items-center justify-between rounded bg-surface px-2 py-1 text-xs text-ink">
                     <span>{a.name}{a.start != null && a.end != null ? ` ${hhmm(a.start)}〜${hhmm(a.end)}` : ""}</span>
                     <span className="flex items-center gap-2">
-                      <span className={a.status === "yes" ? "text-emerald-300" : a.status === "no" ? "text-rose-300" : "text-white/50"}>{a.status === "yes" ? "出られる" : a.status === "no" ? "むずかしい" : "返事待ち"}</span>
-                      {a.status === "yes" && a.start != null && a.end != null && <button onClick={() => { addFromRequest({ personId: a.personId, name: a.name, start: a.start!, end: a.end! }, true); shiftAskCloseSiblings({ id: a.id }); }} className="rounded bg-amber-400 px-2 py-0.5 font-bold text-black">シフトに入れる</button>}
+                      <span className={a.status === "yes" ? "text-[#4E6B2E]" : a.status === "no" ? "text-danger" : "text-ink-sub"}>{a.status === "yes" ? "出られる" : a.status === "no" ? "むずかしい" : "返事待ち"}</span>
+                      {a.status === "yes" && a.start != null && a.end != null && <button onClick={() => { addFromRequest({ personId: a.personId, name: a.name, start: a.start!, end: a.end! }, true); shiftAskCloseSiblings({ id: a.id }); }} className="rounded bg-accent px-2 py-0.5 font-bold text-white">シフトに入れる</button>}
                     </span>
                   </div>
                 ))}
               </div>
             )}
             {askOpen && (
-              <div className="mt-2 rounded-lg border border-white/15 bg-black/25 p-2">
-                <div className="flex flex-wrap items-center gap-1 text-sm text-white">
-                  <input type="time" value={askStart} onChange={(e) => setAskStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white" />
-                  <span className="text-white/60">〜</span>
-                  <input type="time" value={askEnd} onChange={(e) => setAskEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white" />
-                  <input value={askMsg} onChange={(e) => setAskMsg(e.target.value)} placeholder="ひとこと（任意）" className="flex-1 rounded border border-white/25 bg-black/45 px-2 py-0.5 text-white" />
+              <div className="mt-2 rounded-lg border border-line bg-surface p-2">
+                <div className="flex flex-wrap items-center gap-1 text-sm text-ink">
+                  <input type="time" value={askStart} onChange={(e) => setAskStart(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-ink" />
+                  <span className="text-ink-sub">〜</span>
+                  <input type="time" value={askEnd} onChange={(e) => setAskEnd(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-ink" />
+                  <input value={askMsg} onChange={(e) => setAskMsg(e.target.value)} placeholder="ひとこと（任意）" className="flex-1 rounded border border-line bg-surface px-2 py-0.5 text-ink" />
                 </div>
-                <p className="mt-1 text-[11px] text-white/55">この日に入っていない人から選ぶ（複数可）</p>
+                <p className="mt-1 text-[11px] text-ink-sub">この日に入っていない人から選ぶ（複数可）</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {notWorking.map((m) => {
                     const on = askSel.has(m.id);
                     return <button key={m.id} onClick={() => setAskSel((s) => { const n = new Set(s); if (on) n.delete(m.id); else n.add(m.id); return n; })}
-                      className={`rounded border px-2 py-0.5 text-xs ${on ? "border-amber-300 bg-amber-400/20 text-amber-100" : "border-white/20 text-white/70"}`}>{m.name}</button>;
+                      className={`rounded border px-2 py-0.5 text-xs ${on ? "border-accent/40 bg-surface-soft text-accent-strong" : "border-line text-ink-sub"}`}>{m.name}</button>;
                   })}
-                  {notWorking.length === 0 && <span className="text-xs text-white/60">全員すでに入っています</span>}
+                  {notWorking.length === 0 && <span className="text-xs text-ink-sub">全員すでに入っています</span>}
                 </div>
-                <button onClick={sendAsk} disabled={busy} className="mt-2 rounded-lg bg-amber-400 px-3 py-1 text-sm font-bold text-black disabled:opacity-50">送る</button>
+                <button onClick={sendAsk} disabled={busy} className="mt-2 rounded-lg bg-accent px-3 py-1 text-sm font-bold text-white disabled:opacity-50">送る</button>
               </div>
             )}
           </div>
 
           {/* 店長の道具：必要人数の上書き・この時間だけ募集・代わりを探す */}
-          <div className="mt-3 border-t border-white/10 pt-2">
+          <div className="mt-3 border-t border-line pt-2">
             <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => setTool(tool === "need" ? "" : "need")} disabled={!props.canEdit} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85 disabled:opacity-50">この日の必要人数を変える</button>
-              <button onClick={() => setTool(tool === "want" ? "" : "want")} disabled={!props.canEdit} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85 disabled:opacity-50">この時間だけ募集</button>
-              <button onClick={() => setTool(tool === "cover" ? "" : "cover")} disabled={!props.canEdit} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85 disabled:opacity-50">代わりを探す</button>
+              <button onClick={() => setTool(tool === "need" ? "" : "need")} disabled={!props.canEdit} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink disabled:opacity-50">この日の必要人数を変える</button>
+              <button onClick={() => setTool(tool === "want" ? "" : "want")} disabled={!props.canEdit} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink disabled:opacity-50">この時間だけ募集</button>
+              <button onClick={() => setTool(tool === "cover" ? "" : "cover")} disabled={!props.canEdit} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink disabled:opacity-50">代わりを探す</button>
             </div>
             {tool === "need" && (
-              <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-sm text-white">
-                <span className="text-xs text-white/70">この日だけ</span>
-                ランチ<input type="number" min={0} value={ovL} onChange={(e) => setOvL(e.target.value)} placeholder={String(props.need?.lunch ?? 0)} className="w-14 rounded border border-white/25 bg-black/45 px-1 py-0.5 text-right" />
-                ディナー<input type="number" min={0} value={ovD} onChange={(e) => setOvD(e.target.value)} placeholder={String(props.need?.dinner ?? 0)} className="w-14 rounded border border-white/25 bg-black/45 px-1 py-0.5 text-right" />
-                <input value={ovReason} onChange={(e) => setOvReason(e.target.value)} placeholder="理由（団体予約など）" className="flex-1 rounded border border-white/25 bg-black/45 px-2 py-0.5" />
-                <button onClick={saveOverride} disabled={busy} className="rounded bg-amber-400 px-2 py-0.5 font-bold text-black">変える</button>
+              <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+                <span className="text-xs text-ink-sub">この日だけ</span>
+                ランチ<input type="number" min={0} value={ovL} onChange={(e) => setOvL(e.target.value)} placeholder={String(props.need?.lunch ?? 0)} className="w-14 rounded border border-line bg-surface px-1 py-0.5 text-right" />
+                ディナー<input type="number" min={0} value={ovD} onChange={(e) => setOvD(e.target.value)} placeholder={String(props.need?.dinner ?? 0)} className="w-14 rounded border border-line bg-surface px-1 py-0.5 text-right" />
+                <input value={ovReason} onChange={(e) => setOvReason(e.target.value)} placeholder="理由（団体予約など）" className="flex-1 rounded border border-line bg-surface px-2 py-0.5" />
+                <button onClick={saveOverride} disabled={busy} className="rounded bg-accent px-2 py-0.5 font-bold text-white">変える</button>
               </div>
             )}
             {tool === "want" && (
-              <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-sky-300/40 bg-sky-400/10 px-3 py-2 text-sm text-white">
-                <input type="time" value={wStart} onChange={(e) => setWStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />〜
-                <input type="time" value={wEnd} onChange={(e) => setWEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />
-                <input type="number" min={1} value={wCount} onChange={(e) => setWCount(e.target.value)} className="w-12 rounded border border-white/25 bg-black/45 px-1 py-0.5 text-right" />人
-                <input value={wMsg} onChange={(e) => setWMsg(e.target.value)} placeholder="ひとこと" className="flex-1 rounded border border-white/25 bg-black/45 px-2 py-0.5" />
-                <button onClick={createWant} disabled={busy} className="rounded bg-sky-400 px-2 py-0.5 font-bold text-black">募集する</button>
+              <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-sky-300/40 bg-[#E3ECF5] px-3 py-2 text-sm text-ink">
+                <input type="time" value={wStart} onChange={(e) => setWStart(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5" />〜
+                <input type="time" value={wEnd} onChange={(e) => setWEnd(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5" />
+                <input type="number" min={1} value={wCount} onChange={(e) => setWCount(e.target.value)} className="w-12 rounded border border-line bg-surface px-1 py-0.5 text-right" />人
+                <input value={wMsg} onChange={(e) => setWMsg(e.target.value)} placeholder="ひとこと" className="flex-1 rounded border border-line bg-surface px-2 py-0.5" />
+                <button onClick={createWant} disabled={busy} className="rounded bg-sky-400 px-2 py-0.5 font-bold text-ink">募集する</button>
               </div>
             )}
             {tool === "cover" && (
-              <div className="mt-2 rounded-lg border border-white/15 bg-black/25 px-3 py-2">
-                <div className="flex flex-wrap items-center gap-1 text-sm text-white">
-                  <input type="time" value={cStart} onChange={(e) => setCStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />〜
-                  <input type="time" value={cEnd} onChange={(e) => setCEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5" />
-                  <button onClick={findCover} disabled={busy} className="rounded bg-white/15 px-2 py-0.5 font-bold text-white">さがす</button>
+              <div className="mt-2 rounded-lg border border-line bg-surface px-3 py-2">
+                <div className="flex flex-wrap items-center gap-1 text-sm text-ink">
+                  <input type="time" value={cStart} onChange={(e) => setCStart(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5" />〜
+                  <input type="time" value={cEnd} onChange={(e) => setCEnd(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5" />
+                  <button onClick={findCover} disabled={busy} className="rounded bg-[#F7E3CC] px-2 py-0.5 font-bold text-ink">さがす</button>
                 </div>
                 {coverList && (
                   <div className="mt-2 space-y-1">
                     {coverList.map((c) => {
                       const on = askSel.has(c.person_id);
                       return (
-                        <div key={c.person_id} className="flex items-center justify-between text-xs text-white/85">
-                          <span>{c.name} <span className="text-white/60">{RANK_LABEL[c.rank]}・今月{c.month_count}回・今週{Math.round(c.week_hours)}h</span>{c.under18 && <span className="ml-1 rounded bg-rose-500/25 px-1 text-rose-200">18歳未満</span>}</span>
+                        <div key={c.person_id} className="flex items-center justify-between text-xs text-ink">
+                          <span>{c.name} <span className="text-ink-sub">{RANK_LABEL[c.rank]}・今月{c.month_count}回・今週{Math.round(c.week_hours)}h</span>{c.under18 && <span className="ml-1 rounded bg-[#FBE9E4] px-1 text-danger">18歳未満</span>}</span>
                           <button onClick={() => setAskSel((s) => { const n = new Set(s); if (on) n.delete(c.person_id); else n.add(c.person_id); return n; })}
-                            className={`rounded border px-2 py-0.5 ${on ? "border-amber-300 bg-amber-400/20 text-amber-100" : "border-white/20 text-white/70"}`}>{on ? "選択中" : "お願いに追加"}</button>
+                            className={`rounded border px-2 py-0.5 ${on ? "border-accent/40 bg-surface-soft text-accent-strong" : "border-line text-ink-sub"}`}>{on ? "選択中" : "お願いに追加"}</button>
                         </div>
                       );
                     })}
-                    {coverList.length === 0 && <p className="text-xs text-white/60">候補がいません。</p>}
-                    {askSel.size > 0 && <button onClick={() => { setAskStart(cStart); setAskEnd(cEnd); setAskOpen(true); setTool(""); }} className="mt-1 rounded bg-amber-400 px-2 py-0.5 text-xs font-bold text-black">選んだ人に出勤のお願いを送る（上の欄で送信）</button>}
+                    {coverList.length === 0 && <p className="text-xs text-ink-sub">候補がいません。</p>}
+                    {askSel.size > 0 && <button onClick={() => { setAskStart(cStart); setAskEnd(cEnd); setAskOpen(true); setTool(""); }} className="mt-1 rounded bg-accent px-2 py-0.5 text-xs font-bold text-white">選んだ人に出勤のお願いを送る（上の欄で送信）</button>}
                   </div>
                 )}
               </div>
@@ -651,10 +651,10 @@ export default function LaborSim(props: {
       {/* 上：数字 */}
       <section className={`${panel} p-3`}>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-sm text-white">日付 <input type="date" value={date} onChange={(e) => changeDate(e.target.value)} className="rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-white" /></label>
-          <span className="text-xs text-white/75">{weekendOrHoliday ? "土日祝" : "平日"} {yen(usedWage)}で計算</span>
+          <label className="text-sm text-ink">日付 <input type="date" value={date} onChange={(e) => changeDate(e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1 text-ink" /></label>
+          <span className="text-xs text-ink-sub">{weekendOrHoliday ? "土日祝" : "平日"} {yen(usedWage)}で計算</span>
           {upcoming && (
-            <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-amber-200">
+            <span className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-bold text-accent-strong">
               {Number(upcoming.effective_from.slice(5, 7))}/{Number(upcoming.effective_from.slice(8, 10))}から時給が変わります（平日{yen(Number(upcoming.part_wage_weekday))}）
             </span>
           )}
@@ -666,14 +666,14 @@ export default function LaborSim(props: {
             return (
               <button key={x.k} disabled={disabled} onClick={() => setSalesMode(x.k)} className={seg(salesMode === x.k, disabled)}>
                 {x.label}{x.k !== "manual" && typeof v === "number" ? ` ${yen(v)}` : ""}
-                {disabled && <span className="ml-1 font-normal text-white/55">（未入力）</span>}
+                {disabled && <span className="ml-1 font-normal text-ink-sub">（未入力）</span>}
               </button>
             );
           })}
-          {salesMode === "manual" && <input type="number" value={manualSales} onChange={(e) => setManualSales(e.target.value)} placeholder="売上" className="w-28 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-right text-white" />}
+          {salesMode === "manual" && <input type="number" value={manualSales} onChange={(e) => setManualSales(e.target.value)} placeholder="売上" className="w-28 rounded-lg border border-line bg-surface px-2 py-1 text-right text-ink" />}
         </div>}
         {!props.shiftMode && SALES.some((x) => x.k !== "manual" && sales[x.k] == null) && (
-          <p className="mt-1 text-xs text-white/75">「（未入力）」は、その売上がまだ無いので選べません。予算は予算管理、目標は店舗ページの今月タブで入れられます。</p>
+          <p className="mt-1 text-xs text-ink-sub">「（未入力）」は、その売上がまだ無いので選べません。予算は予算管理、目標は店舗ページの今月タブで入れられます。</p>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="人時売上" value={sph != null ? yen(sph) : "—"} sub={`店舗勤務 ${calc.storeHours}h で計算`} big />
@@ -682,33 +682,33 @@ export default function LaborSim(props: {
           <Stat label="人件費率" value={laborRate != null ? `${Math.round(laborRate * 100)}%` : "—"} />
         </div>
         {(calc.otherHours.meeting > 0 || calc.otherHours.recruit > 0 || calc.otherHours.conference > 0) && (
-          <p className="mt-2 text-xs text-white/75">ほか：ミーティング {calc.otherHours.meeting}h・採用 {calc.otherHours.recruit}h・会議 {calc.otherHours.conference}h（人件費には入っています／人時売上の時間には入りません）</p>
+          <p className="mt-2 text-xs text-ink-sub">ほか：ミーティング {calc.otherHours.meeting}h・採用 {calc.otherHours.recruit}h・会議 {calc.otherHours.conference}h（人件費には入っています／人時売上の時間には入りません）</p>
         )}
         {(!(s.staff_monthly && s.staff_monthly > 0) || !(s.staff_count && s.staff_count > 0)) && (
-          <p className="mt-2 text-xs text-amber-200">社員費は店の設定が未入力です（本部）。社員の平均月給・人数を入れると人件費に反映されます。</p>
+          <p className="mt-2 text-xs text-accent-strong">社員費は店の設定が未入力です（本部）。社員の平均月給・人数を入れると人件費に反映されます。</p>
         )}
         {rows.some((r) => r.kind === "timee" && r.cells.length > 0) && !(s.timee_wage && s.timee_wage > 0) && (
-          <p className="mt-1 text-xs text-amber-200">タイミーの時給は店の設定が未入力です（本部）。タイミーの時給・手数料を入れると費用に反映されます。</p>
+          <p className="mt-1 text-xs text-accent-strong">タイミーの時給は店の設定が未入力です（本部）。タイミーの時給・手数料を入れると費用に反映されます。</p>
         )}
       </section>
 
       {/* 人の山 */}
       <section className={`${panel} p-3`}>
         <div className="mb-1 flex items-center justify-between">
-          <p className="text-xs font-bold text-white/85">時間帯ごとの人数</p>
-          <p className="text-xs text-white/75">最大 {maxHc}人</p>
+          <p className="text-xs font-bold text-ink">時間帯ごとの人数</p>
+          <p className="text-xs text-ink-sub">最大 {maxHc}人</p>
         </div>
-        <div className="flex items-end gap-px border-b border-white/25 pb-0" style={{ minHeight: 52 }}>
+        <div className="flex items-end gap-px border-b border-line pb-0" style={{ minHeight: 52 }}>
           {cols.map((m, i) => {
             const need = (m >= SL.lunchStart && m < SL.lunchEnd) ? (props.need?.lunch ?? 0) : (m >= SL.dinnerStart && m < SL.dinnerEnd) ? (props.need?.dinner ?? 0) : 0;
             const hc = headcount[i]; // {min,max} ＝ その時間帯に同時にいる人数（1時間表示は最少〜最多）
-            const barCls = need > 0 ? (hc.min < need ? "bg-sky-400" : hc.min > need ? "bg-orange-400" : "bg-emerald-400") : "bg-amber-400";
+            const barCls = need > 0 ? (hc.min < need ? "bg-sky-400" : hc.min > need ? "bg-orange-400" : "bg-emerald-400") : "bg-accent";
             const label = hc.max === 0 ? "" : hc.min === hc.max ? `${hc.min}` : `${hc.min}〜${hc.max}`;
             return (
-              <div key={m} className={`relative flex flex-1 flex-col items-center justify-end ${m === 720 || m === 1020 ? "border-l-2 border-white/40" : m % 60 === 0 ? "border-l border-white/15" : ""}`} style={{ height: 48 }}>
-                <span className="mb-0.5 text-[10px] font-bold text-white">{label}</span>
+              <div key={m} className={`relative flex flex-1 flex-col items-center justify-end ${m === 720 || m === 1020 ? "border-l-2 border-line" : m % 60 === 0 ? "border-l border-line" : ""}`} style={{ height: 48 }}>
+                <span className="mb-0.5 text-[10px] font-bold text-ink">{label}</span>
                 <div className={`w-full rounded-t ${barCls}`} style={{ height: `${Math.max(hc.min > 0 ? 3 : 0, (hc.min / maxHc) * 40)}px` }} title={`${hhmm(m % 1440)} ${label}人${need > 0 ? `／必要${need}` : ""}`} />
-                {need > 0 && <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/70" style={{ bottom: `${Math.min(40, (need / maxHc) * 40)}px` }} />}
+                {need > 0 && <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-line" style={{ bottom: `${Math.min(40, (need / maxHc) * 40)}px` }} />}
               </div>
             );
           })}
@@ -716,7 +716,7 @@ export default function LaborSim(props: {
         <div className="flex">
           {cols.map((m) => (
             <div key={m} className="flex-1 text-center">
-              {m % 60 === 0 ? <span className="text-xs font-bold text-white/85">{Math.floor((m % 1440) / 60)}</span> : ""}
+              {m % 60 === 0 ? <span className="text-xs font-bold text-ink">{Math.floor((m % 1440) / 60)}</span> : ""}
             </div>
           ))}
         </div>
@@ -737,14 +737,14 @@ export default function LaborSim(props: {
             );
           })}
         </div>
-        <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-white/80">
-          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-amber-400" />アルバイト</span>
+        <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-ink">
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-accent" />アルバイト</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-sky-400" />社員</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-emerald-400" />ヘルプ受入（他店から）</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-fuchsia-400" />タイミー</span>
           <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-slate-400" />→他店へ（この店に入れない）</span>
-          <span className="text-white/70">マスを押す／なぞると塗れます</span>
-          <button onClick={() => setStep((v) => (v === 30 ? 60 : 30))} className="ml-auto rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">{step === 30 ? "1時間のマスにする（スマホ向け）" : "30分のマスにする"}</button>
+          <span className="text-ink-sub">マスを押す／なぞると塗れます</span>
+          <button onClick={() => setStep((v) => (v === 30 ? 60 : 30))} className="ml-auto rounded-lg border border-line px-2.5 py-1 text-xs text-ink">{step === 30 ? "1時間のマスにする（スマホ向け）" : "30分のマスにする"}</button>
         </div>
         <div
           onPointerMove={(e) => { if (painting.current != null) { e.preventDefault(); paintAt(e.clientX, e.clientY); } }}
@@ -759,9 +759,9 @@ export default function LaborSim(props: {
             </colgroup>
             <thead>
               <tr>
-                <th className="px-2 py-1 text-left text-xs text-white/85">人</th>
-                {cols.map((m) => <th key={m} className={`py-1 text-center text-sm font-bold text-white ${m % 60 === 0 ? (m === 720 || m === 1020 ? "border-l-2 border-white/45" : "border-l border-white/20") : ""}`}>{m % 60 === 0 ? Math.floor((m % 1440) / 60) : ""}</th>)}
-                <th className="px-1 text-xs text-white/85">時間</th>
+                <th className="px-2 py-1 text-left text-xs text-ink">人</th>
+                {cols.map((m) => <th key={m} className={`py-1 text-center text-sm font-bold text-ink ${m % 60 === 0 ? (m === 720 || m === 1020 ? "border-l-2 border-line" : "border-l border-line") : ""}`}>{m % 60 === 0 ? Math.floor((m % 1440) / 60) : ""}</th>)}
+                <th className="px-1 text-xs text-ink">時間</th>
               </tr>
             </thead>
             <tbody>
@@ -772,20 +772,20 @@ export default function LaborSim(props: {
                 const active = r.work === tab; // いまのタブの行だけ濃く
                 return (
                   <tr key={r.key} className={`${active ? "" : "opacity-30"} ${ri % 2 ? "bg-white/[0.03]" : ""}`}>
-                    <td className="px-2 py-1 align-top text-white">
+                    <td className="px-2 py-1 align-top text-ink">
                       <div className="flex items-center gap-1">
-                        <span className={`truncate text-sm font-medium ${r.dir === "in" ? "text-emerald-300" : r.dir === "out" ? "text-slate-300" : r.kind === "staff" ? "text-sky-300" : r.kind === "timee" ? "text-fuchsia-300" : "text-white"}`}>{r.name}</span>
-                        {props.canEdit && <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} title="この行を消す" className="ml-auto shrink-0 rounded border border-rose-300/50 px-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">×</button>}
+                        <span className={`truncate text-sm font-medium ${r.dir === "in" ? "text-[#4E6B2E]" : r.dir === "out" ? "text-slate-300" : r.kind === "staff" ? "text-[#2F5D8A]" : r.kind === "timee" ? "text-fuchsia-300" : "text-ink"}`}>{r.name}</span>
+                        {props.canEdit && <button onClick={() => setRows((rs) => rs.filter((_, i) => i !== ri))} title="この行を消す" className="ml-auto shrink-0 rounded border border-danger/40 px-1.5 text-xs font-bold text-danger hover:bg-[#FBE9E4]">×</button>}
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] leading-tight">
                         {r.work !== "store" && <span className="rounded bg-indigo-500/25 px-1 text-indigo-100">{WORK_LABEL[r.work]}</span>}
-                        {r.dir === "in" && <span className="rounded bg-emerald-500/20 px-1 text-emerald-200">{storeName.get(r.otherStore ?? "") ?? "他店"}から{r.helpKind === "staff" ? "(社員)" : ""}</span>}
+                        {r.dir === "in" && <span className="rounded bg-[#E6EDDC] px-1 text-[#4E6B2E]">{storeName.get(r.otherStore ?? "") ?? "他店"}から{r.helpKind === "staff" ? "(社員)" : ""}</span>}
                         {r.dir === "out" && <span className="rounded bg-slate-500/25 px-1 text-slate-200">→{storeName.get(r.otherStore ?? "") ?? "他店"}</span>}
-                        {!r.dir && r.work === "store" && r.kind === "staff" && <span className="text-white/80">社員</span>}
-                        {!r.dir && r.work === "store" && r.kind === "timee" && <span className="text-white/80">タイミー</span>}
-                        {w.includes("break") && <span className="text-rose-300">休憩?</span>}
-                        {w.includes("overlap") && <span className="text-amber-300">重なり</span>}
-                        {segs.length > 0 && <span className="text-white/80">{segs.map((g) => `${hhmm(g.start)}-${hhmm(g.end)}`).join(" / ")}</span>}
+                        {!r.dir && r.work === "store" && r.kind === "staff" && <span className="text-ink">社員</span>}
+                        {!r.dir && r.work === "store" && r.kind === "timee" && <span className="text-ink">タイミー</span>}
+                        {w.includes("break") && <span className="text-danger">休憩?</span>}
+                        {w.includes("overlap") && <span className="text-accent-strong">重なり</span>}
+                        {segs.length > 0 && <span className="text-ink">{segs.map((g) => `${hhmm(g.start)}-${hhmm(g.end)}`).join(" / ")}</span>}
                       </div>
                     </td>
                     {cols.map((m) => {
@@ -798,18 +798,18 @@ export default function LaborSim(props: {
                           <div
                             data-cell data-ri={ri} data-m={m}
                             onPointerDown={(e) => { if (!props.canEdit) return; e.preventDefault(); painting.current = !on; lastCell.current = { ri, m }; toggleWide(ri, m, !on); }}
-                            className={`h-9 border-r border-white/10 ${on ? (r.dir === "in" ? (r.kind === "helpstaff" ? "bg-teal-400" : "bg-emerald-400") : r.dir === "out" ? "bg-slate-400" : r.kind === "staff" ? "bg-sky-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-amber-400") : slotBg} ${m % 60 === 0 ? (m === 720 || m === 1020 ? "border-l-2 border-white/40" : "border-l border-white/20") : ""}`}
+                            className={`h-9 border-r border-line ${on ? (r.dir === "in" ? (r.kind === "helpstaff" ? "bg-teal-400" : "bg-emerald-400") : r.dir === "out" ? "bg-slate-400" : r.kind === "staff" ? "bg-sky-400" : r.kind === "timee" ? "bg-fuchsia-400" : "bg-accent") : slotBg} ${m % 60 === 0 ? (m === 720 || m === 1020 ? "border-l-2 border-line" : "border-l border-line") : ""}`}
                             style={{ touchAction: "none" }}
                           />
-                          {seg && <span className="pointer-events-none absolute left-0.5 top-1/2 z-10 -translate-y-1/2 whitespace-nowrap text-[10px] font-bold text-black/85">{hhmm(seg.start)}-{hhmm(seg.end)}</span>}
+                          {seg && <span className="pointer-events-none absolute left-0.5 top-1/2 z-10 -translate-y-1/2 whitespace-nowrap text-[10px] font-bold text-ink/85">{hhmm(seg.start)}-{hhmm(seg.end)}</span>}
                         </td>
                       );
                     })}
-                    <td className="px-1 text-right text-xs text-white/85">{hrs ? `${hrs}h` : ""}</td>
+                    <td className="px-1 text-right text-xs text-ink">{hrs ? `${hrs}h` : ""}</td>
                   </tr>
                 );
               })}
-              {rows.length === 0 && <tr><td colSpan={cols.length + 2} className="px-3 py-3 text-center text-sm text-white/70">下で人を足して、マスを塗ってください</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={cols.length + 2} className="px-3 py-3 text-center text-sm text-ink-sub">下で人を足して、マスを塗ってください</td></tr>}
             </tbody>
           </table>
         </div>
@@ -817,31 +817,31 @@ export default function LaborSim(props: {
         {/* 人を足す */}
         {props.canEdit && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <select value={addKind} onChange={(e) => { setAddKind(e.target.value as "part"); setAddName(""); setHelpStore(""); setHelpPerson(""); setHelpCands([]); }} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white">
+            <select value={addKind} onChange={(e) => { setAddKind(e.target.value as "part"); setAddName(""); setHelpStore(""); setHelpPerson(""); setHelpCands([]); }} className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink">
               <option value="part">アルバイト</option><option value="staff">社員</option><option value="timee">タイミー</option>
               <option value="helpin">ヘルプ（よその店から来る）</option><option value="helpout">ヘルプ（よその店へ出す）</option>
             </select>
             {addKind === "helpin" || addKind === "helpout" ? (
               <>
-                <select value={helpStore} onChange={(e) => onHelpStore(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white">
+                <select value={helpStore} onChange={(e) => onHelpStore(e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink">
                   <option value="">{addKind === "helpin" ? "どの店から" : "どの店へ"}…</option>
                   {props.stores.filter((st) => st.id !== props.storeId).map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
                 </select>
-                <select value={helpPerson} onChange={(e) => setHelpPerson(e.target.value)} disabled={!helpStore} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white disabled:opacity-50">
+                <select value={helpPerson} onChange={(e) => setHelpPerson(e.target.value)} disabled={!helpStore} className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink disabled:opacity-50">
                   <option value="">{helpStore ? "名簿から選ぶ…（手入力も可）" : "先に店を選ぶ"}</option>
                   {helpCands.map((c) => <option key={c.person_id} value={c.person_id}>{c.name}（{c.kind === "employee" ? "社員" : "アルバイト"}）</option>)}
                 </select>
-                {!helpPerson && <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="名前（名簿に無い人）" className="w-32 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" />}
+                {!helpPerson && <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="名前（名簿に無い人）" className="w-32 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink" />}
               </>
             ) : addKind === "timee"
-              ? <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="タイミーの名前（任意・例 タイミー1）" className="rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" />
-              : <select value={addName} onChange={(e) => setAddName(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white">
+              ? <input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="タイミーの名前（任意・例 タイミー1）" className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink" />
+              : <select value={addName} onChange={(e) => setAddName(e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink">
                   <option value="">名簿から選ぶ…（選ばなくてもOK）</option>
                   {props.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 </select>}
-            <button onClick={addPerson} className="rounded-lg bg-white/15 px-3 py-1 text-sm font-bold text-white">＋ 足す</button>
-            <button onClick={copyPrevWeek} className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80">前の週をコピー</button>
-            <button onClick={() => { setPasteOpen(true); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setRestored(new Set()); setResolve({}); setPasteText(""); }} className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80">らくしふから貼り付け</button>
+            <button onClick={addPerson} className="rounded-lg bg-[#F7E3CC] px-3 py-1 text-sm font-bold text-ink">＋ 足す</button>
+            <button onClick={copyPrevWeek} className="rounded-lg border border-line px-3 py-1 text-xs text-ink">前の週をコピー</button>
+            <button onClick={() => { setPasteOpen(true); setParsed(null); setParsedDays(null); setPickedDate(null); setExcluded(new Set()); setRestored(new Set()); setResolve({}); setPasteText(""); }} className="rounded-lg border border-line px-3 py-1 text-xs text-ink">らくしふから貼り付け</button>
           </div>
         )}
       </section>
@@ -850,41 +850,41 @@ export default function LaborSim(props: {
       {pasteOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4" onClick={() => setPasteOpen(false)}>
           <div className="absolute inset-0 bg-black/60" />
-          <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-neutral-900 p-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-bold text-white">らくしふから貼り付け</h3>
+          <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold text-ink">らくしふから貼り付け</h3>
             {!parsed && !parsedDays ? (
               // ① 貼り付け
               <>
-                <p className="mt-1 text-xs text-white/75">らくしふ「Excel出力」の表をコピーして貼り付け → 読み取る。複数日の表（上の行に日付）でも、1日分でもOK。名前と時間（10:00-18:00・中抜けは複数）を読み取ります。貼り付けた文章は保存しません。</p>
-                <textarea value={pasteText} onChange={(e) => setPasteText(e.target.value)} rows={8} placeholder="ここに貼り付け" className="mt-2 w-full rounded-lg border border-white/25 bg-black/45 px-2 py-2 text-xs text-white" />
+                <p className="mt-1 text-xs text-ink-sub">らくしふ「Excel出力」の表をコピーして貼り付け → 読み取る。複数日の表（上の行に日付）でも、1日分でもOK。名前と時間（10:00-18:00・中抜けは複数）を読み取ります。貼り付けた文章は保存しません。</p>
+                <textarea value={pasteText} onChange={(e) => setPasteText(e.target.value)} rows={8} placeholder="ここに貼り付け" className="mt-2 w-full rounded-lg border border-line bg-surface px-2 py-2 text-xs text-ink" />
                 <div className="mt-2 flex justify-end gap-2">
-                  <button onClick={() => setPasteOpen(false)} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">やめる</button>
-                  <button onClick={doParse} disabled={!pasteText.trim()} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black disabled:opacity-50">読み取る</button>
+                  <button onClick={() => setPasteOpen(false)} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink">やめる</button>
+                  <button onClick={doParse} disabled={!pasteText.trim()} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">読み取る</button>
                 </div>
               </>
             ) : parsedDays && !pickedDate ? (
               // ② 取り込む日を選ぶ（複数日）／全部まとめて登録
               <>
-                <p className="mt-1 text-xs text-white/75">1日ずつ選んでこの画面で直すか、「全部登録する」で貼り付けた全日をそのまま保存できます（名寄せは下で確認してから）。</p>
+                <p className="mt-1 text-xs text-ink-sub">1日ずつ選んでこの画面で直すか、「全部登録する」で貼り付けた全日をそのまま保存できます（名寄せは下で確認してから）。</p>
                 {props.canEdit && (
-                  <button onClick={saveAllDays} disabled={busy} className="mt-2 w-full rounded-lg bg-amber-400 px-3 py-2 text-sm font-bold text-black disabled:opacity-50">
+                  <button onClick={saveAllDays} disabled={busy} className="mt-2 w-full rounded-lg bg-accent px-3 py-2 text-sm font-bold text-white disabled:opacity-50">
                     {busy ? "登録中…" : `全部登録する（${parsedDays.length}日分）`}
                   </button>
                 )}
-                <p className="mt-2 text-xs text-white/75">▼ 1日ずつ直す場合は選んでください</p>
+                <p className="mt-2 text-xs text-ink-sub">▼ 1日ずつ直す場合は選んでください</p>
                 <ul className="mt-1 max-h-[42vh] space-y-1.5 overflow-y-auto">
                   {parsedDays.map((d) => (
                     <li key={d.date}>
-                      <button onClick={() => pickDay(d)} className="flex w-full items-center justify-between rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-left hover:bg-white/20">
-                        <span className="font-bold text-white">{d.date.replaceAll("-", "/")}</span>
-                        <span className="text-xs text-white/80">{d.shifts.length}人 ›</span>
+                      <button onClick={() => pickDay(d)} className="flex w-full items-center justify-between rounded-lg border border-line bg-surface-soft px-3 py-2 text-left hover:bg-[#F7E3CC]">
+                        <span className="font-bold text-ink">{d.date.replaceAll("-", "/")}</span>
+                        <span className="text-xs text-ink">{d.shifts.length}人 ›</span>
                       </button>
                     </li>
                   ))}
                 </ul>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className="text-xs text-white/70">名寄せ：下の「1日ずつ」で各名前の対応を一度決めると全日に効きます</span>
-                  <button onClick={() => { setParsedDays(null); setParsed(null); }} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">もどる</button>
+                  <span className="text-xs text-ink-sub">名寄せ：下の「1日ずつ」で各名前の対応を一度決めると全日に効きます</span>
+                  <button onClick={() => { setParsedDays(null); setParsed(null); }} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink">もどる</button>
                 </div>
               </>
             ) : (
@@ -894,14 +894,14 @@ export default function LaborSim(props: {
                 const unkKeys = Object.keys(unknown);
                 return (
                 <>
-                <p className="mt-1 text-xs text-white/75">{pickedDate?.replaceAll("-", "/")} の分。名前の対応を確認（覚えます）。らくしふの<b className="text-white">［印］</b>は自動で判定します（他店＝ヘルプ、本部など＝外す）。</p>
+                <p className="mt-1 text-xs text-ink-sub">{pickedDate?.replaceAll("-", "/")} の分。名前の対応を確認（覚えます）。らくしふの<b className="text-ink">［印］</b>は自動で判定します（他店＝ヘルプ、本部など＝外す）。</p>
                 {unkKeys.length > 0 && (
-                  <div className="mt-2 rounded-lg border border-amber-300/40 bg-amber-400/10 p-2">
-                    <p className="text-xs font-bold text-amber-100">はじめての印があります。どこの店ですか？（覚えます）</p>
+                  <div className="mt-2 rounded-lg border border-accent/40 bg-surface-soft p-2">
+                    <p className="text-xs font-bold text-accent-strong">はじめての印があります。どこの店ですか？（覚えます）</p>
                     {unkKeys.map((k) => (
                       <div key={k} className="mt-1 flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-sm text-white">［{unknown[k]}］</span>
-                        <select value={resolve[k] ?? ""} onChange={(e) => setResolve({ ...resolve, [k]: e.target.value })} className="rounded-lg border border-white/25 bg-black/85 px-2 py-1 text-xs text-white">
+                        <span className="min-w-0 flex-1 truncate text-sm text-ink">［{unknown[k]}］</span>
+                        <select value={resolve[k] ?? ""} onChange={(e) => setResolve({ ...resolve, [k]: e.target.value })} className="rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink">
                           <option value="">選ぶ…</option>
                           <option value={props.storeId}>この店（{props.storeName}）</option>
                           <option value="__off">店ではない（外す・本部など）</option>
@@ -909,17 +909,17 @@ export default function LaborSim(props: {
                         </select>
                       </div>
                     ))}
-                    {!props.isMas && <p className="mt-1 text-xs text-amber-200/80">※ 会社の対応表に覚えられるのは本部だけです（この取り込みには反映されます）。</p>}
+                    {!props.isMas && <p className="mt-1 text-xs text-accent-strong">※ 会社の対応表に覚えられるのは本部だけです（この取り込みには反映されます）。</p>}
                   </div>
                 )}
                 <ul className="mt-2 max-h-[42vh] space-y-1.5 overflow-y-auto">
                   {parsed!.map((p, i) => {
                     const off = excluded.has(i);
                     return (
-                      <li key={i} className={`rounded-lg border px-2 py-1.5 ${off ? "border-white/10 bg-white/[0.03] opacity-60" : "border-white/12 bg-white/[0.06]"}`}>
+                      <li key={i} className={`rounded-lg border px-2 py-1.5 ${off ? "border-line bg-white/[0.03] opacity-60" : "border-line bg-white/[0.06]"}`}>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 flex-1 truncate text-sm text-white">{p.name}</span>
-                          <label className="flex shrink-0 items-center gap-1 text-xs text-white/80">
+                          <span className="min-w-0 flex-1 truncate text-sm text-ink">{p.name}</span>
+                          <label className="flex shrink-0 items-center gap-1 text-xs text-ink">
                             <input type="checkbox" checked={off} onChange={(e) => setExcluded((prev) => { const n = new Set(prev); if (e.target.checked) n.add(i); else n.delete(i); return n; })} />まるごと外す
                           </label>
                         </div>
@@ -930,11 +930,11 @@ export default function LaborSim(props: {
                               const forced = restored.has(rkey);
                               const v = forced ? { type: "keep" as const } : verdictOf(sg.marker);
                               const t = `${hhmm(sg.start % 1440)}-${hhmm(sg.end % 1440)}`;
-                              const cls = v.type === "keep" ? "border-white/25 bg-white/10 text-white"
+                              const cls = v.type === "keep" ? "border-line bg-surface-soft text-ink"
                                 : v.type === "work" ? "border-indigo-300/50 bg-indigo-400/15 text-indigo-100"
-                                : v.type === "help" ? "border-emerald-300/50 bg-emerald-400/15 text-emerald-100"
-                                : v.type === "exclude" ? "border-white/15 bg-white/[0.04] text-white/55 line-through"
-                                : "border-amber-300/50 bg-amber-400/15 text-amber-100";
+                                : v.type === "help" ? "border-[#4E6B2E]/40 bg-[#E6EDDC] text-[#4E6B2E]"
+                                : v.type === "exclude" ? "border-line bg-white/[0.04] text-ink-sub line-through"
+                                : "border-accent/40 bg-surface-soft text-accent-strong";
                               const tag = v.type === "work" ? WORK_LABEL[v.work] : v.type === "help" ? `→${storeName.get(v.toStore) ?? "他店"}` : v.type === "exclude" ? "外す" : v.type === "unknown" ? "？" : "";
                               const canRestore = sg.marker && (v.type === "help" || v.type === "exclude" || v.type === "work" || forced);
                               return (
@@ -949,22 +949,22 @@ export default function LaborSim(props: {
                           </div>
                         )}
                         {!off && (
-                          <select value={mapName[p.name] ?? ""} onChange={(e) => setMapName({ ...mapName, [p.name]: e.target.value })} className="mt-1 w-full rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-xs text-white">
+                          <select value={mapName[p.name] ?? ""} onChange={(e) => setMapName({ ...mapName, [p.name]: e.target.value })} className="mt-1 w-full rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink">
                             <option value="">選ぶ…（名簿）</option>
                             <option value="helpin">ヘルプ受入（この店に来る）</option>
                             <option value="timee">タイミー</option>
                             {props.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                           </select>
                         )}
-                        {off && p.raw && <p className="mt-0.5 text-xs text-white/60">元: {p.raw}</p>}
+                        {off && p.raw && <p className="mt-0.5 text-xs text-ink-sub">元: {p.raw}</p>}
                       </li>
                     );
                   })}
                 </ul>
-                <p className="mt-2 text-xs text-amber-200/80">取り込むと、{pickedDate?.replaceAll("-", "/")} のシフトは上書き。<span className="text-emerald-200">→店名</span>は保存でその店に自動で入ります。<span className="line-through text-white/60">外す</span>は入りません。</p>
+                <p className="mt-2 text-xs text-accent-strong">取り込むと、{pickedDate?.replaceAll("-", "/")} のシフトは上書き。<span className="text-[#4E6B2E]">→店名</span>は保存でその店に自動で入ります。<span className="line-through text-ink-sub">外す</span>は入りません。</p>
                 <div className="mt-2 flex justify-end gap-2">
-                  <button onClick={() => { if (parsedDays) { setParsed(null); setPickedDate(null); } else { setParsed(null); setParsedDays(null); } }} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80">もどる</button>
-                  <button onClick={applyPaste} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">取り込む</button>
+                  <button onClick={() => { if (parsedDays) { setParsed(null); setPickedDate(null); } else { setParsed(null); setParsedDays(null); } }} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink">もどる</button>
+                  <button onClick={applyPaste} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white">取り込む</button>
                 </div>
                 </>
                 );
@@ -976,24 +976,24 @@ export default function LaborSim(props: {
 
       {props.canEdit && (
         <div className="flex items-center gap-2">
-          <button onClick={save} disabled={busy} className="rounded-xl bg-amber-400 px-5 py-2.5 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
-          <Link href={`/labor/month?s=${props.storeId}`} className="text-sm text-white/80 underline">月で見る</Link>
-          <Link href={`/shift/manage?s=${props.storeId}`} className="text-sm text-white/80 underline">シフトの希望</Link>
-          {props.isMas && <Link href={`/labor/setting?s=${props.storeId}`} className="text-sm text-white/80 underline">店の設定</Link>}
-          {msg && <span className="text-sm text-amber-300">{msg}</span>}
+          <button onClick={save} disabled={busy} className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-white disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
+          <Link href={`/labor/month?s=${props.storeId}`} className="text-sm text-ink underline">月で見る</Link>
+          <Link href={`/shift/manage?s=${props.storeId}`} className="text-sm text-ink underline">シフトの希望</Link>
+          {props.isMas && <Link href={`/labor/setting?s=${props.storeId}`} className="text-sm text-ink underline">店の設定</Link>}
+          {msg && <span className="text-sm text-accent-strong">{msg}</span>}
         </div>
       )}
-      <p className="text-xs text-white/65">休憩は6時間超で自動（中抜けの空きが足りれば引きません）。深夜（22-5時）は×{s.night_mult}。保存すると全店一覧の人時売上に反映されます。</p>
+      <p className="text-xs text-ink-sub">休憩は6時間超で自動（中抜けの空きが足りれば引きません）。深夜（22-5時）は×{s.night_mult}。保存すると全店一覧の人時売上に反映されます。</p>
     </div>
   );
 }
 
 function Stat({ label, value, sub, big }: { label: string; value: string; sub?: string; big?: boolean }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-center">
-      <p className="text-xs text-white/75">{label}</p>
-      <p className={`font-black text-white ${big ? "text-2xl" : "text-lg"}`}>{value}</p>
-      {sub && <p className="text-xs text-white/70">{sub}</p>}
+    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-center">
+      <p className="text-xs text-ink-sub">{label}</p>
+      <p className={`font-black text-ink ${big ? "text-2xl" : "text-lg"}`}>{value}</p>
+      {sub && <p className="text-xs text-ink-sub">{sub}</p>}
     </div>
   );
 }

@@ -31,23 +31,23 @@ export default function LaborWorkWords({ storeId, words, canEdit }: { storeId: s
 
   return (
     <section className="mt-5">
-      <h2 className="text-base font-bold text-white">らくしふの「種類の言葉」</h2>
-      <p className="mt-1 text-xs text-white/75">らくしふの［印］がこの言葉なら、その種類の勤務として取り込みます（<b className="text-white">人件費には入れて、人時売上の時間からは外す</b>）。変えられるのは本部だけ。</p>
-      <div className="mt-2 space-y-2 rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl">
+      <h2 className="text-base font-bold text-ink">らくしふの「種類の言葉」</h2>
+      <p className="mt-1 text-xs text-ink-sub">らくしふの［印］がこの言葉なら、その種類の勤務として取り込みます（<b className="text-ink">人件費には入れて、人時売上の時間からは外す</b>）。変えられるのは本部だけ。</p>
+      <div className="mt-2 space-y-2 rounded-2xl border border-line bg-surface p-3 ">
         {GROUPS.map((g) => (
           <div key={g.key}>
             <p className="text-sm font-bold text-indigo-200">{g.label}</p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              {w[g.key].length === 0 && <span className="text-xs text-white/60">なし</span>}
+              {w[g.key].length === 0 && <span className="text-xs text-ink-sub">なし</span>}
               {w[g.key].map((x) => (
-                <span key={x} className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-2 py-0.5 text-sm text-white">
-                  {x}{canEdit && <button onClick={() => setW({ ...w, [g.key]: w[g.key].filter((y) => y !== x) })} className="text-rose-300 hover:text-rose-200" title="消す">×</button>}
+                <span key={x} className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-2 py-0.5 text-sm text-ink">
+                  {x}{canEdit && <button onClick={() => setW({ ...w, [g.key]: w[g.key].filter((y) => y !== x) })} className="text-danger hover:text-danger" title="消す">×</button>}
                 </span>
               ))}
               {canEdit && (
                 <>
-                  <input value={input[g.key] ?? ""} onChange={(e) => setInput({ ...input, [g.key]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(g.key); } }} placeholder="言葉を足す" className="w-32 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" />
-                  <button onClick={() => add(g.key)} className="rounded-lg bg-white/15 px-2 py-1 text-xs font-bold text-white">＋</button>
+                  <input value={input[g.key] ?? ""} onChange={(e) => setInput({ ...input, [g.key]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(g.key); } }} placeholder="言葉を足す" className="w-32 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink" />
+                  <button onClick={() => add(g.key)} className="rounded-lg bg-[#F7E3CC] px-2 py-1 text-xs font-bold text-ink">＋</button>
                 </>
               )}
             </div>
@@ -55,8 +55,8 @@ export default function LaborWorkWords({ storeId, words, canEdit }: { storeId: s
         ))}
         {canEdit && (
           <div className="flex items-center gap-2 pt-1">
-            <button onClick={save} disabled={busy} className="rounded-xl bg-amber-400 px-4 py-1.5 text-sm font-bold text-black disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
-            {msg && <span className="text-sm text-amber-300">{msg}</span>}
+            <button onClick={save} disabled={busy} className="rounded-xl bg-accent px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
+            {msg && <span className="text-sm text-accent-strong">{msg}</span>}
           </div>
         )}
       </div>

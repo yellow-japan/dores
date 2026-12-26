@@ -17,13 +17,13 @@ export default function FeatureGrid() {
             key={item.key}
             type="button"
             onClick={() => (ready ? router.push(item.href!) : alert(`「${item.label}」は準備中です`))}
-            className="flex min-h-[44px] flex-col items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-1 py-3 text-center backdrop-blur-md transition hover:bg-white/20"
+            className="flex min-h-[44px] flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface-soft px-1 py-3 text-center transition hover:bg-[#F7E3CC]"
           >
-            <span className="grid h-11 w-11 place-items-center rounded-xl border border-white/15 bg-white/10 text-white">
+            <span className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface-soft text-ink">
               <item.Icon className="h-6 w-6" />
             </span>
-            <span className="text-xs font-medium text-white/90">{item.label}</span>
-            {!ready && <span className="text-[9px] text-white/50">準備中</span>}
+            <span className="text-xs font-medium text-ink">{item.label}</span>
+            {!ready && <span className="text-[9px] text-ink-sub">準備中</span>}
           </button>
         );
       })}
