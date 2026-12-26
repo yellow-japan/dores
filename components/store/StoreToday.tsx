@@ -2,7 +2,7 @@
 // 店舗ページ「今日」タブの中身（デザイン「DO'reS 店舗ページ（スマホ）」）。文字は全部クリーム色のカードの上に置く。
 //  データは store_today_summary（見られる人の決まりは DB の中で守る）と、今の着地予想・人時売上。
 import Link from "next/link";
-import type { Forecast } from "@/lib/store-page";
+import type { Forecast, MonthSummary, PlQuick } from "@/lib/store-page";
 
 export type TodaySummary = {
   date: string; closed: boolean; can_sales: boolean; can_manage: boolean;
@@ -51,9 +51,8 @@ function Box({ label, value, sub, subColor }: { label: string; value: React.Reac
 const rateColor = (r: number | null) => (r == null ? SC.sub : r >= 1 ? SC.green : SC.red);
 
 // ---- 今日の売上（＋今月の着地予想） ----
-export function SalesToday({ s, fc, closed }: { s: NonNullable<TodaySummary["sales"]>; fc: Forecast | null | undefined; closed: boolean }) {
+export function SalesToday({ s, closed }: { s: NonNullable<TodaySummary["sales"]>; closed: boolean }) {
   const yb = ratio(s.y_sales, s.y_budget), yt = ratio(s.y_sales, s.y_target);
-  const short = fc && fc.budget != null && fc.forecast != null && fc.remainingDays > 0 && fc.forecast < fc.budget ? (fc.budget - fc.forecast) / fc.remainingDays : null;
   const isClosed = closed || s.today_budget_closed;
   return (
     <TCard title="今日の売上" right={<span className="text-xs" style={{ color: SC.sub }}>売上は次の日に入ります</span>}>
@@ -63,10 +62,33 @@ export function SalesToday({ s, fc, closed }: { s: NonNullable<TodaySummary["sal
           sub={s.y_sales == null ? "まだ入っていません" : <>予算比 {pct(yb)}{yt != null && <span style={{ color: rateColor(yt) }}>・目標比 {pct(yt)}</span>}</>}
           subColor={rateColor(yb)} />
       </div>
-      {fc && (
+    </TCard>
+  );
+}
+
+// ---- 今月（1枚のカード。上の ‹ 先月 ／ 来月 › でこのカードだけ月が変わる） ----
+export function MonthCard(props: {
+  monthLabel: string; isCurrent: boolean; onPrev: () => void; onNext: () => void; onThis?: () => void; detailHref: string;
+  fc: Forecast | null | undefined; summary: MonthSummary | null | undefined; sph: Sph | null | undefined; pl: PlQuick | null | undefined;
+  show: { forecast: boolean; budget: boolean; sph: boolean; pl: boolean }; sphHref: string; plHref: string;
+}) {
+  const { fc, summary: m, sph, pl } = props;
+  const short = fc && props.isCurrent && fc.budget != null && fc.forecast != null && fc.remainingDays > 0 && fc.forecast < fc.budget ? (fc.budget - fc.forecast) / fc.remainingDays : null;
+  const hasSph = sph && sph.visible !== false && (sph.days ?? 0) > 0;
+  const navBtn = "min-h-11 whitespace-nowrap rounded-xl px-3 text-sm font-bold";
+  return (
+    <section className={`${cardCls} flex flex-col gap-3`} style={{ background: SC.card, color: SC.text }}>
+      <div className="flex items-center justify-between gap-1">
+        <button onClick={props.onPrev} className={navBtn} style={{ background: SC.box }}>‹ 先月</button>
+        <span className="text-center text-[15px] font-bold">{props.monthLabel}</span>
+        <button onClick={props.onNext} className={navBtn} style={{ background: SC.box }}>来月 ›</button>
+      </div>
+      {!props.isCurrent && props.onThis && <button onClick={props.onThis} className="-mt-1 self-center text-xs font-bold" style={{ color: SC.strong }}>今月にもどる</button>}
+
+      {props.show.forecast && fc && (
         <div className="flex flex-col gap-1 rounded-[14px] px-3.5 py-3 text-white" style={{ background: SC.accent }}>
           <div className="flex items-baseline justify-between">
-            <span className="text-[13px] font-bold">{fc.isClosed ? "今月の実績（確定）" : "今月の着地予想"}</span>
+            <span className="text-[13px] font-bold">{fc.isClosed ? "実績（確定）" : "着地予想"}</span>
             {!fc.isClosed && <span className="text-xs">残り{fc.remainingDays}日</span>}
           </div>
           <span className="text-[30px] font-semibold tracking-wide" style={{ fontFamily: SC.serif }}>{yen(fc.forecast)}</span>
@@ -74,11 +96,61 @@ export function SalesToday({ s, fc, closed }: { s: NonNullable<TodaySummary["sal
             予算比 {pct(fc.budgetRate)}
             {fc.target != null && <>・目標比 {pct(fc.targetRate)}</>}
             {short != null && <>　・　あと1日 {yen(short)} ずつ上がれば予算どおり</>}
-            {short == null && fc.budget != null && fc.forecast != null && !fc.isClosed && fc.forecast >= fc.budget && <>　・　このままなら予算どおり</>}
+            {short == null && props.isCurrent && fc.budget != null && fc.forecast != null && !fc.isClosed && fc.forecast >= fc.budget && <>　・　このままなら予算どおり</>}
           </span>
         </div>
       )}
-    </TCard>
+
+      {props.show.budget && (
+        <div className="flex flex-col gap-1.5 rounded-xl px-3 py-2.5 text-sm" style={{ background: SC.box }}>
+          <span className="text-xs font-bold" style={{ color: SC.sub }}>予算と日割り</span>
+          {!m ? <span style={{ color: SC.sub }}>まだデータがありません</span> : (
+            <>
+              <div className="flex justify-between"><span>予算達成{fc ? `（${md(fc.throughDate)}まで）` : ""}</span><b>{pct(m.achievement)}</b></div>
+              <div className="flex justify-between"><span>{props.isCurrent ? "着地見込み" : "実績"}</span><b>{pct(m.forecastRate)}</b></div>
+              <div className="flex justify-between"><span>前年比</span><b>{pct(m.lastYearRate)}</b></div>
+            </>
+          )}
+        </div>
+      )}
+
+      {props.show.sph && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold" style={{ color: SC.sub }}>人時売上</span>
+            <Link href={props.sphHref} className="flex min-h-11 items-center text-[13px] font-bold" style={{ color: SC.strong }}>シミュレーター ›</Link>
+          </div>
+          {hasSph ? (
+            <div className="grid grid-cols-3 gap-2">
+              {[["実績", sph!.sph_actual], ["目標", sph!.sph_target], ["直近4週", sph!.sph_recent]].map(([l, v]) => (
+                <div key={l as string} className="flex min-w-0 flex-col gap-0.5 rounded-xl p-2.5" style={{ background: SC.box }}>
+                  <span className="text-[11px]" style={{ color: SC.sub }}>{l}</span>
+                  <span className="truncate text-lg font-bold">{yen(v as number | null)}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="m-0 text-sm" style={{ color: SC.sub }}>この月はまだシフトが入っていません。</p>}
+        </div>
+      )}
+
+      {props.show.pl && (
+        <div className="flex flex-col gap-1.5 rounded-xl px-3 py-2.5" style={{ background: SC.box }}>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold" style={{ color: SC.sub }}>PL{pl?.status === "draft" ? "（速報）" : ""}</span>
+            <Link href={props.plHref} className="flex min-h-11 items-center rounded-xl px-3 text-[13px] font-bold text-white" style={{ background: SC.accent }}>PLを見る</Link>
+          </div>
+          {pl?.hasData ? (
+            <div className="grid grid-cols-3 gap-2 text-center text-sm">
+              <div><div className="text-[11px]" style={{ color: SC.sub }}>原価率</div><b>{pl.costRate == null ? "—" : (pl.costRate * 100).toFixed(1) + "%"}</b></div>
+              <div><div className="text-[11px]" style={{ color: SC.sub }}>人件費率</div><b>{pl.laborRate == null ? "—" : (pl.laborRate * 100).toFixed(1) + "%"}</b></div>
+              <div><div className="text-[11px]" style={{ color: SC.sub }}>営業利益</div><b>{yen(pl.operatingProfit)}</b></div>
+            </div>
+          ) : <span className="text-sm" style={{ color: SC.sub }}>この月のPLはまだありません</span>}
+        </div>
+      )}
+
+      <Link href={props.detailHref} className="flex min-h-11 items-center justify-center rounded-xl text-sm font-bold" style={{ border: `1px solid ${SC.accent}`, color: SC.strong }}>くわしく見る ›</Link>
+    </section>
   );
 }
 
@@ -156,25 +228,6 @@ export function TodoToday({ todo }: { todo: TodaySummary["todo"] }) {
           })}
         </div>
       )}
-    </TCard>
-  );
-}
-
-// ---- 人時売上（今月） ----
-export function SphToday({ sph, monthLabel, href }: { sph: Sph | null | undefined; monthLabel: string; href: string }) {
-  const has = sph && sph.visible !== false && (sph.days ?? 0) > 0;
-  return (
-    <TCard title={`人時売上（${monthLabel}）`} right={<Link href={href} className="flex min-h-11 items-center text-[13px] font-bold" style={{ color: SC.strong }}>シミュレーター ›</Link>}>
-      {has ? (
-        <div className="grid grid-cols-3 gap-2">
-          {[["実績", sph!.sph_actual], ["目標", sph!.sph_target], ["直近4週", sph!.sph_recent]].map(([l, v]) => (
-            <div key={l as string} className="flex min-w-0 flex-col gap-0.5 rounded-xl p-2.5" style={{ background: SC.box }}>
-              <span className="text-[11px]" style={{ color: SC.sub }}>{l}</span>
-              <span className="truncate text-lg font-bold">{yen(v as number | null)}</span>
-            </div>
-          ))}
-        </div>
-      ) : <p className="m-0 text-sm" style={{ color: SC.sub }}>この月はまだシフトが入っていません。シミュレーターでシフトを入れると、人時売上が出ます。</p>}
     </TCard>
   );
 }

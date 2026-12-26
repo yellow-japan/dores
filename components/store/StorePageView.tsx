@@ -10,7 +10,7 @@ import type {
   Forecast, TodayData, WeekData, MonthSummary, PlQuick, StaffMember, PeopleSummary, MeetingRow, IncomingTransfer,
 } from "@/lib/store-page";
 import type { YLeagueResult } from "@/lib/y-league";
-import { SalesToday, ShiftToday, TodoToday, SphToday, QuickTiles, type QuickLink, type TodaySummary } from "@/components/store/StoreToday";
+import { SalesToday, ShiftToday, TodoToday, MonthCard, QuickTiles, type QuickLink, type TodaySummary } from "@/components/store/StoreToday";
 
 type StaffListT = { active: StaffMember[]; left: StaffMember[]; incoming?: IncomingTransfer[] };
 type Show = Record<string, boolean>;
@@ -170,25 +170,38 @@ export default function StorePageView(props: {
   const selectedStore = stores.find((s) => s.id === selectedId);
   const [sheet, setSheet] = useState(false);
   const tabsRef = useRef<HTMLDivElement | null>(null);
-  const [tabsFixed, setTabsFixed] = useState(false);
+  // タブが画面の上に隠れたら、同じ幅のタブを「ヘッダーのすぐ下（ヘッダーが隠れていれば画面の上）」に固定して出す。
+  //  外側の箱が overflow-x-hidden なので CSS の sticky が効かないため、位置を測って出す。
+  const [fixedAt, setFixedAt] = useState<{ top: number; left: number; width: number } | null>(null);
   useEffect(() => {
     const el = tabsRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    // ヘッダー（約72px）の下に隠れたら固定のタブを出す
-    const io = new IntersectionObserver(([e]) => setTabsFixed(!e.isIntersecting && e.boundingClientRect.top < 72), { rootMargin: "-72px 0px 0px 0px", threshold: 0 });
-    io.observe(el);
-    return () => io.disconnect();
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const hdr = document.querySelector("header");
+      const hb = hdr ? hdr.getBoundingClientRect().bottom : 0;
+      const top = Math.max(8, Math.round(hb) + 6);
+      setFixedAt(r.top < top ? { top, left: Math.round(r.left), width: Math.round(r.width) } : null);
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    on();
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); if (raf) cancelAnimationFrame(raf); };
   }, [isStaffView]);
 
   // 部品が1つも出ないタブは出さない
   const TABS = [
-    { k: "today", label: "今日", on: show.salesDaily || show.todayTasks || show.dailyReport },
-    { k: "month", label: "今月", on: show.pl || show.yleague || show.budget || show.target || show.salesCalendar },
+    { k: "store", label: "店", on: true },
     { k: "people", label: "人材", on: show.staffList || show.peoplePower },
     { k: "meeting", label: "ミーティング", on: show.meeting },
   ].filter((t) => t.on !== false);
   // いま選んでいるタブが無くなっていたら、先頭の出せるタブにする
-  const curTab = TABS.some((t) => t.k === tab) ? tab : (TABS[0]?.k ?? "today");
+  //  今月の「くわしく見る」（month-detail）は「店」タブの中の画面
+  const curTab = tab === "month-detail" ? "month-detail" : TABS.some((t) => t.k === tab) ? tab : (TABS[0]?.k ?? "store");
+  const tabOn = curTab === "month-detail" ? "store" : curTab;
 
   const isPrimary = selectedId === primaryStoreId;
 
@@ -271,31 +284,42 @@ export default function StorePageView(props: {
     );
   }
 
-  const fc = data.forecast;
-  const monthName = monthLabel(props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")).replace(/^\d+年/, "");
   // よく使うボタン（見られる人の決まりどおり、使えないものは出さない）
   const nav = props.shiftNav;
+  const selMonth = props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "");
+  const mq = props.selectedMonth ? `&m=${props.selectedMonth.slice(0, 7)}` : "";
   const quick: QuickLink[] = [
+    ...(canBudget && show.budgetAdmin ? [{ label: "予算を入力（本部）", href: `/store/budget?s=${selectedId}${mq}` }] : []),
+    ...(canTarget ? [{ label: "目標売上を入力（店長）", href: `/store/target?s=${selectedId}${mq}` }] : []),
+    ...(canBudget || canTarget ? [{ label: "定休日", href: `/store/closed-days?s=${selectedId}` }] : []),
+    ...(show.pl && (canBudget || canTarget) ? [{ label: "PLを入力", href: `/store/pl?s=${selectedId}${mq}` }] : []),
     ...(nav?.shiftsFeature && nav.useShifts ? [{ label: "シフト表", href: `/shift?s=${selectedId}` }, { label: "シフトを作る", href: `/shift/build?s=${selectedId}` }] : []),
     ...(nav?.shiftsFeature && !nav.useShifts ? [{ label: "シフト（まだオフ）", href: `/shift/settings?s=${selectedId}` }] : []),
     ...(nav?.timecardFeature && nav.useTimecard ? [{ label: "タイムカード", href: `/timecard?s=${selectedId}` }] : []),
-    ...(canBudget && show.budgetAdmin ? [{ label: "予算", href: `/store/budget?s=${selectedId}` }] : []),
-    ...(canTarget ? [{ label: "目標", href: `/store/target?s=${selectedId}` }] : []),
-    ...(canBudget || canTarget ? [{ label: "定休日", href: `/store/closed-days?s=${selectedId}` }] : []),
     ...(nav ? [{ label: "店の設定", href: `/shift/settings?s=${selectedId}` }] : []),
   ];
+  const curMs = props.today ? props.today.slice(0, 7) + "-01" : selMonth;
+  const goMonth = (ms: string) => router.push(`/store?s=${selectedId}${ms === curMs ? "" : `&m=${ms.slice(0, 7)}`}`, { scroll: false });
   const ts = data.todaySummary;
   const tabBar = (
     <div className="rounded-[14px] bg-[#FFF8F0] p-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
       <div className="flex gap-1 rounded-xl bg-[#F7E3CC] p-1" role="tablist" aria-label="店舗ページのタブ">
         {TABS.map((t) => (
-          <button key={t.k} onClick={() => setTab(t.k)} role="tab" aria-selected={curTab === t.k}
-            className={`min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-[9px] px-1 text-xs font-bold text-[#1A1A1A] sm:text-[13px] ${curTab === t.k ? "bg-[#FFF8F0] shadow-sm" : ""}`}>{t.label}</button>
+          <button key={t.k} onClick={() => setTab(t.k)} role="tab" aria-selected={tabOn === t.k}
+            className={`min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-[9px] px-1 text-[13px] font-bold text-[#1A1A1A] ${tabOn === t.k ? "bg-[#FFF8F0] shadow-sm" : ""}`}>{t.label}</button>
         ))}
       </div>
     </div>
   );
   const shiftHref = nav ? `/shift/build?s=${selectedId}` : `/shift?s=${selectedId}`;
+  const monthCard = (show.forecast || show.budget || show.laborSim || show.pl) ? (
+    <MonthCard monthLabel={selMonth ? monthLabel(selMonth) : ""} isCurrent={selMonth === curMs}
+      onPrev={() => goMonth(shiftMonth(selMonth, -1))} onNext={() => goMonth(shiftMonth(selMonth, 1))} onThis={() => goMonth(curMs)}
+      detailHref={`/store?s=${selectedId}&tab=month-detail${mq}`}
+      fc={data.monthForecast} summary={data.monthSummary} sph={data.sph} pl={data.monthPl}
+      show={{ forecast: show.forecast, budget: show.budget, sph: show.laborSim, pl: show.pl }}
+      sphHref={`/labor?s=${selectedId}`} plHref={`/store/pl/view?s=${selectedId}&m=${selMonth.slice(0, 7)}`} />
+  ) : null;
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4 md:max-w-3xl">
       <StoreBg />
@@ -303,9 +327,9 @@ export default function StorePageView(props: {
       {sheetView}
 
       {/* タブ（スクロールしても上に残る）。外側の箱が overflow-x-hidden なので CSS の sticky が効かない →
-          タブが画面の上に隠れたら、同じタブを画面の上（ヘッダーの下）に固定して出す */}
-      <div ref={tabsRef} className="mb-3">{tabBar}</div>
-      {tabsFixed && <div className="fixed inset-x-0 top-[72px] z-40 mx-auto max-w-md px-4 md:max-w-3xl">{tabBar}</div>}
+          タブが画面の上に隠れたら、同じ幅のタブをヘッダーのすぐ下に固定して出す（元の場所は空けておく＝ずれない） */}
+      <div ref={tabsRef} className="mb-3" style={{ visibility: fixedAt ? "hidden" : "visible" }}>{tabBar}</div>
+      {fixedAt && <div className="fixed z-40" style={{ top: fixedAt.top, left: fixedAt.left, width: fixedAt.width }}>{tabBar}</div>}
 
       {props.preview && (
         <div className="mb-3 rounded-xl bg-[#FBDDC0] px-3 py-2 text-xs text-[#7E3507]">
@@ -313,36 +337,36 @@ export default function StorePageView(props: {
         </div>
       )}
 
-      {/* 今日 */}
-      {curTab === "today" && (
+      {/* 店（今日＋今月） */}
+      {curTab === "store" && (
         <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-4">
           <div className="flex flex-col gap-3 md:gap-4">
-            {show.salesDaily && ts?.sales && <SalesToday s={ts.sales} fc={show.forecast ? fc : null} closed={ts.closed} />}
-            <div className="hidden md:block">{show.laborSim && <SphToday sph={data.sph} monthLabel={monthName} href={`/labor?s=${selectedId}`} />}</div>
+            {show.salesDaily && ts?.sales && <SalesToday s={ts.sales} closed={ts.closed} />}
+            <div className="hidden md:block">{monthCard}</div>
           </div>
           <div className="flex flex-col gap-3 md:gap-4">
             {ts?.shift && <ShiftToday sh={ts.shift} href={shiftHref} />}
             {(show.todayTasks || ts?.can_manage) && ts && <TodoToday todo={ts.todo} />}
           </div>
-          <div className="md:hidden">{show.laborSim && <SphToday sph={data.sph} monthLabel={monthName} href={`/labor?s=${selectedId}`} />}</div>
+          <div className="md:hidden">{monthCard}</div>
           <div className="md:col-span-2"><QuickTiles links={quick} /></div>
         </div>
       )}
 
-      {/* 人時売上（今月タブ） */}
-      {show.laborSim && curTab === "month" && (
-        <div className="mb-3"><SphToday sph={data.sph} monthLabel={monthName} href={`/labor?s=${selectedId}`} /></div>
+      {/* 今月をくわしく（前の「今月」タブの中身） */}
+      {curTab === "month-detail" && (
+        <button onClick={() => setTab("store")} className="mb-3 flex min-h-11 items-center rounded-xl bg-[#FFF8F0] px-3 text-sm font-bold text-[#A6470A] shadow-[0_8px_24px_rgba(0,0,0,0.18)]">‹ 店にもどる</button>
       )}
 
       <div className="space-y-4">
         {curTab === "week" && <WeekTab show={show} data={data} />}
-        {curTab === "month" && <MonthTab show={show} data={data} selectedId={selectedId} month={props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")} />}
+        {curTab === "month-detail" && <MonthTab show={show} data={data} selectedId={selectedId} month={selMonth} />}
         {curTab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} canRetire={props.canRetire === true} today={props.today ?? ""} />}
         {curTab === "meeting" && <MeetingTab data={data} storeId={selectedId} canWrite={true} />}
       </div>
 
       {/* 入力への入口 */}
-      {curTab === "month" && (canBudget || canTarget) && (() => {
+      {curTab === "month-detail" && (canBudget || canTarget) && (() => {
         const mq = props.selectedMonth ? `&m=${props.selectedMonth.slice(0, 7)}` : "";
         return (
           <div className="mt-4 flex flex-wrap gap-2 rounded-[18px] bg-[#FFF8F0] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
@@ -411,7 +435,7 @@ function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; s
   const fc = data.monthForecast;
   const curMonth = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7) + "-01";
   const isCurrent = month === curMonth;
-  const go = (n: number) => router.push(`/store?s=${selectedId}&tab=month&m=${shiftMonth(month, n).slice(0, 7)}`);
+  const go = (n: number) => router.push(`/store?s=${selectedId}&tab=month-detail&m=${shiftMonth(month, n).slice(0, 7)}`);
   const btn = "min-h-11 min-w-11 rounded-lg border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-3 text-[#1A1A1A]";
   return (
     <>
@@ -420,7 +444,7 @@ function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; s
         <button onClick={() => go(-1)} className={btn} aria-label="前の月">◀</button>
         <span className="min-w-[88px] text-center font-bold text-[#1A1A1A]">{month ? monthLabel(month) : ""}</span>
         <button onClick={() => go(1)} className={btn} aria-label="次の月">▶</button>
-        {!isCurrent && <button onClick={() => router.push(`/store?s=${selectedId}&tab=month`)} className="rounded-lg border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-3 py-1.5 text-sm text-[#333333]">今月</button>}
+        {!isCurrent && <button onClick={() => router.push(`/store?s=${selectedId}&tab=month-detail`)} className="rounded-lg border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-3 py-1.5 text-sm text-[#333333]">今月</button>}
       </div>
 
       {/* 選んだ月の着地予想（過去の月は確定の実績） */}

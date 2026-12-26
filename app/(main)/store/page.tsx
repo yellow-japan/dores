@@ -155,7 +155,8 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const monthForecast = curMonth ? forecast : monthForecastRaw;
   const monthSummary = monthForecast ? await loadMonthSummary(supabase, storeId, monthForecast) : null;
 
-  const tab = ["today", "week", "month", "people", "meeting"].includes(sp.tab ?? "") ? (sp.tab as string) : "today";
+  // タブは 店・人材・ミーティング。古いリンク（today・week・month）は「店」を開く。month-detail は「店」の今月をくわしく。
+  const tab = ["people", "meeting", "month-detail"].includes(sp.tab ?? "") ? (sp.tab as string) : "store";
 
   // シフト・タイムカードの入口（店長以上だけ）。設定は上のウェーブで取得ずみ。
   const shiftNav: { shiftsFeature: boolean; timecardFeature: boolean; useShifts: boolean; useTimecard: boolean } | null = wantShiftNav
@@ -164,6 +165,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
 
   return (
     <StorePageView
+      key={tab /* タブはURLから始める（くわしく見る などのリンクで切りかわるように） */}
       storeName={selected.name}
       stores={stores}
       areas={areas}
