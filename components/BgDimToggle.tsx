@@ -29,12 +29,12 @@ export default function BgDimToggle({ initial }: { initial: boolean }) {
       className="flex w-full items-center justify-between gap-3 disabled:opacity-60"
     >
       <span className="text-left">
-        <span className="block font-bold text-white">背景のイラストを薄くする</span>
-        <span className="block text-sm text-white/75">オンにすると、どの画面も背景を暗くぼかして、文字・表が読みやすくなります。</span>
+        <span className="block font-bold text-ink">背景のイラストを薄くする</span>
+        <span className="block text-sm text-ink-sub">オンにすると、どの画面も背景を暗くぼかして、文字・表が読みやすくなります。</span>
       </span>
       <span
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors ${
-          on ? "border-amber-300 bg-amber-400" : "border-white/30 bg-white/15"
+          on ? "border-accent/40 bg-accent" : "border-line bg-[#F7E3CC]"
         }`}
       >
         <span

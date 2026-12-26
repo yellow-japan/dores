@@ -47,9 +47,9 @@ export default function AckButton({
 
   if (ackedAt) {
     return (
-      <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-4 text-center">
-        <p className="text-sm font-bold text-emerald-200">確認済み</p>
-        <p className="mt-0.5 text-xs text-white/70">{fmt(ackedAt)}</p>
+      <div className="rounded-2xl border border-[#4E6B2E]/40 bg-[#E6EDDC] px-4 py-4 text-center">
+        <p className="text-sm font-bold text-[#4E6B2E]">確認済み</p>
+        <p className="mt-0.5 text-xs text-ink-sub">{fmt(ackedAt)}</p>
       </div>
     );
   }
@@ -60,11 +60,11 @@ export default function AckButton({
         type="button"
         onClick={confirm}
         disabled={busy}
-        className="min-h-[52px] w-full rounded-2xl bg-amber-400 text-base font-black text-black transition hover:bg-amber-300 disabled:opacity-60"
+        className="min-h-[52px] w-full rounded-2xl bg-accent text-base font-black text-white transition hover:bg-accent-strong disabled:opacity-60"
       >
         {busy ? "記録中…" : "確認しました"}
       </button>
-      {err && <p className="mt-2 text-center text-sm text-rose-300">{err}</p>}
+      {err && <p className="mt-2 text-center text-sm text-danger">{err}</p>}
     </div>
   );
 }

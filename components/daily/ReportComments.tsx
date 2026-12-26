@@ -60,28 +60,28 @@ export default function ReportComments({
   return (
     <div className="space-y-3">
       {isAuthor && (
-        <p className="text-xs text-white/50">
+        <p className="text-xs text-ink-sub">
           既読：{readers.length === 0 ? "まだいません" : readers.map((r) => r.name).join("・")}
         </p>
       )}
 
       <div className="space-y-2">
-        {comments.length === 0 && <p className="text-sm text-white/50">コメントはまだありません。</p>}
+        {comments.length === 0 && <p className="text-sm text-ink-sub">コメントはまだありません。</p>}
         {comments.map((c) => (
-          <div key={c.id} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+          <div key={c.id} className="rounded-xl border border-line bg-surface-soft px-3 py-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-white">{c.author}</span>
-              <span className="ml-auto text-[11px] text-white/55">{new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(new Date(c.created_at))}</span>
+              <span className="text-sm font-bold text-ink">{c.author}</span>
+              <span className="ml-auto text-[11px] text-ink-sub">{new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(new Date(c.created_at))}</span>
             </div>
-            <p className="mt-0.5 whitespace-pre-wrap text-sm text-white/90">{c.body}</p>
+            <p className="mt-0.5 whitespace-pre-wrap text-sm text-ink">{c.body}</p>
           </div>
         ))}
       </div>
 
       <div className="flex items-end gap-2">
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} placeholder="コメントを書く"
-          className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-white/40" />
-        <button onClick={send} disabled={busy || !body.trim()} className="rounded-xl bg-white px-3 py-2 text-sm font-bold text-black disabled:opacity-50">送る</button>
+          className="w-full rounded-xl border border-line bg-white/[0.06] px-3 py-2 text-sm text-ink placeholder:text-ink-sub/70 outline-none focus:border-line" />
+        <button onClick={send} disabled={busy || !body.trim()} className="rounded-xl bg-white px-3 py-2 text-sm font-bold text-ink disabled:opacity-50">送る</button>
       </div>
     </div>
   );

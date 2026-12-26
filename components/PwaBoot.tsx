@@ -60,27 +60,27 @@ export default function PwaBoot() {
 
   return (
     <div className="pointer-events-auto fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(92%,460px)]">
-      <div className="rounded-2xl border border-white/15 bg-black/70 p-3.5 shadow-xl backdrop-blur-xl">
+      <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-xl ">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-white">ホーム画面に追加すると、アプリのように使えます</p>
+            <p className="text-sm font-bold text-ink">ホーム画面に追加すると、アプリのように使えます</p>
             {platform === "android" ? (
-              <p className="mt-0.5 text-xs text-white/70">
+              <p className="mt-0.5 text-xs text-ink-sub">
                 メニュー（⋮）→「アプリをインストール」または「ホーム画面に追加」。
               </p>
             ) : (
-              <p className="mt-0.5 text-xs text-white/70">
+              <p className="mt-0.5 text-xs text-ink-sub">
                 Safari の「共有」<span className="px-0.5">⬆︎</span> →「ホーム画面に追加」。
                 <br />※ ホーム画面から初めて開くときは、もう一度だけログインが必要です。
               </p>
             )}
           </div>
-          <button onClick={dismiss} aria-label="閉じる" className="shrink-0 rounded-lg px-2 py-1 text-white/60 hover:bg-white/10 hover:text-white">×</button>
+          <button onClick={dismiss} aria-label="閉じる" className="shrink-0 rounded-lg px-2 py-1 text-ink-sub hover:bg-[#F7E3CC] hover:text-ink">×</button>
         </div>
         <div className="mt-2 flex justify-end gap-2">
-          <button onClick={dismiss} className="rounded-lg px-3 py-1.5 text-xs font-bold text-white/70 hover:bg-white/10">あとで</button>
+          <button onClick={dismiss} className="rounded-lg px-3 py-1.5 text-xs font-bold text-ink-sub hover:bg-[#F7E3CC]">あとで</button>
           {platform === "android" && deferred && (
-            <button onClick={install} className="rounded-lg bg-white px-3 py-1.5 text-xs font-black text-black hover:bg-white/90">インストール</button>
+            <button onClick={install} className="rounded-lg bg-white px-3 py-1.5 text-xs font-black text-ink hover:bg-[#F7E3CC]">インストール</button>
           )}
         </div>
       </div>

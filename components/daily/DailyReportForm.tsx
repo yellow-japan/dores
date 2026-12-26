@@ -112,17 +112,17 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
   // ---- 書けない日（窓の外・休み）----
   if (!canWrite) {
     return (
-      <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/75">
+      <p className="rounded-xl bg-surface-soft px-3 py-3 text-sm text-ink-sub">
         {editableReason ?? "この日は書けません。"}
       </p>
     );
   }
 
   const statusBadge = submitted
-    ? (onTime === false ? { t: "後から提出", c: "bg-amber-400/20 text-amber-200" } : { t: "提出済み", c: "bg-emerald-400/20 text-emerald-200" })
+    ? (onTime === false ? { t: "後から提出", c: "bg-surface-soft text-accent-strong" } : { t: "提出済み", c: "bg-[#E6EDDC] text-[#4E6B2E]" })
     : report?.status === "draft"
-      ? { t: "下書き", c: "bg-sky-400/20 text-sky-200" }
-      : { t: "まだ", c: "bg-white/10 text-white/70" };
+      ? { t: "下書き", c: "bg-[#E3ECF5] text-[#2F5D8A]" }
+      : { t: "まだ", c: "bg-surface-soft text-ink-sub" };
 
   // ---- 提出後の表示（直すで再編集）----
   if (submitted && !editing) {
@@ -130,13 +130,13 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <span className={`rounded-full px-2 py-0.5 text-[11px] ${statusBadge.c}`}>{statusBadge.t}</span>
-          <span className="text-sm text-white/80">営業クオリティ <b className="text-white">{quality}</b></span>
-          <button onClick={() => setEditing(true)} className="ml-auto rounded-lg border border-white/20 px-3 py-1 text-xs font-bold text-white hover:bg-white/10">直す</button>
+          <span className="text-sm text-ink">営業クオリティ <b className="text-ink">{quality}</b></span>
+          <button onClick={() => setEditing(true)} className="ml-auto rounded-lg border border-line px-3 py-1 text-xs font-bold text-ink hover:bg-[#F7E3CC]">直す</button>
         </div>
         {shownItems.map((it) => (answers[it.id]?.trim() ? (
-          <p key={it.id} className="text-sm text-white/80"><span className="text-white/50">{it.label}：</span>{answers[it.id]}</p>
+          <p key={it.id} className="text-sm text-ink"><span className="text-ink-sub">{it.label}：</span>{answers[it.id]}</p>
         ) : null))}
-        {compact && <Link href="/report" className="inline-block text-xs text-white/55 underline">日報の画面へ</Link>}
+        {compact && <Link href="/report" className="inline-block text-xs text-ink-sub underline">日報の画面へ</Link>}
       </div>
     );
   }
@@ -146,31 +146,31 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <span className={`rounded-full px-2 py-0.5 text-[11px] ${statusBadge.c}`}>{statusBadge.t}</span>
-        <span className="ml-auto text-[11px] text-white/60">
+        <span className="ml-auto text-[11px] text-ink-sub">
           {save === "saving" ? "保存中…" : save === "saved" ? "下書き保存しました" : save === "error" ? "保存できませんでした" : ""}
         </span>
       </div>
 
       {/* 営業クオリティ（5段階） */}
       <div>
-        <p className="mb-1 text-sm text-white/80">営業クオリティ（5段階）</p>
+        <p className="mb-1 text-sm text-ink">営業クオリティ（5段階）</p>
         <div className="flex gap-1.5">
           {[1, 2, 3, 4, 5].map((v) => (
             <button key={v} type="button" onClick={() => onQuality(v)}
-              className={`h-11 flex-1 rounded-xl border text-base font-black transition ${quality === v ? "border-amber-300 bg-amber-400 text-black" : "border-white/15 bg-white/10 text-white hover:bg-white/20"}`}>
+              className={`h-11 flex-1 rounded-xl border text-base font-black transition ${quality === v ? "border-accent/40 bg-accent text-white" : "border-line bg-surface-soft text-white hover:bg-[#F7E3CC]"}`}>
               {v}
             </button>
           ))}
         </div>
-        {quality != null && <p className="mt-1 text-xs text-white/55">{quality}：{QUALITY_GUIDE[quality]}</p>}
+        {quality != null && <p className="mt-1 text-xs text-ink-sub">{quality}：{QUALITY_GUIDE[quality]}</p>}
       </div>
 
       {/* 働いた店舗 */}
       {stores.length > 0 && (
         <label className="block">
-          <span className="mb-1 block text-sm text-white/80">働いた店舗</span>
+          <span className="mb-1 block text-sm text-ink">働いた店舗</span>
           <select value={storeId} onChange={(e) => onStore(e.target.value)}
-            className="min-h-[44px] w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 text-sm text-white outline-none focus:border-white/40">
+            className="min-h-[44px] w-full rounded-xl border border-line bg-white/[0.06] px-3 text-sm text-ink outline-none focus:border-line">
             {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
           </select>
         </label>
@@ -178,9 +178,9 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
 
       {/* マスター・店長：その店の数字（自動表示・手入力しない） */}
       {numbers && (
-        <div className="rounded-xl border border-white/12 bg-black/25 p-3">
-          <p className="mb-1 text-xs text-white/55">この店の数字（昨日まで・自動）</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/90">
+        <div className="rounded-xl border border-line bg-surface p-3">
+          <p className="mb-1 text-xs text-ink-sub">この店の数字（昨日まで・自動）</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink">
             <span>売上 <b>{numbers.sales != null ? "¥" + Math.round(numbers.sales).toLocaleString() : "—"}</b></span>
             <span>予算比 <b>{numbers.budgetRate != null ? Math.round(numbers.budgetRate * 100) + "%" : "—"}</b></span>
             <span>人件費率 <b>{numbers.laborRate != null ? Math.round(numbers.laborRate * 100) + "%" : "—"}</b></span>
@@ -193,36 +193,36 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
         const needHere = it.required_if_low && lowNeedsImprove;
         return (
           <label key={it.id} className="block">
-            <span className="mb-1 block text-sm text-white/80">
-              {it.label}{needHere && <span className="ml-1 text-rose-300">（必須）</span>}
+            <span className="mb-1 block text-sm text-ink">
+              {it.label}{needHere && <span className="ml-1 text-danger">（必須）</span>}
             </span>
             {it.input_type === "text" ? (
               <input value={answers[it.id] ?? ""} onChange={(e) => onAnswer(it.id, e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 text-sm text-white placeholder-white/30 outline-none focus:border-white/40" />
+                className="min-h-[44px] w-full rounded-xl border border-line bg-white/[0.06] px-3 text-sm text-ink placeholder:text-ink-sub/70 outline-none focus:border-line" />
             ) : (
               <textarea value={answers[it.id] ?? ""} onChange={(e) => onAnswer(it.id, e.target.value)} rows={compact ? 2 : 3} placeholder="（ここに書く）"
-                className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-white/40" />
+                className="w-full rounded-xl border border-line bg-white/[0.06] px-3 py-2 text-sm text-ink placeholder:text-ink-sub/70 outline-none focus:border-line" />
             )}
           </label>
         );
       })}
 
       {lowNeedsImprove && improveEmpty && (
-        <p className="text-xs text-rose-300">営業クオリティが2以下のときは「改善すること」を書いてください。</p>
+        <p className="text-xs text-danger">営業クオリティが2以下のときは「改善すること」を書いてください。</p>
       )}
-      {err && <p className="text-sm text-rose-300">{err}</p>}
+      {err && <p className="text-sm text-danger">{err}</p>}
 
       <div className="flex items-center gap-2">
         <button type="button" onClick={onSubmit} disabled={blockSubmit}
-          className="min-h-[48px] flex-1 rounded-xl bg-amber-400 text-base font-black text-black transition hover:bg-amber-300 disabled:opacity-50">
+          className="min-h-[48px] flex-1 rounded-xl bg-accent text-base font-black text-white transition hover:bg-accent-strong disabled:opacity-50">
           提出する
         </button>
         {compact && !expanded && items.length > shownItems.length && (
-          <button type="button" onClick={() => setExpanded(true)} className="rounded-xl border border-white/15 px-3 py-3 text-xs text-white/80">くわしく</button>
+          <button type="button" onClick={() => setExpanded(true)} className="rounded-xl border border-line px-3 py-3 text-xs text-ink">くわしく</button>
         )}
-        {compact && <Link href="/report" className="rounded-xl border border-white/15 px-3 py-3 text-xs text-white/60">画面で</Link>}
+        {compact && <Link href="/report" className="rounded-xl border border-line px-3 py-3 text-xs text-ink-sub">画面で</Link>}
       </div>
-      {compact && <p className="text-[11px] text-white/55">下書きは自動で保存されます。「くわしく」で全部の項目を書けます。</p>}
+      {compact && <p className="text-[11px] text-ink-sub">下書きは自動で保存されます。「くわしく」で全部の項目を書けます。</p>}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { EmptyState, PageHeader, ButtonLink } from "@/components/ui/cream";
 
 export type NoticeItem = {
   id: string;
@@ -28,55 +29,43 @@ export default function NoticeList({ items, isMas }: { items: NoticeItem[]; isMa
 
   return (
     <div className="space-y-4 pt-2">
-      <div className="flex items-center gap-3">
-        <h1 className="text-xl font-bold text-white drop-shadow">お知らせ</h1>
-        {isMas && (
-          <Link
-            href="/notices/new"
-            className="ml-auto flex min-h-[44px] items-center rounded-xl border border-white/15 bg-amber-400 px-4 text-sm font-bold text-black transition hover:bg-amber-300"
-          >
-            ＋ 新規作成
-          </Link>
-        )}
-      </div>
+      <PageHeader title="お知らせ" right={isMas ? <ButtonLink href="/notices/new">＋ 新しく作る</ButtonLink> : undefined} />
 
-      <label className="flex min-h-[44px] w-fit cursor-pointer select-none items-center gap-2 rounded-full border border-white/15 bg-black/85 px-4 backdrop-blur-md">
+      <label className="flex min-h-[44px] w-fit cursor-pointer select-none items-center gap-2 rounded-full border border-line bg-surface px-4 ">
         <input
           type="checkbox"
           checked={unreadOnly}
           onChange={(e) => setUnreadOnly(e.target.checked)}
-          className="h-4 w-4 accent-amber-400"
+          className="h-5 w-5 accent-[#DB6010]"
         />
-        <span className="text-sm font-medium text-white/90">未確認だけ</span>
+        <span className="text-sm font-medium text-ink">未確認だけ</span>
       </label>
 
       <div className="space-y-2">
         {shown.length === 0 && (
-          <p className="rounded-2xl border border-white/15 bg-black/85 px-4 py-6 text-center text-sm text-white/70 backdrop-blur-xl">
-            {unreadOnly ? "未確認のお知らせはありません" : "お知らせはありません"}
-          </p>
+          <EmptyState text={unreadOnly ? "未確認のお知らせはありません。" : "お知らせはまだありません。本部や店長が出すと、ここに出ます。"} />
         )}
         {shown.map((n) => (
           <Link
             key={n.id}
             href={`/notices/${n.id}`}
             className={[
-              "flex items-center gap-2 rounded-2xl border px-4 py-4 backdrop-blur-xl transition",
+              "flex items-center gap-2 rounded-2xl border px-4 py-4 transition",
               n.is_important
-                ? "border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25"
-                : "border-white/15 bg-black/35 hover:bg-black/45",
+                ? "border-danger/40 bg-[#FBE9E4] hover:bg-[#FBE9E4]"
+                : "border-line bg-surface hover:bg-surface-soft",
             ].join(" ")}
           >
             {!n.isRead && n.status === "published" && (
-              <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
             )}
             {n.is_important && (
-              <span className="shrink-0 rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <span className="shrink-0 rounded-md bg-danger px-1.5 py-0.5 text-xs font-bold text-white">
                 重要
               </span>
             )}
-            <span className="truncate text-sm font-medium text-white/95">{n.title}</span>
-            <span className="ml-auto shrink-0 text-[11px] text-white/55">
+            <span className="truncate text-sm font-medium text-ink">{n.title}</span>
+            <span className="ml-auto shrink-0 text-[11px] text-ink-sub">
               {n.status !== "published"
                 ? statusLabel[n.status]
                 : n.isRead

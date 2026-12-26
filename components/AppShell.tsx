@@ -1,4 +1,3 @@
-import LogoutButton from "@/components/LogoutButton";
 import Dock from "@/components/Dock";
 import PwaBoot from "@/components/PwaBoot";
 import { bgImageStyle } from "@/lib/bg-image";
@@ -39,18 +38,18 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
 
       {/* 上部バー */}
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2">
-        <div className="flex min-h-[44px] flex-1 items-center gap-2 rounded-2xl border border-white/15 bg-black/70 px-3">
-          <span className="text-base font-black tracking-wide text-white">DO&rsquo;reS</span>
-          <span className="text-white/55">｜</span>
-          <span className="truncate text-sm font-bold text-white/90">{companyName}</span>
+        <div className="flex min-h-[44px] flex-1 items-center gap-2 rounded-2xl border border-line bg-surface px-3">
+          <span className="font-serif text-base font-semibold tracking-wide text-ink">DO&rsquo;reS</span>
+          <span className="text-ink-sub">｜</span>
+          <span className="truncate text-sm font-bold text-ink">{companyName}</span>
           {storeName && (
-            <span className="ml-auto truncate rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85">
+            <span className="ml-auto truncate rounded-full border border-line bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink">
               {storeName}
             </span>
           )}
         </div>
         {showBell && <NotificationBell />}
-        <LogoutButton />
+        {/* ログアウトはマイページのいちばん下（ベルの横で押しまちがえないように） */}
       </header>
 
       {/* 本体（下はドックに隠れないよう、ドックの高さ＋安全余白ぶん空ける） */}

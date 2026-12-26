@@ -51,25 +51,25 @@ export default async function NoticeDetailPage({
 
   return (
     <div className="space-y-4 pt-2">
-      <Link href="/notices" className="inline-flex text-sm text-white/70 hover:text-white">
+      <Link href="/notices" className="inline-flex text-sm text-ink-sub hover:text-ink">
         ← お知らせ一覧
       </Link>
 
-      <article className="rounded-3xl border border-white/15 bg-black/85 p-5 backdrop-blur-xl">
+      <article className="rounded-3xl border border-line bg-surface p-5 ">
         <div className="flex flex-wrap items-center gap-2">
           {notice.is_important && (
-            <span className="rounded-md bg-rose-500/90 px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="rounded-md bg-danger px-2 py-0.5 text-xs font-bold text-white">
               重要
             </span>
           )}
           {notice.status !== "published" && (
-            <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80">
+            <span className="rounded-md border border-line bg-surface-soft px-2 py-0.5 text-[11px] font-medium text-ink">
               {statusLabel[notice.status]}
             </span>
           )}
         </div>
-        <h1 className="mt-2 text-xl font-bold text-white">{notice.title}</h1>
-        <p className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-white/90">
+        <h1 className="mt-2 text-xl font-bold text-ink">{notice.title}</h1>
+        <p className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-ink">
           {notice.body}
         </p>
       </article>
@@ -84,14 +84,14 @@ export default async function NoticeDetailPage({
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/notices/${id}/status`}
-            className="flex min-h-[44px] items-center rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-bold text-white transition hover:bg-white/20"
+            className="flex min-h-[44px] items-center rounded-xl border border-line bg-surface-soft px-4 text-sm font-bold text-ink transition hover:bg-[#F7E3CC]"
           >
             確認状況を見る
           </Link>
           {isMas && (
             <Link
               href={`/notices/${id}/edit`}
-              className="flex min-h-[44px] items-center rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-bold text-white transition hover:bg-white/20"
+              className="flex min-h-[44px] items-center rounded-xl border border-line bg-surface-soft px-4 text-sm font-bold text-ink transition hover:bg-[#F7E3CC]"
             >
               編集する
             </Link>
