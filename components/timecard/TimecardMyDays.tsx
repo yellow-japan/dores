@@ -19,13 +19,16 @@ export default function TimecardMyDays({ name, days, focus, loadError }: { name:
     return f ? `${f.store_id}:${f.business_date}` : null;
   });
   const stores = new Set(days.map((d) => d.store_id));
+  // 営業日（朝5時くぎり）の今日と、今日の0時からの分。今日でシフトの終わり前なら「勤務中」
+  const [clock] = useState(() => { const j = new Date(Date.now() + 9 * 3600e3); const h = j.getUTCHours(); if (h < 5) j.setUTCDate(j.getUTCDate() - 1); return { today: j.toISOString().slice(0, 10), min: (h < 5 ? h + 24 : h) * 60 + j.getUTCMinutes() }; });
   return (
     <TcPage back={{ href: "/me", label: "マイページ" }} title="自分の打刻" sub={`${name}さん・この45日`}>
       {loadError && <p className="text-sm" style={{ color: TC.red }}>{loadError}</p>}
       {days.length === 0 && !loadError && <p className="text-sm" style={{ color: TC.sub }}>まだ打刻がありません。</p>}
       {days.map((d) => {
         const key = `${d.store_id}:${d.business_date}`;
-        const noOut = !!d.in_at && !d.out_at;
+        const atWork = !!d.in_at && !d.out_at && d.business_date === clock.today && (d.shift_end == null || clock.min < d.shift_end);
+        const noOut = !!d.in_at && !d.out_at && !atWork;
         const noPunch = !d.in_at && !d.out_at;
         return (
           <div key={key} id={`d-${d.business_date}`} className="flex flex-col gap-1.5 px-3.5 py-3" style={cardStyle(noOut || focus === d.business_date ? TC.accent : undefined)}>
@@ -34,7 +37,7 @@ export default function TimecardMyDays({ name, days, focus, loadError }: { name:
               <span className="text-xs" style={{ color: TC.sub }}>シフト {shiftText(d.shift_start, d.shift_end)}</span>
             </div>
             <span className="text-sm" style={{ color: "#333" }}>
-              出勤 {jstHM(d.in_at) ?? <b style={{ color: noPunch ? TC.red : undefined }}>なし</b>} ／ 休憩 {d.in_at ? brkText(d.break_min) : "—"} ／ 退勤 <b style={{ color: noOut || noPunch ? TC.red : TC.text }}>{jstHM(d.out_at) ?? "まだ押していません"}</b>
+              出勤 {jstHM(d.in_at) ?? <b style={{ color: noPunch ? TC.red : undefined }}>なし</b>} ／ 休憩 {d.in_at ? brkText(d.break_min) : "—"} ／ 退勤 <b style={{ color: noOut || noPunch ? TC.red : TC.text }}>{jstHM(d.out_at) ?? (atWork ? "勤務中" : "まだ押していません")}</b>
             </span>
             {d.req_status === "pending" && (
               <div className="flex items-center gap-2">

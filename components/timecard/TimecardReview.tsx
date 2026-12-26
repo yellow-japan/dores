@@ -35,6 +35,10 @@ export default function TimecardReview(props: { storeId: string; storeName: stri
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [showChecked, setShowChecked] = useState(false);
+  const [now] = useState(() => Date.now());
+  // 今日は、シフトの終わりがまだ来ていない人（勤務中）は押し忘れに出さない
+  const working = props.date === props.today ? props.missed.filter((r) => r.suggest_out && new Date(r.suggest_out).getTime() > now) : [];
+  const missed = props.missed.filter((r) => !working.includes(r));
   const flags = props.flags.filter((f) => showChecked || !f.checked);
   const unchecked = props.flags.filter((f) => !f.checked).length;
   const run = async (p: Promise<{ ok: boolean; error: string | null }>, done?: string) => {
@@ -50,16 +54,17 @@ export default function TimecardReview(props: { storeId: string; storeName: stri
       {/* ② 退勤の押し忘れ */}
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-[17px] font-bold">退勤の押し忘れ（{props.missed.length}）</h2>
+          <h2 className="text-[17px] font-bold">退勤の押し忘れ（{missed.length}）</h2>
           <div className="flex items-center gap-1 text-xs">
             <Link href={`/timecard/review?s=${props.storeId}&d=${addDays(props.date, -1)}`} className="rounded-lg px-2 py-1" style={btnGhost}>前の日</Link>
             <span className="font-bold">{md(props.date)}</span>
             {props.date < props.today && <Link href={`/timecard/review?s=${props.storeId}&d=${addDays(props.date, 1)}`} className="rounded-lg px-2 py-1" style={btnGhost}>次の日</Link>}
           </div>
         </div>
-        {props.missed.length === 0 && <p className="text-[13px]" style={{ color: TC.sub }}>{mdw(props.date)}：退勤を押していない人はいません。</p>}
-        {props.missed.map((r) => <MissedCard key={r.person_id} r={r} storeId={props.storeId} date={props.date} run={run} />)}
-        {props.missed.length > 0 && <p className="text-xs leading-relaxed" style={{ color: TC.sub }}>「本人に聞く」を押すと、本人に「退勤を押し忘れていませんか？」とお知らせが届きます。本人が時刻を送ると、下の「直してください」に出ます。</p>}
+        {missed.length === 0 && <p className="text-[13px]" style={{ color: TC.sub }}>{mdw(props.date)}：退勤を押していない人はいません。</p>}
+        {missed.map((r) => <MissedCard key={r.person_id} r={r} storeId={props.storeId} date={props.date} run={run} />)}
+        {working.length > 0 && <p className="text-xs" style={{ color: TC.sub }}>勤務中：{working.map((r) => `${r.name}さん（〜${jstHM(r.suggest_out)}）`).join("、")}。シフトの終わりが来たら、ここに出ます。</p>}
+        {missed.length > 0 && <p className="text-xs leading-relaxed" style={{ color: TC.sub }}>「本人に聞く」を押すと、本人に「退勤を押し忘れていませんか？」とお知らせが届きます。本人が時刻を送ると、下の「直してください」に出ます。</p>}
       </section>
 
       {/* ④ 直してください */}
