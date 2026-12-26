@@ -30,7 +30,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
       </nav>
 
       {/* プロフィール＋クオリティ */}
-      <section className="rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-white/15 bg-black/85 p-4 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl font-black ${detail.quality ? qCls[detail.quality] : "bg-white/10 text-white"}`}>{detail.quality ?? "—"}</span>
           <div className="min-w-0">
@@ -45,7 +45,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
       </section>
 
       {/* 本文 */}
-      <section className="space-y-3 rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
+      <section className="space-y-3 rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
         {detail.answers.length === 0 ? (
           <p className="text-sm text-white/55">本文はありません（営業クオリティのみ）。</p>
         ) : detail.answers.map((a, i) => (
@@ -57,7 +57,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
       </section>
 
       {/* コメント・既読 */}
-      <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
         <h2 className="mb-2 text-sm font-bold text-white/85">コメント</h2>
         {me && tid && (
           <ReportComments reportId={detail.id} currentPersonId={me.id} currentTenantId={tid as string} isAuthor={isAuthor} />

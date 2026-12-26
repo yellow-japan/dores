@@ -100,10 +100,10 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
     <div className="rounded-xl border border-white/10 bg-black/20 p-2.5">
       <p className="mb-1.5 text-xs font-bold text-white/70">{title}</p>
       {options.areas.length > 0 && (<>
-        <p className="mb-1 text-[11px] text-white/45">エリア</p>
+        <p className="mb-1 text-[11px] text-white/60">エリア</p>
         <div className="mb-2 flex flex-wrap gap-2">{options.areas.map((a) => <button key={a.id} type="button" className={seg(selAreas.includes(a.id))} onClick={() => toggle(selAreas, setAreas, a.id)}>{a.name}</button>)}</div>
       </>)}
-      <p className="mb-1 text-[11px] text-white/45">店（FC含む）</p>
+      <p className="mb-1 text-[11px] text-white/60">店（FC含む）</p>
       <div className="flex flex-wrap gap-2">{options.stores.map((s) => <button key={s.id} type="button" className={seg(selStores.includes(s.id))} onClick={() => toggle(selStores, setStores, s.id)}>{s.name}</button>)}</div>
     </div>
   );
@@ -149,7 +149,7 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
               <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
               <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
             </div>
-            {leaOn && <p className="mt-1 text-[11px] text-white/40">店長は主所属の店の店長になります。</p>}
+            {leaOn && <p className="mt-1 text-[11px] text-white/55">店長は主所属の店の店長になります。</p>}
           </div>
           <Scope title="スーパーバイザー（担当：エリア・店。空ならなし）" selAreas={svAreas} setAreas={setSvAreas} selStores={svStores} setStores={setSvStores} />
           <Scope title="マネージャー（担当：エリア・店。FC店もOK。空ならなし）" selAreas={mgrAreas} setAreas={setMgrAreas} selStores={mgrStores} setStores={setMgrStores} />
@@ -202,7 +202,7 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
           <button disabled={saving} onClick={onClose} className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white/80">閉じる</button>
         </div>
       )}
-      <p className="text-[11px] text-white/40">本名・電話・生年月日などは入れません（本人が登録リンクから入れます）。</p>
+      <p className="text-[11px] text-white/55">本名・電話・生年月日などは入れません（本人が登録リンクから入れます）。</p>
     </div>
   );
 }

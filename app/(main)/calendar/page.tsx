@@ -19,7 +19,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   const states = await featureStates(supabase);
   if (!widgetAvailable(states, "calendar")) {
-    return <div className="space-y-4"><h1 className="text-xl font-black text-white">カレンダー</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社ではカレンダーはまだ使えません。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">カレンダー</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社ではカレンダーはまだ使えません。</p></div>;
   }
   const me = await getMe(supabase);
   const sp = await searchParams;
@@ -40,7 +40,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-black text-white">カレンダー</h1>
+        <h1 className="dores-title text-xl font-black text-white">カレンダー</h1>
         {canManage === true && (
           <Link href="/calendar/new" className="rounded-lg bg-white px-3 py-1.5 text-xs font-black text-black hover:bg-white/90">＋ 予定を作る</Link>
         )}
@@ -53,7 +53,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         types={types.map((t) => t.name)}
         today={today}
       />
-      {!me && <p className="text-xs text-white/40">ログインすると、あなたが対象の予定が出ます。</p>}
+      {!me && <p className="text-xs text-white/55">ログインすると、あなたが対象の予定が出ます。</p>}
     </div>
   );
 }

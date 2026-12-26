@@ -9,7 +9,7 @@ export default function HqPeoplePower() {
   const [tab, setTab] = useState<"company" | "person">("company");
   const chip = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/75"}`;
   return (
-    <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
+    <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
       <div className="mb-2 flex items-center gap-2">
         <IconTarget className="h-5 w-5 text-white/80" />
         <h2 className="text-base font-bold text-white">人材力（本部）</h2>

@@ -11,10 +11,21 @@ import { getHomeAgenda } from "@/lib/calendar";
 import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
 import { shiftPeriodFor, hhmm } from "@/lib/shifts";
 import { myStoreShiftFlags } from "@/lib/shift-store";
+import { getShellContext } from "@/lib/shell-context";
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const me = await getMe(supabase);
+  // 枠（layout）と同じ my_shell_context() の結果を使い回す（cache）。無いときは今までどおり getMe。
+  // 本人に依存しない単発も同時に取る（以前は 本人 → 単発 → 小窓 と順番待ちだった）
+  const [ctx, noticesRes, states, lvRaw, isRep, layoutJson] = await Promise.all([
+    getShellContext(supabase),
+    supabase.from("notices").select("id, title, is_important, published_at").eq("status", "published"),
+    featureStates(supabase),
+    supabase.rpc("my_access_level"),          // 立場レベル（追加リンクの出し分け用）
+    getIsPlatformAdmin(supabase),             // 代表（運営メンバー）か
+    supabase.rpc("my_home_layout"),           // ホームの並び（立場ごと・運営の設定）
+  ]);
+  const me = ctx ? (ctx.personId ? { id: ctx.personId, display_name: ctx.displayName ?? "" } : null) : await getMe(supabase);
   const userName = me?.display_name ?? "ゲスト";
 
   const now = new Date();
@@ -25,16 +36,15 @@ export default async function HomePage() {
   }).format(now);
 
   // 冒頭で要る「本人に依存しない単発」もここで一緒に取る（以前は level・運営判定・並び順・区分を1つずつ順番待ちだった）。
-  const [noticesRes, acksRes, states, lvRaw, isRep, layoutJson, partRaw] = await Promise.all([
-    supabase.from("notices").select("id, title, is_important, published_at").eq("status", "published"),
+  const [acksRes, partRaw, flagsPre] = await Promise.all([
     me
       ? supabase.from("notice_acks").select("notice_id").eq("person_id", me.id)
       : Promise.resolve({ data: [] as { notice_id: string }[] }),
-    featureStates(supabase),
-    supabase.rpc("my_access_level"),          // 立場レベル（追加リンクの出し分け用）
-    getIsPlatformAdmin(supabase),             // 代表（運営メンバー）か
-    supabase.rpc("my_home_layout"),           // ホームの並び（立場ごと・運営の設定）
-    supabase.rpc("am_i_part"),                // 区分アルバイトか（通知案内の出し分け）
+    ctx ? Promise.resolve({ data: ctx.isPart }) : supabase.rpc("am_i_part"), // 区分アルバイトか（通知案内の出し分け）
+    // 店のシフトの設定（シフト小窓・通知案内）。枠の結果があればそれを使う。無いときは本人の店から（以前は後ろで順番待ちだった）
+    ctx
+      ? Promise.resolve({ storeId: ctx.shiftStoreId, useShifts: ctx.useShifts, useTimecard: ctx.useTimecard })
+      : me ? myStoreShiftFlags(supabase, me.id) : Promise.resolve({ storeId: null, useShifts: false, useTimecard: false }),
   ]);
   const level = Number(lvRaw.data ?? 0);
   const layout = (Array.isArray(layoutJson.data) ? layoutJson.data : []) as { widget_key: string; size: "small" | "medium" | "large"; enabled: boolean }[];
@@ -60,8 +70,8 @@ export default async function HomePage() {
   show.myPeoplePower = show.myPeoplePower && !isRep; // 代表のアカウントには「わたしの人材力」を出さない
   const showHqPeoplePower = isRep && widgetAvailable(states, "myPeoplePower"); // 代表だけ：会社/個人の人材力＋見え方の確認
 
-  // 「シフト」小窓は店ごとの設定が要る（通知案内にも使う）。これだけ先に。
-  const shiftFlags = show.shift && me ? await myStoreShiftFlags(supabase, me.id) : { storeId: null, useShifts: false, useTimecard: false };
+  // 「シフト」小窓は店ごとの設定が要る（通知案内にも使う）。
+  const shiftFlags = show.shift && me ? flagsPre : { storeId: null, useShifts: false, useTimecard: false };
 
   // 4つの小窓（日報・タスク・シフト・カレンダー）は互いに独立なので並行で用意する（以前は順番待ちだった）。
   const [daily, tasks, shiftHome, agenda, myDepts] = await Promise.all([
@@ -88,7 +98,7 @@ export default async function HomePage() {
     })(),
     // 「タスク」：使える＆社員のときだけ、抱えている数と期限切れ
     (async (): Promise<{ open: number; overdue: number } | null> => {
-      if (!(show.task && me && (await canUseTasks(supabase)))) return null;
+      if (!(show.task && me && (ctx ? ctx.canUseTasks : await canUseTasks(supabase)))) return null;
       const today = jstToday();
       const mine = await getMyTasks(supabase, me.id);
       const open = mine.filter((t) => t.status !== "done");

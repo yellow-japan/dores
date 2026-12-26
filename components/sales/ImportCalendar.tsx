@@ -15,7 +15,7 @@ export default function ImportCalendar({ ym, days, today }: { ym: string; days: 
 
   return (
     <div>
-      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] text-white/45">
+      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] text-white/60">
         {WEEK.map((w) => <div key={w}>{w}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
@@ -35,7 +35,7 @@ export default function ImportCalendar({ ym, days, today }: { ym: string; days: 
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] text-white/45"><span className="text-emerald-300">●</span> 取り込めた日　<span className="text-rose-200">未</span> まだの日（過去）</p>
+      <p className="mt-2 text-[11px] text-white/60"><span className="text-emerald-300">●</span> 取り込めた日　<span className="text-rose-200">未</span> まだの日（過去）</p>
     </div>
   );
 }

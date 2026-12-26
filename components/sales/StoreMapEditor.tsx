@@ -66,7 +66,7 @@ export default function StoreMapEditor({ maps, stores, suggestions }: {
               <div key={m.id} className={`flex items-center justify-between gap-2 ${sc.item} text-sm`}>
                 <div className="min-w-0">
                   <span className="text-white">{m.dinii_name}</span>
-                  <span className="text-white/40"> → </span>
+                  <span className="text-white/55"> → </span>
                   <span className="text-white/80">{m.store_name}</span>
                 </div>
                 <button onClick={() => remove(m.dinii_name)} disabled={busy === m.dinii_name} className={sc.btnSub}>消す</button>

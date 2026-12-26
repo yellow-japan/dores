@@ -49,7 +49,7 @@ export default function TargetForm(props: { storeId: string; storeName: string; 
         <button onClick={save} disabled={busy} className="w-full rounded-xl bg-amber-400 py-3 font-semibold text-black disabled:opacity-50">
           {busy ? "保存中…" : "目標を保存"}
         </button>
-        <p className="text-xs text-white/45">日割りの曜日の重みは予算と同じ（本部・店長が設定）。入れていない月は「目標なし」になります。本部が予算で休みにした日は目標でも休みです。</p>
+        <p className="text-xs text-white/60">日割りの曜日の重みは予算と同じ（本部・店長が設定）。入れていない月は「目標なし」になります。本部が予算で休みにした日は目標でも休みです。</p>
       </div>
       {msg && <p className="mt-3 text-sm text-amber-300">{msg}</p>}
       {props.calendar}

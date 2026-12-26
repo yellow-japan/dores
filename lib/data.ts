@@ -16,6 +16,24 @@ export const getActingTenantId = cache(async (supabase: SupabaseClient): Promise
   return (data as string | null) ?? null;
 });
 
+// 背景の画像URL。アプリ同梱の画像（/で始まる）や外部URLはそのまま。それ以外は Storage(branding) の署名URL。
+//   署名URLは毎回作り直すと URL が変わり、ブラウザが画像を覚えておけない（毎回ダウンロード）。
+//   → 7日有効で作り、6日間は同じURLを使い回す（このサーバーの中で覚える）。往復も1回減る。
+const SIGN_SEC = 7 * 24 * 3600;
+const REUSE_MS = 6 * 24 * 3600 * 1000;
+const signedBg = new Map<string, { at: number; url: string }>();
+export async function backgroundUrlFor(supabase: SupabaseClient, bgPath: string | null): Promise<string> {
+  if (!bgPath) return "/default-bg.jpg";
+  if (bgPath.startsWith("/") || bgPath.startsWith("http")) return bgPath;
+  const hit = signedBg.get(bgPath);
+  if (hit && Date.now() - hit.at < REUSE_MS) return hit.url;
+  const { data: signed } = await supabase.storage.from("branding").createSignedUrl(bgPath, SIGN_SEC);
+  if (!signed?.signedUrl) return "/default-bg.jpg";
+  if (signedBg.size > 100) signedBg.clear();
+  signedBg.set(bgPath, { at: Date.now(), url: signed.signedUrl });
+  return signed.signedUrl;
+}
+
 // 会社名と背景画像URL：いま「見ている会社（acting）」のもの。
 //   運営が他社に入っていればその会社名・背景、ふだんは自分の会社。
 export async function getBranding(
@@ -36,20 +54,7 @@ export async function getBranding(
       bgPath = data.background_image_path;
     }
   }
-
-  let backgroundUrl = "/default-bg.jpg";
-  if (bgPath) {
-    // アプリ同梱の画像（/で始まる）や外部URLはそのまま。それ以外は Storage(branding) の署名URL。
-    if (bgPath.startsWith("/") || bgPath.startsWith("http")) {
-      backgroundUrl = bgPath;
-    } else {
-      const { data: signed } = await supabase.storage
-        .from("branding")
-        .createSignedUrl(bgPath, 3600);
-      if (signed?.signedUrl) backgroundUrl = signed.signedUrl;
-    }
-  }
-  return { companyName, backgroundUrl };
+  return { companyName, backgroundUrl: await backgroundUrlFor(supabase, bgPath) };
 }
 
 // 本部管理者(MAS)か。cache() で重複呼び出しをまとめる。

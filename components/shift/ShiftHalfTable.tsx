@@ -153,7 +153,7 @@ export default function ShiftHalfTable(props: {
   function cellInner(c: Cell | undefined) {
     if (!c) return null;
     if (c.kind === "moved") {
-      if (c.parts.length === 0) return <span className="text-[10px] text-white/45">{c.moveLabel === "まだ" ? "—" : c.moveLabel ?? "移動"}</span>;
+      if (c.parts.length === 0) return <span className="text-[10px] text-white/60">{c.moveLabel === "まだ" ? "—" : c.moveLabel ?? "移動"}</span>;
       return <span className="opacity-50">{partsView(c.parts)}</span>;
     }
     if (c.kind === "off") return <span className="text-[11px] font-medium text-white/70">休み希望</span>;
@@ -326,7 +326,7 @@ export default function ShiftHalfTable(props: {
               <p className="text-sm font-bold text-white">{edit.name}・{md(edit.date)} の時間</p>
               <button onClick={() => setEdit(null)} className="text-white/60">✕</button>
             </div>
-            <p className="mt-0.5 text-[11px] text-white/45">時間のまとまりごとに、店（所属／ヘルプ先）と種類を選びます。ほかの店を選ぶとヘルプになります。</p>
+            <p className="mt-0.5 text-[11px] text-white/60">時間のまとまりごとに、店（所属／ヘルプ先）と種類を選びます。ほかの店を選ぶとヘルプになります。</p>
             {/* よく使う時間：会社の形＋夜だけ。先頭ブロックに入れる */}
             <div className="mt-2 flex flex-wrap gap-1">
               {[...props.companyRule.starts.map((s) => ({ s, e: props.companyRule.end })), { s: 1020, e: props.companyRule.end }].map((q, k) => (

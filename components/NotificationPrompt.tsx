@@ -57,14 +57,14 @@ export default function NotificationPrompt({ vapidPublicKey }: { vapidPublicKey:
   if (!show) return null;
 
   return (
-    <div className="rounded-2xl border border-amber-400/25 bg-amber-400/10 p-4">
+    <div className="rounded-2xl border border-amber-400/40 bg-[#2a2212] p-4">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-amber-400/30 bg-amber-400/15 text-amber-200">
           <IconBell className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-bold text-white">通知を許可してください</p>
-          <p className="mt-0.5 text-sm text-white/70">
+          <p className="mt-0.5 text-sm text-white/85">
             日報のリマインドやお知らせをスマホで受け取れます。はじめに一度だけ許可が必要です。
           </p>
           {msg && <p className="mt-1 text-xs text-amber-100">{msg}</p>}
@@ -72,7 +72,7 @@ export default function NotificationPrompt({ vapidPublicKey }: { vapidPublicKey:
             <button onClick={allow} disabled={busy} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">
               {busy ? "設定中…" : "通知を許可する"}
             </button>
-            <button onClick={later} disabled={busy} className="text-xs text-white/55 underline">あとで</button>
+            <button onClick={later} disabled={busy} className="text-xs text-white/75 underline">あとで</button>
           </div>
         </div>
       </div>

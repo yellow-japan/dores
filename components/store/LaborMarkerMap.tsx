@@ -48,7 +48,7 @@ export default function LaborMarkerMap({ stores, markers, canEdit }: { stores: {
                 <td className="px-3 py-2 font-bold text-white">［{m.marker}］</td>
                 <td className="px-2 py-2">
                   {canEdit ? (
-                    <select value={m.store_id ?? "__off"} onChange={(e) => addOrSet(m.marker, e.target.value)} className="rounded-lg border border-white/25 bg-black/55 px-2 py-1 text-xs text-white">
+                    <select value={m.store_id ?? "__off"} onChange={(e) => addOrSet(m.marker, e.target.value)} className="rounded-lg border border-white/25 bg-black/85 px-2 py-1 text-xs text-white">
                       <option value="__off">店ではない（外すだけ）</option>
                       {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </select>
@@ -67,7 +67,7 @@ export default function LaborMarkerMap({ stores, markers, canEdit }: { stores: {
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <label className="text-xs text-white/80">印（らくしふの［ ］の中身）<br /><input value={newMarker} onChange={(e) => setNewMarker(e.target.value)} placeholder="例：Ye渋谷" className="mt-0.5 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" /></label>
             <label className="text-xs text-white/80">行き先<br />
-              <select value={newStore} onChange={(e) => setNewStore(e.target.value)} className="mt-0.5 rounded-lg border border-white/25 bg-black/55 px-2 py-1 text-sm text-white">
+              <select value={newStore} onChange={(e) => setNewStore(e.target.value)} className="mt-0.5 rounded-lg border border-white/25 bg-black/85 px-2 py-1 text-sm text-white">
                 <option value="">選ぶ…</option>
                 <option value="__off">店ではない（外すだけ）</option>
                 {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

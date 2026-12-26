@@ -96,7 +96,7 @@ export default function DailyCalendar(props: {
                   className={`min-h-[68px] rounded-lg border px-1 py-1 text-left ${d.closed ? "border-white/5 bg-white/5" : "border-white/10 bg-black/25 hover:bg-black/40"}`}>
                   <div className={`text-xs ${dayColor(d)}`}>{Number(d.date.slice(8))}{d.holiday && <span className="ml-1 text-[10px]">祝</span>}</div>
                   <Amount d={d} />
-                  {props.kind === "target" ? <Refs d={d} /> : d.lastYear != null && <div className="text-[10px] text-white/40">前年 {yen(d.lastYear)}</div>}
+                  {props.kind === "target" ? <Refs d={d} /> : d.lastYear != null && <div className="text-[10px] text-white/55">前年 {yen(d.lastYear)}</div>}
                 </button>
               ) : <div key={`e${i}`} />)}
             </div>
@@ -111,7 +111,7 @@ export default function DailyCalendar(props: {
                     className={`flex w-full items-center justify-between border-b border-white/5 px-3 py-2 text-left last:border-b-0 ${d.closed ? "bg-white/5" : "bg-black/25"}`}>
                     <span className={`w-20 text-sm ${dayColor(d)}`}>{d.date.slice(5).replace("-", "/")}（{DOW[dowOf(d.date)]}）</span>
                     <span className="flex-1 text-right"><Amount d={d} /></span>
-                    <span className="w-28 text-right text-[10px] leading-tight text-white/45">
+                    <span className="w-28 text-right text-[10px] leading-tight text-white/60">
                       {props.kind === "target" ? <Refs d={d} /> : d.lastYear != null ? `前年 ${yen(d.lastYear)}` : ""}
                     </span>
                   </button>
@@ -138,7 +138,7 @@ export default function DailyCalendar(props: {
 }
 
 function dayColor(d: CalendarDay) {
-  if (d.closed) return "text-white/40";
+  if (d.closed) return "text-white/55";
   const w = dowOf(d.date);
   return d.holiday || w === 0 ? "text-rose-300" : w === 6 ? "text-sky-300" : "text-white/75";
 }
@@ -155,8 +155,8 @@ function Refs({ d }: { d: CalendarDay }) {
 }
 
 function Amount({ d }: { d: CalendarDay }) {
-  if (d.closed) return <span className="text-xs text-white/40">{d.ruleClosed ? "定休日" : "休み"}</span>;
-  if (d.amount == null) return <span className="text-xs text-white/40">—</span>;
+  if (d.closed) return <span className="text-xs text-white/55">{d.ruleClosed ? "定休日" : "休み"}</span>;
+  if (d.amount == null) return <span className="text-xs text-white/55">—</span>;
   return d.edited
     ? <span className="text-[13px] font-bold text-amber-200">{yen(d.amount)} ✎</span>
     : <span className="text-[13px] text-white">{yen(d.amount)}</span>;
@@ -233,7 +233,7 @@ function DayEditor(props: {
               onClick={() => run(resetDaily(props.kind, props.storeId, day.date), `${title} を自動にもどしました`)}
               className="rounded-xl border border-white/15 bg-black/25 py-2 text-sm text-white/80 disabled:opacity-40">自動にもどす</button>
           </div>
-          <p className="mt-2 text-[11px] text-white/45">保存すると、ほかの自動の日が割り振り直されます（日の合計＝月の{props.label}）。</p>
+          <p className="mt-2 text-[11px] text-white/60">保存すると、ほかの自動の日が割り振り直されます（日の合計＝月の{props.label}）。</p>
         </>
       )}
       {err && <p className="mt-3 text-sm text-rose-300">{err}</p>}

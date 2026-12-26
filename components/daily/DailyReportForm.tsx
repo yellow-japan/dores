@@ -146,7 +146,7 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <span className={`rounded-full px-2 py-0.5 text-[11px] ${statusBadge.c}`}>{statusBadge.t}</span>
-        <span className="ml-auto text-[11px] text-white/45">
+        <span className="ml-auto text-[11px] text-white/60">
           {save === "saving" ? "保存中…" : save === "saved" ? "下書き保存しました" : save === "error" ? "保存できませんでした" : ""}
         </span>
       </div>
@@ -222,7 +222,7 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
         )}
         {compact && <Link href="/report" className="rounded-xl border border-white/15 px-3 py-3 text-xs text-white/60">画面で</Link>}
       </div>
-      {compact && <p className="text-[11px] text-white/40">下書きは自動で保存されます。「くわしく」で全部の項目を書けます。</p>}
+      {compact && <p className="text-[11px] text-white/55">下書きは自動で保存されます。「くわしく」で全部の項目を書けます。</p>}
     </div>
   );
 }

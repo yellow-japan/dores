@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { IconHome, IconReport, IconTask, IconCalendar, IconClock, IconGrid, IconUser } from "@/components/icons";
 
@@ -8,6 +8,16 @@ import { IconHome, IconReport, IconTask, IconCalendar, IconClock, IconGrid, Icon
 // 日報・タスク・カレンダーは、その会社で使える＆本人が使えるときだけ出す。
 // PRIVATE（本人ページ）は、本部(MAS)・運営には出さない（一般スタッフだけ）。
 // いつも画面のいちばん下（fixed・bottom 0・iPhone の下のすき間は safe-area で空ける）。AppShell で body の直下に置く。
+// 押した直後（次の画面を待っている間）だけ、アイコンの下に細い線を出す
+function DockPending() {
+  const { pending } = useLinkStatus();
+  return (
+    <span aria-hidden className={`pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden rounded-full ${pending ? "opacity-100" : "opacity-0"}`}>
+      <span className="dores-pending-bar block h-full w-2/5 rounded-full bg-amber-300" />
+    </span>
+  );
+}
+
 export default function Dock({ showReport = false, showTasks = false, showCalendar = false, showShift = false, showPrivate = true }: { showReport?: boolean; showTasks?: boolean; showCalendar?: boolean; showShift?: boolean; showPrivate?: boolean }) {
   const pathname = usePathname();
 
@@ -34,7 +44,7 @@ export default function Dock({ showReport = false, showTasks = false, showCalend
               href={item.href}
               aria-label={item.label}
               className={[
-                "group flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition",
+                "group relative flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition",
                 active ? "bg-white/15" : "hover:bg-white/10",
               ].join(" ")}
             >
@@ -47,6 +57,7 @@ export default function Dock({ showReport = false, showTasks = false, showCalend
                 <item.Icon className="h-5 w-5" />
               </span>
               <span className="text-[10px] font-medium text-white/80">{item.label}</span>
+              <DockPending />
             </Link>
           );
         })}

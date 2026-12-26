@@ -8,11 +8,11 @@ export default async function NewEventPage() {
   const supabase = await createClient();
   const states = await featureStates(supabase);
   if (!widgetAvailable(states, "calendar")) {
-    return <div className="space-y-4"><h1 className="text-xl font-black text-white">予定を作る</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社ではカレンダーはまだ使えません。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">予定を作る</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社ではカレンダーはまだ使えません。</p></div>;
   }
   const options = await getTargetOptions(supabase);
   if (!options.canManage) {
-    return <div className="space-y-4"><h1 className="text-xl font-black text-white">予定を作る</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">予定を作れるのは本部だけです。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">予定を作る</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">予定を作れるのは本部だけです。</p></div>;
   }
   return (
     <div className="space-y-4">

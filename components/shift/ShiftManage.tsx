@@ -11,7 +11,7 @@ const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}（
 
 // 過不足のバッジ（差＝希望−必要）
 function diffBadge(have: number, need: number) {
-  if (need <= 0) return <span className="text-white/40">—</span>;
+  if (need <= 0) return <span className="text-white/55">—</span>;
   const d = have - need;
   if (d > 0) return <span className="rounded bg-orange-500/25 px-1.5 py-0.5 text-xs font-bold text-orange-200">+{d} オーバー</span>;
   if (d < 0) return <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-xs font-bold text-sky-200">{d} たりない</span>;
@@ -105,7 +105,7 @@ export default function ShiftManage(props: {
       {props.attendance && props.attendance.length > 0 && (
         <section className="rounded-2xl border border-white/12 bg-black/25 p-3">
           <p className="text-sm font-bold text-white">出勤回数（{props.attMonth?.slice(0, 7)}）</p>
-          <p className="mt-0.5 text-[11px] text-white/45">予定＝確定シフト（店舗勤務・ヘルプで行った日を含む）／実績＝打刻のある日。アルバイトには自分の回数だけ見えます。</p>
+          <p className="mt-0.5 text-[11px] text-white/60">予定＝確定シフト（店舗勤務・ヘルプで行った日を含む）／実績＝打刻のある日。アルバイトには自分の回数だけ見えます。</p>
           <div className="mt-2 overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead><tr className="text-left text-xs text-white/55"><th className="py-1 pr-3">名前</th><th className="pr-3">予定</th><th className="pr-3">実績</th></tr></thead>

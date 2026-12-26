@@ -112,7 +112,7 @@ export default function NotificationBell() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate text-sm font-bold text-white">{it.title}</span>
-                          <span className="shrink-0 rounded border border-white/10 px-1 text-[10px] text-white/45">{TYPE_LABEL[it.type] ?? it.type}</span>
+                          <span className="shrink-0 rounded border border-white/10 px-1 text-[10px] text-white/60">{TYPE_LABEL[it.type] ?? it.type}</span>
                         </span>
                         {it.body && <span className="mt-0.5 block truncate text-xs text-white/60">{it.body}</span>}
                       </span>

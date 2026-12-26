@@ -16,7 +16,7 @@ export default function TypeCheckResultCard({ result, compact, dark }: { result:
   const mainKey = (result.balance || insufficient ? null : (result.main?.[0] as TypeKey | undefined)) ?? null;
   const info = mainKey ? TYPES[mainKey] : null;
   const c = dark
-    ? { box: "rounded-xl border border-white/10 bg-white/5 p-3", title: "text-sm font-bold text-white", big: "text-base font-bold text-white", sub: "text-white/70", track: "bg-white/10", bar: "bg-white/70", text: "text-white/80", b: "text-white", note: "text-white/45", flag: "text-amber-300", badge: "border-white/20 text-white/60" }
+    ? { box: "rounded-xl border border-white/10 bg-white/5 p-3", title: "text-sm font-bold text-white", big: "text-base font-bold text-white", sub: "text-white/70", track: "bg-white/10", bar: "bg-white/70", text: "text-white/80", b: "text-white", note: "text-white/60", flag: "text-amber-300", badge: "border-white/20 text-white/60" }
     : { box: "rounded-xl border border-black/15 bg-amber-100/55 p-3", title: "text-sm font-black text-black", big: "text-base font-bold text-black", sub: "text-black/70", track: "bg-black/10", bar: "bg-black/60", text: "text-black/75", b: "text-black", note: "text-black/45", flag: "text-amber-700", badge: "border-black/20 text-black/55" };
 
   const counts = result.counts ?? {};

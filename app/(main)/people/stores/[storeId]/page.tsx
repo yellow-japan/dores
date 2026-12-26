@@ -20,8 +20,8 @@ export default async function StorePeoplePage({
   if (stateOf(await featureStates(supabase), "people") !== "available") {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社では「人材」はまだ使えません。</p>
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社では「人材」はまだ使えません。</p>
       </div>
     );
   }
@@ -30,8 +30,8 @@ export default async function StorePeoplePage({
   if (!canUse) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この画面は、本部・エリア長・店長が使えます。</p>
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この画面は、本部・エリア長・店長が使えます。</p>
       </div>
     );
   }
@@ -55,7 +55,7 @@ export default async function StorePeoplePage({
     console.error("[people] 店舗の一覧の読み込みに失敗:", e);
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">{store.name}</h1>
+        <h1 className="dores-title text-xl font-black text-white">{store.name}</h1>
         <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
           <p className="font-bold">読み込みに失敗しました。</p>
           <p className="mt-1 text-rose-200/80">時間をおいて再読み込みしてください。</p>
@@ -76,10 +76,10 @@ export default async function StorePeoplePage({
         <span className="text-white/80">{store.name}</span>
       </nav>
 
-      <h1 className="text-xl font-black text-white">{store.name}</h1>
+      <h1 className="dores-title text-xl font-black text-white">{store.name}</h1>
 
       {school.length > 0 && (
-        <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
           <h2 className="mb-2 text-sm font-bold text-white">学年の内訳</h2>
           <div className="flex flex-wrap gap-2">
             {school.map((b) => (

@@ -143,7 +143,7 @@ export default function PeopleTop({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-black text-white">人材</h1>
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
         <p className="mt-1 text-sm text-white/70">社員／アルバイトで分けて見られます。名前でさがす・条件でしぼる・店舗から、もできます。</p>
       </div>
 
@@ -159,10 +159,10 @@ export default function PeopleTop({
 
       {/* 人を追加（本部だけ） */}
       {isMas && (
-        <section className="rounded-2xl border border-white/12 bg-black/55 p-3 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/85 p-3 backdrop-blur-md">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-white">人を追加</span>
-            <span className="text-[11px] text-white/45">（基本は「採用」から。これは採用を通らない人・つなぎ用）</span>
+            <span className="text-[11px] text-white/60">（基本は「採用」から。これは採用を通らない人・つなぎ用）</span>
             <div className="ml-auto flex gap-2">
               <button onClick={() => setAddMode(addMode === "one" ? "none" : "one")} className={`rounded-lg px-3 py-1.5 text-xs font-black ${addMode === "one" ? "bg-white/20 text-white" : "bg-amber-400 text-black hover:bg-amber-300"}`}>＋ 1人追加</button>
               <button onClick={() => setAddMode(addMode === "bulk" ? "none" : "bulk")} className={`rounded-lg border border-white/20 px-3 py-1.5 text-xs font-bold ${addMode === "bulk" ? "bg-white/20 text-white" : "bg-white/10 text-white"}`}>まとめて追加</button>
@@ -177,13 +177,13 @@ export default function PeopleTop({
       {showAnalytics && (
         <Link
           href="/people/analytics"
-          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/55 px-4 py-3 backdrop-blur-md hover:bg-black/65"
+          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/85 px-4 py-3 backdrop-blur-md hover:bg-black/90"
         >
           <span className="flex items-center gap-2 font-bold text-white">
             <IconChart className="h-5 w-5" />
             人材分析
           </span>
-          <span className="text-white/40">›</span>
+          <span className="text-white/55">›</span>
         </Link>
       )}
 
@@ -191,17 +191,17 @@ export default function PeopleTop({
       {isMas && (
         <Link
           href="/people/roster-sync"
-          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/55 px-4 py-3 backdrop-blur-md hover:bg-black/65"
+          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/85 px-4 py-3 backdrop-blur-md hover:bg-black/90"
         >
           <span className="font-bold text-white">🔄 ポータルの名簿の取り込み</span>
-          <span className="text-white/40">›</span>
+          <span className="text-white/55">›</span>
         </Link>
       )}
 
       {/* ① 名前・番号でさがす */}
       <section>
         <h2 className="mb-2 text-sm font-bold text-white/85">① 名前・番号でさがす</h2>
-        <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-3 py-2.5 backdrop-blur-md">
+        <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/85 px-3 py-2.5 backdrop-blur-md">
           <IconSearch className="h-5 w-5 text-white/50" />
           <input
             value={q}
@@ -218,7 +218,7 @@ export default function PeopleTop({
         <button
           type="button"
           onClick={() => { setOnlyUnreg(true); setRank("all"); setRole("all"); setOnlyNoPosition(false); }}
-          className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/55 px-4 py-3 text-left backdrop-blur-md hover:bg-black/65"
+          className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/85 px-4 py-3 text-left backdrop-blur-md hover:bg-black/90"
         >
           <span>
             <span className="block font-bold text-white">登録リンクがまだ</span>
@@ -235,7 +235,7 @@ export default function PeopleTop({
           {/* エリア → 店 */}
           {areas.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-white/40">エリア</span>
+              <span className="text-xs text-white/55">エリア</span>
               <select
                 value={areaId}
                 onChange={(e) => { setAreaId(e.target.value); setStoreId("all"); }}
@@ -244,7 +244,7 @@ export default function PeopleTop({
                 <option value="all">全エリア</option>
                 {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
-              <span className="text-xs text-white/40">店</span>
+              <span className="text-xs text-white/55">店</span>
               <select
                 value={storeId}
                 onChange={(e) => setStoreId(e.target.value)}
@@ -257,7 +257,7 @@ export default function PeopleTop({
           )}
           {(rankNames.length > 0) && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-white/40">ランク</span>
+              <span className="text-xs text-white/55">ランク</span>
               <button className={chip(rank === "all")} onClick={() => setRank("all")}>すべて</button>
               {rankNames.map((r) => (
                 <button key={r} className={chip(rank === r)} onClick={() => setRank(r)}>{r}</button>
@@ -266,7 +266,7 @@ export default function PeopleTop({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-white/40">役職</span>
+            <span className="text-xs text-white/55">役職</span>
             <button className={chip(role === "all")} onClick={() => setRole("all")}>すべて</button>
             {["LEA", "AREA", "MGR", "MAS"].map((r) => (
               <button key={r} className={chip(role === r)} onClick={() => setRole(r)}>{roleLabel[r]}</button>
@@ -301,7 +301,7 @@ export default function PeopleTop({
         </div>
 
         {results.length === 0 ? (
-          <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">当てはまる人がいません。</p>
+          <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">当てはまる人がいません。</p>
         ) : (
           <>
             {/* スマホ：カード */}
@@ -316,10 +316,10 @@ export default function PeopleTop({
                     <div className="min-w-0 flex-1">
                       <Link href={`/people/person/${p.id}`} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-3 hover:bg-white/10">
                         <span className="font-bold text-white">{p.display_name}</span>
-                        <span className="text-[11px] text-white/40">{p.employee_code}</span>
+                        <span className="text-[11px] text-white/55">{p.employee_code}</span>
                         <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] ${r.c}`}>{r.t}</span>
                       </Link>
-                      <p className="mt-0.5 px-3 text-[11px] text-white/45">
+                      <p className="mt-0.5 px-3 text-[11px] text-white/60">
                         {[p.position, p.store_name, p.rank_name, p.isTopDreamer ? "トップドリーマー" : null].filter(Boolean).join(" ・ ") || "立場 未設定"}
                       </p>
                     </div>
@@ -386,7 +386,7 @@ export default function PeopleTop({
       <section>
         <h2 className="mb-2 text-sm font-bold text-white/85">④ 店舗から</h2>
         {stores.length === 0 ? (
-          <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">見える店舗がありません。</p>
+          <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">見える店舗がありません。</p>
         ) : (
           <div className="space-y-4">
             {storesByArea.map(([aid, list]) => {
@@ -400,13 +400,13 @@ export default function PeopleTop({
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {list.map((s) => (
-                      <Link key={s.id} href={`/people/stores/${s.id}`} className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md hover:bg-black/65">
+                      <Link key={s.id} href={`/people/stores/${s.id}`} className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md hover:bg-black/90">
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5 font-bold text-white"><IconStore className="h-4 w-4" />{s.name}</span>
-                          <span className="text-white/40">›</span>
+                          <span className="text-white/55">›</span>
                         </div>
                         <p className="mt-1 text-xs text-white/60">社員 {s.employees} ・ アルバイト {s.parts}</p>
-                        <p className="text-xs text-white/45">登録 {s.registered} / {s.total}</p>
+                        <p className="text-xs text-white/60">登録 {s.registered} / {s.total}</p>
                       </Link>
                     ))}
                   </div>
@@ -422,7 +422,7 @@ export default function PeopleTop({
         <button
           type="button"
           onClick={() => setResignedOpen((v) => !v)}
-          className="flex w-full items-center justify-between rounded-2xl border border-white/12 bg-black/55 px-4 py-3 text-left backdrop-blur-md hover:bg-black/65"
+          className="flex w-full items-center justify-between rounded-2xl border border-white/12 bg-black/85 px-4 py-3 text-left backdrop-blur-md hover:bg-black/90"
         >
           <span className="flex items-center gap-2 font-bold text-white">
             <span className="text-base">🗂️</span> 退職フォルダー
@@ -430,7 +430,7 @@ export default function PeopleTop({
           </span>
           <span className="flex items-center gap-2 text-white/60">
             <span className="text-sm font-black text-white">{resigned.length}人</span>
-            <span className="text-white/40">{resignedOpen ? "▲" : "▼"}</span>
+            <span className="text-white/55">{resignedOpen ? "▲" : "▼"}</span>
           </span>
         </button>
 
@@ -462,16 +462,16 @@ export default function PeopleTop({
                           className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 hover:bg-white/10"
                         >
                           <span className="font-bold text-white/85">{p.display_name}</span>
-                          <span className="text-[11px] text-white/40">{p.employee_code}</span>
+                          <span className="text-[11px] text-white/55">{p.employee_code}</span>
                           <span className="ml-auto flex items-center gap-2">
                             <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60">{kindLabel[p.kind]}</span>
-                            {p.left_on && <span className="text-[11px] text-white/45">{p.left_on.replaceAll("-", "/")} 退職</span>}
+                            {p.left_on && <span className="text-[11px] text-white/60">{p.left_on.replaceAll("-", "/")} 退職</span>}
                           </span>
                         </Link>
                       </li>
                     ))}
                 </ul>
-                {isMas && <p className="px-1 text-[11px] text-white/40">名前を押すとその人のページへ。本部は「手続き」から退職を取り消せます（在籍にもどすと一覧に戻ります）。</p>}
+                {isMas && <p className="px-1 text-[11px] text-white/55">名前を押すとその人のページへ。本部は「手続き」から退職を取り消せます（在籍にもどすと一覧に戻ります）。</p>}
               </>
             )}
           </div>
@@ -487,8 +487,8 @@ export default function PeopleTop({
               <li key={p.id}>
                 <Link href={`/people/person/${p.id}`} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 hover:bg-white/10">
                   <span className="font-bold text-white">{p.display_name}</span>
-                  <span className="text-[11px] text-white/40">{p.employee_code}</span>
-                  <span className="ml-auto text-[11px] text-white/45">{[kindLabel[p.kind], p.store_name].filter(Boolean).join(" ・ ")}</span>
+                  <span className="text-[11px] text-white/55">{p.employee_code}</span>
+                  <span className="ml-auto text-[11px] text-white/60">{[kindLabel[p.kind], p.store_name].filter(Boolean).join(" ・ ")}</span>
                 </Link>
               </li>
             ))}
@@ -496,7 +496,7 @@ export default function PeopleTop({
         </section>
       )}
 
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-white/55">
         本部は全員、スーパーバイザーは担当エリアの人だけが出ます。店長は自店の人だけです（名前の検索も自店の中だけ）。主役はニックネームです。
       </p>
     </div>

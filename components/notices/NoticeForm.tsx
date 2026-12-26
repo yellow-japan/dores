@@ -157,7 +157,7 @@ export default function NoticeForm({ mode, meId, options, initial }: Props) {
         {mode === "create" ? "お知らせを作成" : "お知らせを編集"}
       </h1>
 
-      <div className="space-y-4 rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
+      <div className="space-y-4 rounded-3xl border border-white/15 bg-black/85 p-4 backdrop-blur-xl">
         <label className="block">
           <span className="mb-1 block text-xs font-bold text-white/80">タイトル</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
@@ -182,7 +182,7 @@ export default function NoticeForm({ mode, meId, options, initial }: Props) {
         </label>
       </div>
 
-      <div className="space-y-3 rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
+      <div className="space-y-3 rounded-3xl border border-white/15 bg-black/85 p-4 backdrop-blur-xl">
         <p className="text-sm font-bold text-white">対象（組み合わせ可）</p>
         <label className="flex min-h-[44px] w-fit cursor-pointer items-center gap-2">
           <input

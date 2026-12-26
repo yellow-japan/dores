@@ -115,7 +115,7 @@ export default function BulkPositionBar({
                   selAreas={svAreas} setAreas={setSvAreas} selStores={svStores} setStores={setSvStores} seg={seg} toggle={toggleIn} />
                 <ScopeRows title="マネージャー担当（エリア・店／FC含む）" areas={options.areas} stores={options.stores}
                   selAreas={mgrAreas} setAreas={setMgrAreas} selStores={mgrStores} setStores={setMgrStores} seg={seg} toggle={toggleIn} />
-                <p className="text-[11px] text-white/40">店長は各人の主所属の店になります。チェックした役職だけにします。</p>
+                <p className="text-[11px] text-white/55">店長は各人の主所属の店になります。チェックした役職だけにします。</p>
               </div>
             )}
 

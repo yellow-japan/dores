@@ -253,7 +253,7 @@ export default function ShiftSubmit(props: {
                         </div>
                       )}
                     </div>
-                  ) : past ? <p className="mt-1 text-xs text-white/40">締切終了</p> : props.partRule ? (
+                  ) : past ? <p className="mt-1 text-xs text-white/55">締切終了</p> : props.partRule ? (
                     editing === d.date ? (
                       <div className="mt-1 flex flex-wrap items-center gap-1">
                         <input type="time" value={start} max={toT(maxStart)} onChange={(e) => setStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
@@ -298,7 +298,7 @@ export default function ShiftSubmit(props: {
             {!props.isEmployee && props.submitStatus !== "none" && (
               <button onClick={submitNone} disabled={busy === "none"} className="rounded-xl border border-white/25 px-3 py-2 text-sm text-white/85">今回は入れる日なし</button>
             )}
-            <span className="text-[11px] text-white/45">直したら、もう一度「提出する」を押してください。</span>
+            <span className="text-[11px] text-white/60">直したら、もう一度「提出する」を押してください。</span>
           </div>
         )}
         {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}

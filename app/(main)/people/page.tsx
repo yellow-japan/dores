@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import {
+  type PersonLite,
   listVisiblePeople, listResignedPeople, activeInviteSet, inviteProgressMap, storeSummaries, canUsePeopleTool, listRanks, loadPositionOptions,
 } from "@/lib/people";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
@@ -25,8 +26,8 @@ export default async function PeoplePage() {
   if (stateOf(states0, "people") !== "available") {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社では「人材」はまだ使えません。</p>
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社では「人材」はまだ使えません。</p>
       </div>
     );
   }
@@ -34,8 +35,8 @@ export default async function PeoplePage() {
   if (!canUse) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">
           この画面は、本部・エリア長・店長が使えます。
         </p>
       </div>
@@ -59,7 +60,7 @@ export default async function PeoplePage() {
     console.error("[people] 人材トップの読み込みに失敗:", e);
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">人材</h1>
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
         <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
           <p className="font-bold">読み込みに失敗しました。</p>
           <p className="mt-1 text-rose-200/80">時間をおいて再読み込みしてください。続くときは本部にご連絡ください。</p>
@@ -74,10 +75,20 @@ export default async function PeoplePage() {
   const isArea = (areaRes.data?.length ?? 0) > 0;
   const showAnalytics = widgetAvailable(states, "peopleAnalytics") && (isMas || isArea);
 
+  // 画面に渡すのは画面で使う列だけ（以前は全列で約206KB）。見られる人・項目は同じ。
+  //   ログインのID（auth_user_id）は「登録ずみか」にしか使わないので印だけにする（IDそのものは画面に渡さない）。
+  const slim = (p: PersonLite, keepLeft: boolean): PersonLite => ({
+    id: p.id, display_name: p.display_name, employee_code: p.employee_code,
+    auth_user_id: p.auth_user_id ? "1" : null, employment_status: "", kind: p.kind,
+    store_id: p.store_id, store_name: p.store_name, area_id: p.area_id, position: p.position,
+    rank_name: p.rank_name, isTopDreamer: p.isTopDreamer, joined_on: null, left_on: keepLeft ? p.left_on : null,
+    roles: p.roles,
+  });
+
   return (
     <PeopleTop
-      people={people}
-      resigned={resigned}
+      people={people.map((p) => slim(p, false))}
+      resigned={resigned.map((p) => slim(p, true))}
       ranks={ranks}
       invited={[...inviteSet]}
       progress={progress}

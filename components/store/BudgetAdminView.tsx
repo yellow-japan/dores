@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { BudgetRow, BudgetChange, CompanyPva, PvA, BudgetYear } from "@/lib/budget-admin";
 import { saveBudgetAdminBatch, loadBudgetDays, type BudgetInput } from "@/app/(main)/budget/actions";
+import type { BudgetSaved } from "@/lib/budget-admin";
 import { budgetDiff } from "@/lib/budget-compare";
 import StoreBg from "@/components/store/StoreBg";
 import DailyCalendar from "@/components/store/DailyCalendar";
@@ -18,7 +19,8 @@ function shiftMonth(ms: string, n: number): string {
   const [y, m] = ms.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
 }
-const num = (s: string): number | null => (s.trim() === "" ? null : Number(s.replace(/,/g, "")));
+// 全角の数字・カンマ・空白が入っても同じ数として読む（「保存したのに変更あり」にならないように）
+const num = (s: string): number | null => { const t = s.normalize("NFKC").replace(/[,\s]/g, ""); return t === "" ? null : Number(t); };
 const pctBad = (s: string) => { const n = num(s); return n != null && (!Number.isFinite(n) || n < 0 || n > 100); };
 
 type Row = { sales: string; costPct: string; laborPct: string; profit: string; guests: string; avgSpend: string; mode: "by_aov" | "by_guests" };
@@ -90,9 +92,12 @@ export default function BudgetAdminView(props: {
   // 保存していない変更（店ごと）
   //  サーバー（save_budget_admin）が保存する金額・客数・客単価と同じ計算で比べる（lib/budget-compare.ts）。
   const curOf = (v: Row) => ({ sales: num(v.sales), costPct: num(v.costPct), laborPct: num(v.laborPct), profit: num(v.profit), guests: v.guests.trim() === "" ? null : Math.round(Number(v.guests)), avgSpend: num(v.avgSpend), guestsMode: v.mode });
+  // 保存した直後は、サーバーが返した新しい行（saved）と比べる。refresh で新しい props.rows が来たら saved は捨てる。
+  const [saved, setSaved] = useState<Map<string, BudgetSaved>>(new Map());
+  const rowsNow = useMemo(() => props.rows.map((r) => { const sv = saved.get(r.store_id); return sv ? { ...r, ...sv } : r; }), [props.rows, saved]);
   const changed = useMemo(() => {
     const out: (BudgetInput & { row: BudgetRow; fields: string[] })[] = [];
-    for (const r of props.rows) {
+    for (const r of rowsNow) {
       if (!r.canEdit) continue;
       const v = vals[r.store_id]; if (!v) continue;
       const cur = curOf(v);
@@ -100,26 +105,13 @@ export default function BudgetAdminView(props: {
       if (fields.length > 0) out.push({ store_id: r.store_id, ...cur, row: r, fields });
     }
     return out;
-  }, [props.rows, vals]);
-  // 保存したあと：新しい行（router.refresh のあとの props.rows）で、その店の入力欄を作り直す
-  const resync = useRef<Set<string> | null>(null);
+  }, [rowsNow, vals]);
+  // refresh のあとの新しい行が来たら、保存直後の行は捨てる（入力欄はさわらない＝refresh 中に入れた数字は上書きしない）
+  const lastRows = useRef(props.rows);
   useEffect(() => {
-    const ids = resync.current; if (!ids) return;
-    resync.current = null;
-    setVals((prev) => {
-      const next = { ...prev };
-      for (const r of props.rows) {
-        if (!ids.has(r.store_id)) continue;
-        const fresh = fromRows([r])[r.store_id];
-        // 売上0などで人件費率が元にもどせないときは、入れてあった率をそのまま（金額は0円で同じ）
-        if (fresh.laborPct === "" && prev[r.store_id]?.laborPct) fresh.laborPct = prev[r.store_id].laborPct;
-        next[r.store_id] = fresh;
-        const left = budgetDiff(r, curOf(fresh));
-        if (left.length > 0) console.warn("[budget] 保存したのに差が残っています", r.store_id, left.join(","));
-      }
-      return next;
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (lastRows.current === props.rows) return;
+    lastRows.current = props.rows;
+    setSaved((m) => (m.size ? new Map() : m));
   }, [props.rows]);
   const dirty = changed.length > 0;
   const badPct = shown.some((r) => pctBad(vals[r.store_id].costPct) || pctBad(vals[r.store_id].laborPct));
@@ -197,9 +189,24 @@ export default function BudgetAdminView(props: {
     setBusy(false);
     setMsg(res.ok ? `${res.saved}店を保存しました（変更${res.changed}件・日割りも更新）` : `一部失敗：${res.errors.map((e) => e.error).join("、")}`);
     if (res.saved > 0) {
-      // 保存できた店（失敗した店は入力を残す）を、新しい行で作り直す
-      const failed = new Set(res.errors.map((e) => e.store_id));
-      resync.current = new Set(changed.map((c) => c.store_id).filter((id) => !failed.has(id)));
+      // 保存できた店（失敗した店は入力を残す）は、サーバーが返した新しい行で、すぐ入力欄を作り直す。
+      // 日割り・予算実績・変更履歴はサーバーの計算なので、refresh は後ろでそのまま流す。
+      const fresh = new Map(res.savedRows.map((r) => [r.store_id, r]));
+      setSaved(fresh);
+      setVals((prev) => {
+        const next = { ...prev };
+        for (const [id, r] of fresh) {
+          const base = props.rows.find((x) => x.store_id === id);
+          if (!base) continue;
+          const f = fromRows([{ ...base, ...r }])[id];
+          // 売上0などで人件費率が元にもどせないときは、入れてあった率をそのまま（金額は0円で同じ）
+          if (f.laborPct === "" && prev[id]?.laborPct) f.laborPct = prev[id].laborPct;
+          next[id] = f;
+          const left = budgetDiff({ ...base, ...r }, curOf(f));
+          if (left.length > 0) console.warn("[budget] 保存したのに差が残っています", id, left.join(","));
+        }
+        return next;
+      });
       setFullRebuild(false); router.refresh();
     }
   }
@@ -232,20 +239,23 @@ export default function BudgetAdminView(props: {
   const toggleAll = () => setPicked(allPicked ? new Set() : new Set(shown.filter((r) => r.canEdit).map((r) => r.store_id)));
 
   const inp = "w-full rounded-md border bg-black/30 px-1.5 py-1 text-right text-sm tabular-nums text-white disabled:opacity-50";
+  // 欄の枠の色：「保存していない変更」と同じ比べ方（数で比べる・lib/budget-compare.ts）で、変わった欄だけオレンジ
+  const FIELD: Partial<Record<keyof Row, string>> = { sales: "sales", costPct: "cost", laborPct: "labor", profit: "profit", guests: "guests", avgSpend: "avgSpend" };
+  const changedFields = new Map(changed.map((c) => [c.store_id, new Set(c.fields)]));
   const ring = (id: string, k: keyof Row, base?: string) => {
-    const r = props.rows.find((x) => x.store_id === id)!;
     const v = vals[id];
-    const orig: Record<string, string> = { sales: r.sales?.toString() ?? "", costPct: r1(r.costRate), laborPct: r1(r.laborRate), profit: r.profit?.toString() ?? "", guests: r.guests?.toString() ?? "", avgSpend: r.avgSpend?.toString() ?? "" };
     if ((k === "costPct" || k === "laborPct") && pctBad(v[k])) return "border-rose-500 text-rose-300";
     if (base) return base;
-    return v[k] !== orig[k] ? "border-amber-400/70" : "border-white/15";
+    const f = FIELD[k];
+    return f && changedFields.get(id)?.has(f) ? "border-amber-400/70" : "border-white/15";
   };
   // 店の列（固定）・見出し（固定）の背景：下の数字が透けない色
   const stickyBg = "bg-[#1d1d1b]";
 
   return (
     // ページ全体の最大幅（768px）をこえて、パソコンでは画面の幅いっぱいまで使う（シフトの半月の表と同じ）
-    <div className="relative left-1/2 w-screen max-w-[100vw] -translate-x-1/2 px-4 pb-44 pt-4">
+    // transform は使わない（中の下の保存バー fixed がずれないように）＝負のマージンで横いっぱいに
+    <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-4 pb-44 pt-4">
      <div className="mx-auto max-w-[1600px]">
       <StoreBg />
       <h1 className="text-xl font-bold text-white">予算管理（本部）</h1>
@@ -475,7 +485,7 @@ function DailyTab(props: {
             );
           })}
         </div>
-        <p className="mt-1 hidden text-[11px] text-white/45 md:block">↑↓キーで前の店・次の店</p>
+        <p className="mt-1 hidden text-[11px] text-white/60 md:block">↑↓キーで前の店・次の店</p>
       </div>
 
       <div className={`${mobileCal ? "" : "hidden md:block"}`}>
@@ -617,7 +627,7 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
                 <tr key={s.store_id} className="border-t border-white/8">
                   <td className="px-3 py-2 font-medium text-white">{s.name}{!s.hasPl && <span className="ml-1 text-xs text-white/70">PL無</span>}</td>
                   <td className="px-2 py-2 text-right text-white/70">{yen(s.sales.budget)}</td>
-                  <td className="px-2 py-2 text-right text-white/70">{yen(s.sales.budgetToDate)}{s.throughDate && <span className="ml-1 text-[10px] text-white/45">〜{s.throughDate.slice(5).replace("-", "/")}</span>}</td>
+                  <td className="px-2 py-2 text-right text-white/70">{yen(s.sales.budgetToDate)}{s.throughDate && <span className="ml-1 text-[10px] text-white/60">〜{s.throughDate.slice(5).replace("-", "/")}</span>}</td>
                   <td className="px-2 py-2 text-right text-white">{yen(s.sales.actual)}</td>
                   <td className={`px-2 py-2 text-right ${rate(s.sales) == null ? "text-white/70" : rate(s.sales)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.sales))}</td>
                   <td className="px-2 py-2 text-right text-white/70">{yen(s.profit.budget)}</td>

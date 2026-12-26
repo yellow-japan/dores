@@ -78,7 +78,7 @@ function Card({
 }) {
   const opened = isOpen(id, defaultOpen);
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/12 bg-black/55 backdrop-blur-md">
+    <section className="overflow-hidden rounded-2xl border border-white/12 bg-black/85 backdrop-blur-md">
       <button
         type="button"
         onClick={() => toggle(id, defaultOpen)}
@@ -87,7 +87,7 @@ function Card({
         <Icon className="h-5 w-5 text-white/80" />
         <h2 className="text-base font-bold text-white">{title}</h2>
         {badge && <span className="ml-auto text-xs text-white/55">{badge}</span>}
-        <span className={`${badge ? "ml-2" : "ml-auto"} text-white/40`}>{opened ? "－" : "＋"}</span>
+        <span className={`${badge ? "ml-2" : "ml-auto"} text-white/55`}>{opened ? "－" : "＋"}</span>
       </button>
       {opened && <div className="border-t border-white/10 px-4 py-3">{children}</div>}
     </section>
@@ -122,7 +122,7 @@ export default function PersonView(props: Props) {
       </nav>
 
       {/* プロフィール */}
-      <section className="rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-white/15 bg-black/85 p-4 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-white/10 text-white"><IconUser className="h-6 w-6" /></span>
           <div className="min-w-0">
@@ -147,7 +147,7 @@ export default function PersonView(props: Props) {
         </div>
       </section>
 
-      <p className="text-xs text-white/40">見出しを押すと たたむ／開く（開いたままかは、見る人ごとに覚えます）</p>
+      <p className="text-xs text-white/55">見出しを押すと たたむ／開く（開いたままかは、見る人ごとに覚えます）</p>
 
       {/* 立場（区分・役職・ランク・所属）。本部は編集、ほかは閲覧 */}
       {p.positionCard && (
@@ -175,7 +175,7 @@ export default function PersonView(props: Props) {
               ? <TypeCheckResultCard result={result} compact dark />
               : <p className="text-sm text-white/70">スタッフで試した診断があります。見立てを入れると見られます。</p>}
             {st?.can_rate && (st.has_trial || st.my_rating) && <TypeCheckRating personId={p.personId} current={st.my_rating ?? null} hidden={!!st.hidden} />}
-            <p className="mt-2 text-xs text-white/45">タイプに良い悪いはありません。育て方・活躍の場を考えるための参考です。</p>
+            <p className="mt-2 text-xs text-white/60">タイプに良い悪いはありません。育て方・活躍の場を考えるための参考です。</p>
           </Card>
         );
       })()}
@@ -286,7 +286,7 @@ export default function PersonView(props: Props) {
           <ul className="space-y-1.5 text-sm">
             {p.history.map((h, i) => (
               <li key={i} className="flex gap-2">
-                <span className="w-24 shrink-0 text-white/45">{h.when ?? "—"}</span>
+                <span className="w-24 shrink-0 text-white/60">{h.when ?? "—"}</span>
                 <span className="text-white/85">{h.text}</span>
               </li>
             ))}
@@ -313,7 +313,7 @@ export default function PersonView(props: Props) {
             ) : (
               <p className="text-sm text-white/55">この人は登録済みです。</p>
             )}
-            <p className="text-xs text-white/45">区分・役職・ランク・所属（異動）は上の「立場」で設定します。アルバイトの退職は店舗ページから店長以上ができます。</p>
+            <p className="text-xs text-white/60">区分・役職・ランク・所属（異動）は上の「立場」で設定します。アルバイトの退職は店舗ページから店長以上ができます。</p>
             {p.isMas && p.kind === "employee" && p.employmentStatus === "active" && !p.pendingResignation && (
               <div className="border-t border-white/10 pt-3">
                 <p className="mb-2 text-sm text-white/70">社員の退職（本部だけ）</p>
@@ -323,7 +323,7 @@ export default function PersonView(props: Props) {
             {p.isMas && !p.registered && (
               <div className="border-t border-white/10 pt-3">
                 <p className="mb-1 text-sm text-white/70">削除（本部だけ）</p>
-                <p className="mb-2 text-[11px] text-white/45">まだログイン登録していない人だけ。データが何も無ければ消せます。</p>
+                <p className="mb-2 text-[11px] text-white/60">まだログイン登録していない人だけ。データが何も無ければ消せます。</p>
                 <DeletePersonButton personId={p.personId} name={p.nickname} />
               </div>
             )}
@@ -385,7 +385,7 @@ function PrivatePanel({ personId }: { personId: string }) {
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-[11px] text-white/40">開いたことは記録されます（記録は本部だけが見られます）。</p>
+      <p className="mt-2 text-[11px] text-white/55">開いたことは記録されます（記録は本部だけが見られます）。</p>
     </>
   );
 }

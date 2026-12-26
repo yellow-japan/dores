@@ -80,12 +80,12 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
       <section className="mt-4 rounded-2xl border border-white/12 bg-black/25 p-4">
         <h2 className="text-base font-bold text-white">スタッフの登録</h2>
         <p className="mt-0.5 text-sm text-white/85">DO&rsquo;reS に登録 {ppl.length - notReg.length}/{ppl.length}人</p>
-        <p className="mt-0.5 text-[11px] text-white/45">登録していない人には、シフトの画面も通知も届きません。</p>
+        <p className="mt-0.5 text-[11px] text-white/60">登録していない人には、シフトの画面も通知も届きません。</p>
         {notReg.length > 0 ? (
           <ul className="mt-2 space-y-1">
             {notReg.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-1 border-t border-white/8 pt-1">
-                <span className="text-sm text-white/85">{p.display_name}<span className="ml-1 text-[10px] text-white/45">{kindOfCode(p.employee_code ?? "") === "part" ? "バイト" : "社員"}</span></span>
+                <span className="text-sm text-white/85">{p.display_name}<span className="ml-1 text-[10px] text-white/60">{kindOfCode(p.employee_code ?? "") === "part" ? "バイト" : "社員"}</span></span>
                 <InviteActions personId={p.id} personName={p.display_name} hasActiveInvite={invSet.has(p.id)} />
               </li>
             ))}

@@ -17,5 +17,5 @@ export default async function LibraryNewPage({ searchParams }: { searchParams: P
   const bigs = opts.categories.filter((c) => !c.parent_id);
   const cat = bigs.find((c) => c.id === sp.c) ?? bigs[0];
   if (!cat) return <NotAvailable text="先に区分を作ってください（ライブラリー → 区分の設定）。" />;
-  return <div className="relative left-1/2 w-screen max-w-[100vw] -translate-x-1/2 px-3 pb-32 pt-3"><LibraryEditor opts={opts} initial={null} initialCategory={cat.id} urls={{}} /></div>;
+  return <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-3 pb-32 pt-3"><LibraryEditor opts={opts} initial={null} initialCategory={cat.id} urls={{}} /></div>;
 }

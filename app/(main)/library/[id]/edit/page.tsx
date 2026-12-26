@@ -20,5 +20,5 @@ export default async function LibraryEditPage({ params }: { params: Promise<{ id
   const page = data as PageJson | null;
   if (!page) notFound();
   const [opts, urls] = await Promise.all([loadEditorOptions(supabase), signLibraryPaths(supabase, photoPaths(page.blocks, page.cover_path))]);
-  return <div className="relative left-1/2 w-screen max-w-[100vw] -translate-x-1/2 px-3 pb-32 pt-3"><LibraryEditor opts={opts} initial={page} initialCategory={page.category_id} urls={urls} /></div>;
+  return <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-3 pb-32 pt-3"><LibraryEditor opts={opts} initial={page} initialCategory={page.category_id} urls={urls} /></div>;
 }

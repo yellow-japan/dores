@@ -1,6 +1,7 @@
 import LogoutButton from "@/components/LogoutButton";
 import Dock from "@/components/Dock";
 import PwaBoot from "@/components/PwaBoot";
+import { bgImageStyle } from "@/lib/bg-image";
 import NotificationBell from "@/components/NotificationBell";
 
 type Props = {
@@ -22,13 +23,14 @@ type Props = {
 // 背景とドックは body の直下に置く（transform のある親の中だと fixed がずれるため）。
 // 背景の高さは 100lvh（globals.css の .dores-bg）＝ iPhone でアドレスバーが縮んでも、どこまでスクロールしても絵が見える。
 export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showShift, showPrivate, showBell, bgDim, children }: Props) {
+  const bg = bgImageStyle(backgroundUrl);
   return (
     <>
       {/* 背景イラスト（薄くする設定のときは少し拡大してぼかす） */}
       <div
         aria-hidden
-        className={`dores-bg -z-10 bg-cover bg-center ${bgDim ? "scale-105 blur-md" : ""}`}
-        style={{ backgroundImage: `url(${backgroundUrl})` }}
+        className={`dores-bg -z-10 bg-cover bg-center ${bg.className} ${bgDim ? "scale-105 blur-md" : ""}`}
+        style={bg.style}
       />
       {/* 文字が読めるよう暗い膜。薄くする設定のときは濃いめ */}
       <div aria-hidden className={`dores-bg -z-10 ${bgDim ? "bg-black/75" : "bg-gradient-to-b from-black/40 via-black/25 to-black/50"}`} />
@@ -39,7 +41,7 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2">
         <div className="flex min-h-[44px] flex-1 items-center gap-2 rounded-2xl border border-white/15 bg-black/70 px-3">
           <span className="text-base font-black tracking-wide text-white">DO&rsquo;reS</span>
-          <span className="text-white/40">｜</span>
+          <span className="text-white/55">｜</span>
           <span className="truncate text-sm font-bold text-white/90">{companyName}</span>
           {storeName && (
             <span className="ml-auto truncate rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85">

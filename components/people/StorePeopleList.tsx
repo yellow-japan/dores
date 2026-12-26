@@ -54,7 +54,7 @@ export default function StorePeopleList({
       </div>
 
       {list.length === 0 ? (
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">当てはまる人がいません。</p>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">当てはまる人がいません。</p>
       ) : (
         <ul className="space-y-2">
           {shown.map((p) => {
@@ -64,8 +64,8 @@ export default function StorePeopleList({
               <li key={p.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
                 <div className="flex items-center gap-2">
                   <Link href={`/people/person/${p.id}`} className="font-bold text-white hover:underline">{p.display_name}</Link>
-                  <span className="text-[11px] text-white/40">{p.employee_code}</span>
-                  <span className="text-[11px] text-white/40">{kindLabel[p.kind]}</span>
+                  <span className="text-[11px] text-white/55">{p.employee_code}</span>
+                  <span className="text-[11px] text-white/55">{kindLabel[p.kind]}</span>
                   <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] ${r.c}`}>{r.t}</span>
                 </div>
                 {!registered && (

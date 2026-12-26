@@ -24,7 +24,7 @@ export default async function PeoplePreviewPage({ searchParams }: { searchParams
   if (!isRep) {
     return (
       <div className="space-y-3">
-        <h1 className="text-xl font-black text-white">みんなの見え方</h1>
+        <h1 className="dores-title text-xl font-black text-white">みんなの見え方</h1>
         <p className="text-sm text-white/70">この画面は代表（運営）が使えます。</p>
       </div>
     );
@@ -66,7 +66,7 @@ export default async function PeoplePreviewPage({ searchParams }: { searchParams
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-black text-white">みんなの見え方</h1>
+        <h1 className="dores-title text-xl font-black text-white">みんなの見え方</h1>
         <Link href="/" className="text-sm text-white/60 underline">ホームへ</Link>
       </div>
       <p className="text-sm text-white/65">立場を選ぶと、その立場での実際のホーム画面・機能一覧に出る機能・見られる範囲を確認できます。</p>
@@ -79,7 +79,7 @@ export default async function PeoplePreviewPage({ searchParams }: { searchParams
 
       {/* その立場での実際のホーム（データは見本・レイアウトと出し分けはそのまま） */}
       <section className="rounded-2xl border border-white/10 bg-black/20 p-3">
-        <p className="mb-2 text-xs text-white/45">▼ {LEVEL_LABEL[lv]} のホーム画面</p>
+        <p className="mb-2 text-xs text-white/60">▼ {LEVEL_LABEL[lv]} のホーム画面</p>
         <HomeView userName={`${LEVEL_LABEL[lv]}（見本）`} dateStr="見え方の確認" unreadCount={0} latest={[]}
           show={show} layout={layout} daily={null} tasks={null} agenda={null} showHqPeoplePower={false} />
       </section>
