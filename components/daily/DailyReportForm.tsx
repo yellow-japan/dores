@@ -171,7 +171,7 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
           <span className="mb-1 block text-sm text-ink">働いた店舗</span>
           <select value={storeId} onChange={(e) => onStore(e.target.value)}
             className="min-h-[44px] w-full rounded-xl border border-line bg-white/[0.06] px-3 text-sm text-ink outline-none focus:border-line">
-            {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
+            {stores.map((s) => <option key={s.id} value={s.id} className="bg-white text-ink">{s.name}</option>)}
           </select>
         </label>
       )}
