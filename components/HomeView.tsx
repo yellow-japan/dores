@@ -3,6 +3,8 @@ import { IconBell, IconCalendar, IconStore, IconClock, IconTask, IconReport, Ico
 import DailyReportForm from "@/components/daily/DailyReportForm";
 import HqPeoplePower from "@/components/HqPeoplePower";
 import type { DailyItem, DailyReport } from "@/lib/daily-report";
+import TodayCard from "@/components/home/TodayCard";
+import type { TodayCard as TodayCardT } from "@/lib/home-today";
 
 export type NoticeLite = {
   id: string;
@@ -27,6 +29,7 @@ type Props = {
   layout?: HomeWidget[]; // 立場ごとの並び（運営が設定・無ければ既定）
   daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null; numbers?: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null } | null;
   tasks?: { open: number; overdue: number } | null;
+  todayCard?: TodayCardT;
   shiftHome?: { big: string; sub: string; asks: number } | null; // シフト小窓（次の出勤・締切・お願い件数）
   agenda?: {
     today: { title: string; time: string; color: string; status: string }[];
@@ -64,7 +67,7 @@ const DEFAULT_LAYOUT: HomeWidget[] = [
   { widget_key: "myPeoplePower", size: "large", enabled: true },
 ];
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, shiftHome, showHqPeoplePower, myDepts }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, shiftHome, showHqPeoplePower, myDepts, todayCard = null }: Props) {
   // 立場の並び順で、使える＆ONの部品だけを集める。tile＝小窓 / block＝横いっぱい。
   const TILE = new Set(["calendar", "myStore", "shift", "task", "apps", "store", "people", "recruiting", "peopleAnalytics"]);
   const visible = (layout && layout.length > 0 ? layout : DEFAULT_LAYOUT)
@@ -174,6 +177,8 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         <p className="text-sm text-ink-sub">{dateStr}</p>
         <h1 className="m-0 mt-0.5 font-serif text-2xl font-semibold text-ink">おかえりなさい、{userName}さん</h1>
       </section>
+      {/* 今日カード（立場ごと・いつもいちばん上。本部・代表は下の人材力のカード） */}
+      <TodayCard card={todayCard} />
       {showHqPeoplePower && <HqPeoplePower />}
       {myDepts && myDepts.length > 0 && (
         <section className="flex flex-wrap gap-2">

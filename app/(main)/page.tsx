@@ -12,6 +12,7 @@ import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
 import { shiftPeriodFor, hhmm } from "@/lib/shifts";
 import { myStoreShiftFlags } from "@/lib/shift-store";
 import { getShellContext } from "@/lib/shell-context";
+import { loadTodayCard, type TodayCard } from "@/lib/home-today";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -74,7 +75,7 @@ export default async function HomePage() {
   const shiftFlags = show.shift && me ? flagsPre : { storeId: null, useShifts: false, useTimecard: false };
 
   // 4つの小窓（日報・タスク・シフト・カレンダー）は互いに独立なので並行で用意する（以前は順番待ちだった）。
-  const [daily, tasks, shiftHome, agenda, myDepts] = await Promise.all([
+  const [daily, tasks, shiftHome, agenda, myDepts, todayCard] = await Promise.all([
     // 「今日の日報」：日報が使える＆本人が社員＆「書かない人」でないときだけ
     (async (): Promise<Parameters<typeof HomeView>[0]["daily"]> => {
       if (!(show.dailyReport && me)) return null;
@@ -151,6 +152,18 @@ export default async function HomePage() {
       return ((data ?? []) as { id: string; name: string; is_member: boolean; is_lead: boolean }[])
         .filter((d) => d.is_member || d.is_lead).map((d) => ({ id: d.id, name: d.name }));
     })(),
+    // 「今日カード」：立場ごとに中身をかえる（いつもいちばん上。失敗してもホームは開く）
+    (async (): Promise<TodayCard> => {
+      if (!me) return null;
+      try {
+        return await loadTodayCard(supabase, {
+          meId: me.id, level, isPart, isRep,
+          storeId: flagsPre.storeId ?? null,
+          useShifts: show.shift && flagsPre.useShifts,
+          storeOn: stateOf(states, "store_page") === "available",
+        });
+      } catch { return null; }
+    })(),
   ]);
 
   // 通知の「許可してください」案内：通知が使える会社の、区分アルバイト以外（社員）にだけ
@@ -175,6 +188,7 @@ export default async function HomePage() {
         shiftHome={shiftHome}
         showHqPeoplePower={showHqPeoplePower}
         myDepts={myDepts}
+        todayCard={todayCard}
       />
     </div>
   );
