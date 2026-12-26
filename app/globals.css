@@ -102,3 +102,12 @@ main [class*="backdrop-blur"]:not(.fixed, .fixed *) {
   padding: 0.25rem 0.75rem;
   color: rgb(255 255 255 / 0.8);
 }
+
+/* 画面の中の小見出し・説明（カードの外にあるもの）：写真の上にじかに置かず、暗い帯の上に。幅は文字の分だけ */
+.dores-label {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0.625rem;
+  background: rgb(10 10 10 / 0.85);
+  padding: 0.2rem 0.65rem;
+}

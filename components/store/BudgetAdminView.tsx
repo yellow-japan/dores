@@ -618,7 +618,7 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-bold text-white/85">店別（売上・営業利益の予実）</h2>
+        <h2 className="dores-label mb-2 text-sm font-bold text-white/90">店別（売上・営業利益の予実）</h2>
         <div className="overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
           <table className="w-full min-w-[760px] text-sm">
             <thead><tr className="bg-white/15 text-xs text-white/75"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上 月の予算</th><th className="px-2 py-2 text-right">日割り予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
