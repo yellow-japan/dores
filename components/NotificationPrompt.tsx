@@ -57,7 +57,7 @@ export default function NotificationPrompt({ vapidPublicKey }: { vapidPublicKey:
   if (!show) return null;
 
   return (
-    <div className="rounded-2xl border border-accent/40 bg-[#2a2212] p-4">
+    <div className="rounded-[18px] border border-accent/40 bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-accent/40 bg-surface-soft text-accent-strong">
           <IconBell className="h-5 w-5" />
