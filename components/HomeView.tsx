@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { IconBell, IconCalendar, IconStore, IconClock, IconTask, IconReport, IconTarget, IconUser, IconChart } from "@/components/icons";
 import DailyReportForm from "@/components/daily/DailyReportForm";
+import DayOffButton from "@/components/daily/DayOffButton";
+import DailyRateCard from "@/components/home/DailyRateCard";
 import HqPeoplePower from "@/components/HqPeoplePower";
 import type { DailyItem, DailyReport } from "@/lib/daily-report";
 import TodayCard from "@/components/home/TodayCard";
@@ -27,9 +29,10 @@ type Props = {
     apps?: boolean; store?: boolean; people?: boolean; recruiting?: boolean; peopleAnalytics?: boolean;
   };
   layout?: HomeWidget[]; // 立場ごとの並び（運営が設定・無ければ既定）
-  daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null; numbers?: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null } | null;
+  daily?: { date: string; items: DailyItem[]; report: DailyReport; canWrite: boolean; isOff?: boolean; stores: { id: string; name: string }[]; defaultStoreId: string | null; numbers?: { sales: number | null; budgetRate: number | null; laborRate: number | null } | null } | null;
   tasks?: { open: number; overdue: number } | null;
   todayCard?: TodayCardT;
+  dailyRate?: { rate: number | null; target: number; basis: "result" | "pure" } | null; // 本部・代表：今月の日報の提出率
   shiftHome?: { big: string; sub: string; asks: number } | null; // シフト小窓（次の出勤・締切・お願い件数）
   agenda?: {
     today: { title: string; time: string; color: string; status: string }[];
@@ -67,7 +70,7 @@ const DEFAULT_LAYOUT: HomeWidget[] = [
   { widget_key: "myPeoplePower", size: "large", enabled: true },
 ];
 
-export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, shiftHome, showHqPeoplePower, myDepts, todayCard = null }: Props) {
+export default function HomeView({ userName, dateStr, unreadCount, latest, show, layout, daily, tasks, agenda, shiftHome, showHqPeoplePower, myDepts, todayCard = null, dailyRate = null }: Props) {
   // 立場の並び順で、使える＆ONの部品だけを集める。tile＝小窓 / block＝横いっぱい。
   const TILE = new Set(["calendar", "myStore", "shift", "task", "apps", "store", "people", "recruiting", "peopleAnalytics"]);
   const visible = (layout && layout.length > 0 ? layout : DEFAULT_LAYOUT)
@@ -138,6 +141,12 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         return daily ? (
           <section className="rounded-2xl border border-line bg-surface p-4 ">
             <div className="mb-2 flex items-center gap-2"><IconReport className="h-5 w-5 text-ink" /><h2 className="text-base font-bold text-ink">今日の日報</h2><span className="ml-auto text-[11px] text-ink-sub">締切 25時</span></div>
+            {!(daily.report && daily.report.status === "submitted") && (
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-soft px-3 py-2">
+                <span className="text-sm text-ink-sub">{daily.isOff ? "今日は休みに登録しています" : "休みの日は押してください"}</span>
+                <DayOffButton date={daily.date} isOff={!!daily.isOff} isToday />
+              </div>
+            )}
             <DailyReportForm compact date={daily.date} items={daily.items} report={daily.report} canWrite={daily.canWrite} stores={daily.stores} defaultStoreId={daily.defaultStoreId} numbers={daily.numbers} />
           </section>
         ) : null;
@@ -179,6 +188,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
       </section>
       {/* 今日カード（立場ごと・いつもいちばん上。本部・代表は下の人材力のカード） */}
       <TodayCard card={todayCard} />
+      {dailyRate && <DailyRateCard rate={dailyRate} />}
       {showHqPeoplePower && <HqPeoplePower />}
       {myDepts && myDepts.length > 0 && (
         <section className="flex flex-wrap gap-2">

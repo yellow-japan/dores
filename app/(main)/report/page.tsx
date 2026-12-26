@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable } from "@/lib/widgets";
 import {
-  getDailySettings, getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, addDays, canReadReports, pickableStores, getMyStoreId,
+  getDailySettings, getDailyItems, getReportForDate, isDailyWriter, isDayOff, jstToday, addDays, canReadReports, pickableStores, getMyStoreId, myWeeklyOff,
 } from "@/lib/daily-report";
+import WeeklyOffEditor from "@/components/daily/WeeklyOffEditor";
 import DailyReportForm from "@/components/daily/DailyReportForm";
 import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
 import DayOffButton from "@/components/daily/DayOffButton";
@@ -66,12 +67,13 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   if (date > today) date = today;
   if (date < floor) date = floor;
 
-  const [report, off, items, stores, myStore] = await Promise.all([
+  const [report, off, items, stores, myStore, weekly] = await Promise.all([
     getReportForDate(supabase, me.id, date),
     isDayOff(supabase, me.id, date),
     getDailyItems(supabase),
     pickableStores(supabase),
     getMyStoreId(supabase, me.id),
+    myWeeklyOff(supabase, me.id),
   ]);
 
   // マスター・店長の段：主所属の店の数字を自動表示（手入力しない）
@@ -84,8 +86,9 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
   const canPrev = date > floor;
   const canNext = date < today;
-  const canWrite = !off; // 窓内はページで保証済み。休みの日は書けない。
-  const reason = off ? "この日は休みに登録されています。「休みを取り消す」と書けます。" : undefined;
+  // 窓内はページで保証済み。休みに登録した日でも書ける（出したら「出した日」として数え、休みの登録は取り消す）。
+  const canWrite = true;
+  const reason = undefined;
 
   return (
     <div className="space-y-5">
@@ -117,11 +120,20 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
       {/* 休みの登録（提出していない日だけ） */}
       {!(report && report.status === "submitted") && (
-        <div className="flex items-center justify-between rounded-xl border border-line bg-surface-soft px-3 py-2.5">
-          <span className="text-sm text-ink-sub">この日は休みでしたか？</span>
-          <DayOffButton date={date} isOff={off} />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-soft px-3 py-2.5">
+          <span className="text-sm text-ink-sub">{off ? "この日は休みに登録しています（書いて出すと、出した日として数えます）。" : date === today ? "今日は休みですか？" : "この日は休みでしたか？"}</span>
+          <DayOffButton date={date} isOff={off} isToday={date === today} />
         </div>
       )}
+
+      {/* 毎週の休み（くり返し） */}
+      <details className="rounded-xl border border-line bg-surface-soft px-3 py-2.5">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-ink">毎週の休み{weekly.length > 0 ? `：${weekly.map((w) => "日月火水木金土"[w]).join("・")}曜日` : "（決まった曜日が休みの人）"}</summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <p className="m-0 text-xs text-ink-sub">押した曜日は、毎週「書かなくてよい日」になります（今日から）。その日に書いて出せば、出した日として数えます。</p>
+          <WeeklyOffEditor initial={weekly} />
+        </div>
+      </details>
 
       {/* 書くフォーム */}
       <section className="rounded-2xl border border-line bg-surface p-4 ">

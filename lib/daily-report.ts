@@ -323,3 +323,39 @@ export async function isDayOff(supabase: SupabaseClient, personId: string, date:
     .maybeSingle();
   return !!data;
 }
+
+// ===== 提出率95%（目標・全体の率・店ごと・まだの人のフォロー） =====
+export type RateSummary = {
+  from: string; to: string; people: number; should_days: number; pure_days: number; result_days: number;
+  pure_rate: number | null; result_rate: number | null; target_rate: number; target_basis: "result" | "pure";
+};
+export async function rateSummary(supabase: SupabaseClient, from: string, to: string): Promise<RateSummary | null> {
+  const { data } = await supabase.rpc("daily_report_rate_summary", { p_from: from, p_to: to });
+  return (data as RateSummary) ?? null;
+}
+export type StoreRate = { store_id: string; store_name: string; people: number; should_days: number; pure_days: number; result_days: number };
+// 店ごとの率（期間の合計）。関数は月ごとに返すので、ここで店ごとに足す。
+export async function storeRates(supabase: SupabaseClient, from: string, to: string): Promise<StoreRate[]> {
+  const { data } = await supabase.rpc("daily_report_store_month_rates", { p_from: from, p_to: to });
+  const m = new Map<string, StoreRate>();
+  for (const r of (data ?? []) as StoreRate[]) {
+    const e = m.get(r.store_id) ?? { store_id: r.store_id, store_name: r.store_name, people: 0, should_days: 0, pure_days: 0, result_days: 0 };
+    e.people = Math.max(e.people, r.people); e.should_days += r.should_days; e.pure_days += r.pure_days; e.result_days += r.result_days;
+    m.set(r.store_id, e);
+  }
+  return [...m.values()];
+}
+export type MissingFollow = { person_id: string; display_name: string; store_name: string | null; followed_at: string | null; followed_by_name: string | null; follow_count: number };
+export async function missingFollow(supabase: SupabaseClient, date: string, storeId?: string): Promise<MissingFollow[]> {
+  const { data } = await supabase.rpc("daily_report_missing_follow", { p_date: date, p_store: storeId ?? null });
+  return (data ?? []) as MissingFollow[];
+}
+// 自分のくり返しの休み（今も続いている曜日）
+export async function myWeeklyOff(supabase: SupabaseClient, personId: string): Promise<number[]> {
+  const { data } = await supabase.from("daily_report_weekly_off").select("weekday").eq("person_id", personId).is("ends_on", null);
+  return ((data ?? []) as { weekday: number }[]).map((r) => r.weekday).sort();
+}
+// 率（%・小数1けた）。分母0なら null。
+export function ratePct(num: number, den: number): number | null {
+  return den > 0 ? Math.round((num / den) * 1000) / 10 : null;
+}

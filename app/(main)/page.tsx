@@ -5,7 +5,7 @@ import { getMe } from "@/lib/data";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { homeShowFor } from "@/lib/home";
 import { getIsPlatformAdmin } from "@/lib/platform";
-import { getDailyItems, getReportForDate, isDailyWriter, isDailyExempt, isDayOff, jstToday, pickableStores, getMyStoreId } from "@/lib/daily-report";
+import { getDailyItems, getReportForDate, isDailyWriter, isDailyExempt, isDayOff, jstToday, pickableStores, getMyStoreId, rateSummary } from "@/lib/daily-report";
 import { canUseTasks, getMyTasks } from "@/lib/tasks";
 import { getHomeAgenda } from "@/lib/calendar";
 import { loadForecast, loadPlQuick, monthStart } from "@/lib/store-page";
@@ -75,7 +75,7 @@ export default async function HomePage() {
   const shiftFlags = show.shift && me ? flagsPre : { storeId: null, useShifts: false, useTimecard: false };
 
   // 4つの小窓（日報・タスク・シフト・カレンダー）は互いに独立なので並行で用意する（以前は順番待ちだった）。
-  const [daily, tasks, shiftHome, agenda, myDepts, todayCard] = await Promise.all([
+  const [daily, tasks, shiftHome, agenda, myDepts, todayCard, dailyRate] = await Promise.all([
     // 「今日の日報」：日報が使える＆本人が社員＆「書かない人」でないときだけ
     (async (): Promise<Parameters<typeof HomeView>[0]["daily"]> => {
       if (!(show.dailyReport && me)) return null;
@@ -95,7 +95,7 @@ export default async function HomePage() {
         const [fc, pl] = await Promise.all([loadForecast(supabase, myStore, ms), loadPlQuick(supabase, myStore, ms)]);
         numbers = { sales: fc.actualToDate, budgetRate: fc.dailyBudgetRate, laborRate: pl?.laborRate ?? null };
       }
-      return { date, items, report, canWrite: !off, stores, defaultStoreId: myStore, numbers };
+      return { date, items, report, canWrite: true, isOff: off, stores, defaultStoreId: myStore, numbers };
     })(),
     // 「タスク」：使える＆社員のときだけ、抱えている数と期限切れ
     (async (): Promise<{ open: number; overdue: number } | null> => {
@@ -164,6 +164,15 @@ export default async function HomePage() {
         });
       } catch { return null; }
     })(),
+    // 「今月の日報 提出率」：本部・代表だけ（今日カードの下に小さく）
+    (async (): Promise<{ rate: number | null; target: number; basis: "result" | "pure" } | null> => {
+      if (!me || !(level >= 6 || isRep) || !widgetAvailable(states, "dailyReport")) return null;
+      const today = jstToday();
+      const s = await rateSummary(supabase, today.slice(0, 8) + "01", today);
+      if (!s || s.should_days === 0) return null;
+      const v = s.target_basis === "pure" ? s.pure_rate : s.result_rate;
+      return { rate: v == null ? null : Number(v), target: Number(s.target_rate), basis: s.target_basis };
+    })(),
   ]);
 
   // 通知の「許可してください」案内：通知が使える会社の、区分アルバイト以外（社員）にだけ
@@ -189,6 +198,7 @@ export default async function HomePage() {
         showHqPeoplePower={showHqPeoplePower}
         myDepts={myDepts}
         todayCard={todayCard}
+        dailyRate={dailyRate}
       />
     </div>
   );

@@ -13,6 +13,8 @@ const TYPES: { type: string; label: string; when: string }[] = [
   { type: "report_comment", label: "日報へのコメント", when: "コメントがついたとき" },
   { type: "shift_deadline", label: "シフトの提出リマインド", when: "締切の前日・2日前（まだの人へ・アルバイトにも）" },
   { type: "shift_changed", label: "シフトの変更", when: "公開後に変わったとき（本人へ・アルバイトにも）" },
+  { type: "daily_missing_lead", label: "日報 まだの人（店長へ）", when: "毎朝（前の日のまだの人をまとめて・時刻は日報の設定で）" },
+  { type: "daily_rate_weekly", label: "先週の日報 提出率（本部へ）", when: "月曜の朝9時" },
 ];
 
 type Row = { type: string; enabled: boolean };

@@ -33,6 +33,8 @@ async function person(t, code, roleName, scope, sid, store) {
   const p = (await one(`insert into people(tenant_id,employee_code,display_name,employment_status,auth_user_id,joined_on) values ($1,$2,$2,'active',$3,current_date) returning id`, [t, code, u])).id
   await q(`insert into role_grants(tenant_id,person_id,role,scope,scope_id,start_on) values ($1,$2,$3,$4,$5,'2026-01-01')`, [t, p, roleName, scope, sid])
   if (store) await q(`insert into assignments(tenant_id,person_id,store_id,assignment_type,start_on) values ($1,$2,$3,'primary','2026-01-01')`, [t, p, store])
+  // 日報を書く人＝雇用区分が社員（提出率と同じ数え方。daily-rate-95）
+  await q(`insert into employment_history(tenant_id,person_id,kind,start_on) values ($1,$2,$3,'2026-01-01')`, [t, p, roleName === 'PART' ? 'part_time' : 'employee'])
   return { u, p }
 }
 const LEA = await person(Y, 'テスト店長', 'LEA', 'store', OY.a, OY.a)
@@ -42,6 +44,8 @@ const HELPB = await person(Y, 'テストたろう', 'PART', 'store', OY.b, OY.b)
 const XMAS = await person(X, 'ほかの本部', 'MAS', 'all', null, null)
 
 const D = '2028-05-10'   // 水曜（平日）
+// 日報の「昨日まだの人」は今日までしか数えないので、テストの「今日」を D にする（daily-rate-95）
+await db.exec(`create or replace function dr_jst_today() returns date language sql stable as $$ select '2028-05-10'::date $$;`)
 const Dy = '2028-05-09'
 await q(`insert into shift_store_setting(store_id,tenant_id,use_shifts,use_timecard,lunch_start,lunch_end,dinner_start,dinner_end) values ($1,$2,true,false,660,840,1080,1380)`, [OY.a, Y])
 await q(`insert into shift_need(store_id,tenant_id,dow_kind,slot,need_count) values ($1,$2,'weekday','lunch',1),($1,$2,'weekday','dinner',3),($1,$2,'holiday','lunch',1),($1,$2,'holiday','dinner',3)`, [OY.a, Y])

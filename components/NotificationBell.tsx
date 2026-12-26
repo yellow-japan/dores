@@ -8,7 +8,7 @@ import { getUnreadCount, getInbox, markNotificationRead, markAllNotificationsRea
 type Item = { type: string; ref: string; title: string; body: string; url: string; sent_at: string; read_at: string | null };
 
 const TYPE_LABEL: Record<string, string> = {
-  daily_missing: "日報", task_due: "タスク", overdue_summary: "期限切れ",
+  daily_missing: "日報", daily_missing_lead: "日報", daily_rate_weekly: "日報", task_due: "タスク", overdue_summary: "期限切れ",
   schedule: "予定", notice: "お知らせ", report_comment: "コメント",
   shift_deadline: "シフト", shift_changed: "シフト",
 };
