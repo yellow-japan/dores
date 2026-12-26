@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import StoreBg from "@/components/store/StoreBg";
@@ -10,6 +10,7 @@ import type {
   Forecast, TodayData, WeekData, MonthSummary, PlQuick, StaffMember, PeopleSummary, MeetingRow, IncomingTransfer,
 } from "@/lib/store-page";
 import type { YLeagueResult } from "@/lib/y-league";
+import { SalesToday, ShiftToday, TodoToday, SphToday, QuickTiles, type QuickLink, type TodaySummary } from "@/components/store/StoreToday";
 
 type StaffListT = { active: StaffMember[]; left: StaffMember[]; incoming?: IncomingTransfer[] };
 type Show = Record<string, boolean>;
@@ -27,6 +28,7 @@ type Data = {
   albyteDecisions?: { note_id: string; type_name: string; held_at: string; decisions: string | null }[];
   turnover?: { series: TurnoverRow[]; reasons: { reason: string; cnt: number }[] } | null;
   sph?: Sph | null;
+  todaySummary?: TodaySummary | null;
 };
 type Sph = { visible?: boolean; days?: number; days_actual?: number; sph_target?: number | null; sph_recent?: number | null; sph_actual?: number | null };
 type TurnoverRow = { month: string; kind: string; denom: number; leavers: number; early: number; avg_tenure: number | null; rate: number | null };
@@ -41,37 +43,29 @@ function shiftMonth(ms: string, n: number): string {
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
 }
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
-function SphStat({ label, value, tone }: { label: string; value?: number | null; tone?: boolean }) {
-  return (
-    <div className={`rounded-xl border px-2 py-1.5 text-center ${tone ? "border-emerald-300/40 bg-emerald-500/10" : "border-white/15 bg-black/25"}`}>
-      <p className="text-[11px] text-white/75">{label}</p>
-      <p className={`text-base font-black ${tone ? "text-emerald-100" : "text-amber-100"}`}>{value == null ? "—" : yen(value)}</p>
-    </div>
-  );
-}
 
 function Card({ title, icon, children, note }: { title: string; icon?: string; children: React.ReactNode; note?: string }) {
   return (
-    <section className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
-      <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-white">
+    <section className="rounded-[18px] bg-[#FFF8F0] p-4 text-[#1A1A1A] shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#1A1A1A]">
         {icon && <span aria-hidden>{icon}</span>}{title}
       </h2>
       {children}
-      {note && <p className="mt-2 text-xs text-white/45">{note}</p>}
+      {note && <p className="mt-2 text-xs text-[#5E5E5E]">{note}</p>}
     </section>
   );
 }
 function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "good" | "warn" | "plain" }) {
-  const c = tone === "good" ? "text-emerald-300" : tone === "warn" ? "text-amber-300" : "text-white";
+  const c = tone === "good" ? "text-[#4E6B2E]" : tone === "warn" ? "text-[#A6470A]" : "text-[#1A1A1A]";
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/10 p-3">
-      <div className="text-xs text-white/55">{label}</div>
+    <div className="rounded-xl bg-[#FFEEDB] p-3">
+      <div className="text-xs text-[#5E5E5E]">{label}</div>
       <div className={`text-xl font-bold ${c}`}>{value}</div>
-      {sub != null && <div className="mt-0.5 text-xs text-white/50">{sub}</div>}
+      {sub != null && <div className="mt-0.5 text-xs text-[#5E5E5E]">{sub}</div>}
     </div>
   );
 }
-const Empty = ({ what }: { what?: string }) => <p className="text-sm text-white/45">{what ?? "まだデータがありません"}</p>;
+const Empty = ({ what }: { what?: string }) => <p className="text-sm text-[#5E5E5E]">{what ?? "まだデータがありません"}</p>;
 
 const RESIGN_REASON: Record<string, string> = {
   jiko: "自己都合", gakugyo: "学業・就職", tenkyo: "転居", renraku: "連絡が取れない", sonota: "その他", unknown: "不明",
@@ -105,20 +99,20 @@ function StoreTurnoverCard({ turnover }: { turnover: { series: TurnoverRow[]; re
         <Stat label="早期退職（3か月以内・12か月）" value={`${earlyTotal}人`} />
         <Stat label="平均在籍（辞めた人）" value={avgTenure != null ? `${avgTenure}日` : "—"} />
       </div>
-      <div className="mt-3 text-xs text-white/55">12か月の推移</div>
+      <div className="mt-3 text-xs text-[#5E5E5E]">12か月の推移</div>
       <div className="mt-1 flex items-end gap-1" style={{ height: 70 }}>
         {rows.map((r) => (
           <div key={r.month} className="flex flex-1 flex-col items-center justify-end" title={`${ymLabel(r.month)} ${r.rate ?? 0}% (${r.leavers}/${r.denom})`}>
             <div className="w-full rounded-t bg-amber-400" style={{ height: `${Math.round(((r.rate ?? 0) / maxRate) * 56)}px`, minHeight: r.rate ? 2 : 0 }} />
-            <span className="mt-0.5 text-[9px] text-white/40">{ymLabel(r.month).replace("月", "")}</span>
+            <span className="mt-0.5 text-[9px] text-[#5E5E5E]">{ymLabel(r.month).replace("月", "")}</span>
           </div>
         ))}
       </div>
-      <div className="mt-3 text-xs text-white/55">辞めた理由（12か月・{totalLeavers}人）</div>
+      <div className="mt-3 text-xs text-[#5E5E5E]">辞めた理由（12か月・{totalLeavers}人）</div>
       {turnover.reasons.length === 0 ? (
-        <p className="mt-1 text-sm text-white/45">まだありません。</p>
+        <p className="mt-1 text-sm text-[#5E5E5E]">まだありません。</p>
       ) : (
-        <ul className="mt-1 space-y-0.5 text-sm text-white/85">
+        <ul className="mt-1 space-y-0.5 text-sm text-[#333333]">
           {turnover.reasons.sort((a, b) => b.cnt - a.cnt).map((r) => (
             <li key={r.reason} className="flex justify-between"><span>{RESIGN_REASON[r.reason] ?? r.reason}</span><b>{r.cnt}人</b></li>
           ))}
@@ -174,12 +168,21 @@ export default function StorePageView(props: {
   const router = useRouter();
   const [tab, setTab] = useState(props.tab);
   const selectedStore = stores.find((s) => s.id === selectedId);
-  const [areaFilter, setAreaFilter] = useState<string>(selectedStore?.area_id ?? "all");
+  const [sheet, setSheet] = useState(false);
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  const [tabsFixed, setTabsFixed] = useState(false);
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    // ヘッダー（約72px）の下に隠れたら固定のタブを出す
+    const io = new IntersectionObserver(([e]) => setTabsFixed(!e.isIntersecting && e.boundingClientRect.top < 72), { rootMargin: "-72px 0px 0px 0px", threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isStaffView]);
 
   // 部品が1つも出ないタブは出さない
   const TABS = [
     { k: "today", label: "今日", on: show.salesDaily || show.todayTasks || show.dailyReport },
-    { k: "week", label: "今週", on: show.salesWeek || show.weekKpi },
     { k: "month", label: "今月", on: show.pl || show.yleague || show.budget || show.target || show.salesCalendar },
     { k: "people", label: "人材", on: show.staffList || show.peoplePower },
     { k: "meeting", label: "ミーティング", on: show.meeting },
@@ -187,53 +190,58 @@ export default function StorePageView(props: {
   // いま選んでいるタブが無くなっていたら、先頭の出せるタブにする
   const curTab = TABS.some((t) => t.k === tab) ? tab : (TABS[0]?.k ?? "today");
 
-  const selClass = "rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-white";
   const isPrimary = selectedId === primaryStoreId;
-  // 本部：エリア（店がある分だけ）＋店舗のプルダウン。個人：担当店舗の表記。
-  const areaIdsWithStores = new Set(stores.map((s) => s.area_id).filter(Boolean) as string[]);
-  const areaOptions = areas.filter((a) => areaIdsWithStores.has(a.id));
-  const storesInArea = areaFilter === "all" ? stores : stores.filter((s) => s.area_id === areaFilter);
 
+  // 店の名前の行（クリーム色のカード）＋「店を変える」（エリアごとの一覧を下から出す）
+  const areaName = areas.find((a) => a.id === selectedStore?.area_id)?.name ?? null;
+  const dateText = (() => { const t = props.today ?? ""; if (!t) return ""; const d = new Date(t + "T00:00:00Z"); return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日（${DOW[d.getUTCDay()]}）`; })();
+  const canSwitch = stores.length > 1 || isMas;
   const header = (
-    <div className="mb-4">
-      {showOverviewLink && (
-        <Link href="/store" className="mb-1 inline-block text-sm text-white/70 hover:text-white">← 全店一覧</Link>
-      )}
-      {isMas ? (
-        <>
-          <div className="text-sm text-white/55">店舗一覧</div>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className={selClass}>
-              <option value="all">全エリア</option>
-              {areaOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
-            <select value={storesInArea.some((s) => s.id === selectedId) ? selectedId : ""}
-              onChange={(e) => e.target.value && router.push(`/store?s=${e.target.value}`)} className={selClass}>
-              {!storesInArea.some((s) => s.id === selectedId) && <option value="">店舗を選ぶ</option>}
-              {storesInArea.map((s) => <option key={s.id} value={s.id}>{s.name}{s.status === "preparing" ? "（オープン前）" : ""}</option>)}
-            </select>
-            <Link href="/store/new" className="rounded-lg border border-white/20 bg-white/10 px-3 py-1 text-sm font-bold text-white hover:bg-white/20">＋店舗を追加</Link>
-          </div>
-          <h1 className="mt-2 text-2xl font-bold text-white">{storeName}</h1>
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-2 text-sm text-white/55">
-            <span>{isPrimary ? "担当店舗" : "店舗"}</span>
-            {stores.length > 1 && (
-              <select value={selectedId} onChange={(e) => router.push(`/store?s=${e.target.value}`)} className={selClass}>
-                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.id === primaryStoreId ? "（担当）" : ""}{s.status === "preparing" ? "（オープン前）" : ""}</option>)}
-              </select>
-            )}
-          </div>
-          <h1 className="mt-1 text-2xl font-bold text-white">{storeName}</h1>
-        </>
-      )}
+    <div className="mb-3 flex flex-col gap-2.5 rounded-[18px] bg-[#FFF8F0] px-3.5 py-3 text-[#1A1A1A] shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-xs text-[#5E5E5E]">{dateText}{areaName ? `・${areaName}` : ""}{isPrimary && !isMas ? "・担当店舗" : ""}</span>
+          <h1 className="m-0 truncate text-[26px] font-semibold tracking-wide" style={{ fontFamily: "'EB Garamond', 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif" }}>{storeName}</h1>
+        </div>
+        {canSwitch && (
+          <button onClick={() => setSheet(true)} className="min-h-11 flex-none rounded-xl border border-[rgba(91,41,8,0.2)] bg-[#FFEEDB] px-3 text-[13px] font-bold">店を変える ▾</button>
+        )}
+      </div>
+      {showOverviewLink && <Link href="/store" className="-mt-1 self-start text-xs font-bold text-[#A6470A]">‹ 全店一覧</Link>}
+    </div>
+  );
+  // 店を変える（ボトムシート）：エリアごとの店
+  const sheetView = sheet && (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50" onClick={() => setSheet(false)}>
+      <div className="max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-[#FFF8F0] px-4 pb-8 pt-3 text-[#1A1A1A]" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#E8CDB0]" aria-hidden="true" />
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-lg font-bold">店を変える</span>
+          <button onClick={() => setSheet(false)} className="min-h-11 rounded-xl px-3 text-sm text-[#5E5E5E]">とじる</button>
+        </div>
+        {[...areas.filter((a) => stores.some((s) => s.area_id === a.id)), ...(stores.some((s) => !s.area_id || !areas.some((a) => a.id === s.area_id)) ? [{ id: "", name: "エリアなし" }] : [])].map((a) => {
+          const list = stores.filter((s) => (a.id ? s.area_id === a.id : !s.area_id || !areas.some((x) => x.id === s.area_id)));
+          return (
+            <div key={a.id || "none"} className="mb-3">
+              <div className="mb-1 text-xs font-bold text-[#5E5E5E]">{a.name}</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {list.map((st) => (
+                  <button key={st.id} onClick={() => { setSheet(false); router.push(`/store?s=${st.id}`); }}
+                    className={`min-h-11 rounded-xl px-2.5 text-left text-sm font-bold ${st.id === selectedId ? "bg-[#DB6010] text-white" : "bg-[#FFEEDB]"}`}>
+                    {st.name}{st.id === primaryStoreId ? "（担当）" : ""}{st.status === "preparing" ? "（オープン前）" : ""}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        {isMas && <Link href="/store/new" className="mt-1 flex min-h-11 items-center justify-center rounded-xl border border-[#DB6010] text-sm font-bold text-[#A6470A]">＋ 店舗を追加</Link>}
+      </div>
     </div>
   );
 
   const footerNote = (
-    <p className="mt-4 px-1 text-xs leading-relaxed text-white/45">
+    <p className="mt-4 rounded-xl bg-[#FFF8F0]/90 px-3 py-2.5 text-[11px] leading-relaxed text-[#333333]">
       見られる範囲：アルバイト＝自店のシフトだけ／トップドリーマー・社員＝自店の KPI・人件費率・原価率・PL（社員以上はほかの店も）／店長・スーパーバイザー・本部。
     </p>
   );
@@ -244,13 +252,15 @@ export default function StorePageView(props: {
       <div className="mx-auto max-w-md px-4 pb-28 pt-4">
         <StoreBg />
         {header}
-        <Card title="お店の決まったこと" icon="📋" note="売上・KPI・PLは出ません（自店のシフトはシフト機能ができてから）。">
+        {sheetView}
+        {data.todaySummary?.shift && <div className="mb-4"><ShiftToday sh={data.todaySummary.shift} href={`/shift?s=${selectedId}`} /></div>}
+        <Card title="お店の決まったこと" icon="📋" note="売上・KPI・PLは出ません。">
           {(data.albyteDecisions ?? []).length === 0 ? <Empty what="共有された決まったことはまだありません" /> : (
             <ul className="space-y-2">
               {data.albyteDecisions!.map((d) => (
-                <li key={d.note_id} className="rounded-xl border border-white/10 bg-white/10 p-3">
-                  <div className="text-xs text-white/50">{md(d.held_at.slice(0, 10))}・{d.type_name}</div>
-                  <div className="text-sm text-white/90">{d.decisions || "—"}</div>
+                <li key={d.note_id} className="rounded-xl border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] p-3">
+                  <div className="text-xs text-[#5E5E5E]">{md(d.held_at.slice(0, 10))}・{d.type_name}</div>
+                  <div className="text-sm text-[#333333]">{d.decisions || "—"}</div>
                 </li>
               ))}
             </ul>
@@ -262,65 +272,69 @@ export default function StorePageView(props: {
   }
 
   const fc = data.forecast;
-  return (
-    <div className="mx-auto max-w-md px-4 pb-28 pt-4">
-      <StoreBg />
-      {header}
-
-      {/* タブ */}
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+  const monthName = monthLabel(props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")).replace(/^\d+年/, "");
+  // よく使うボタン（見られる人の決まりどおり、使えないものは出さない）
+  const nav = props.shiftNav;
+  const quick: QuickLink[] = [
+    ...(nav?.shiftsFeature && nav.useShifts ? [{ label: "シフト表", href: `/shift?s=${selectedId}` }, { label: "シフトを作る", href: `/shift/build?s=${selectedId}` }] : []),
+    ...(nav?.shiftsFeature && !nav.useShifts ? [{ label: "シフト（まだオフ）", href: `/shift/settings?s=${selectedId}` }] : []),
+    ...(nav?.timecardFeature && nav.useTimecard ? [{ label: "タイムカード", href: `/timecard?s=${selectedId}` }] : []),
+    ...(canBudget && show.budgetAdmin ? [{ label: "予算", href: `/store/budget?s=${selectedId}` }] : []),
+    ...(canTarget ? [{ label: "目標", href: `/store/target?s=${selectedId}` }] : []),
+    ...(canBudget || canTarget ? [{ label: "定休日", href: `/store/closed-days?s=${selectedId}` }] : []),
+    ...(nav ? [{ label: "店の設定", href: `/shift/settings?s=${selectedId}` }] : []),
+  ];
+  const ts = data.todaySummary;
+  const tabBar = (
+    <div className="rounded-[14px] bg-[#FFF8F0] p-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+      <div className="flex gap-1 rounded-xl bg-[#F7E3CC] p-1" role="tablist" aria-label="店舗ページのタブ">
         {TABS.map((t) => (
-          <button
-            key={t.k} onClick={() => setTab(t.k)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
-              curTab === t.k ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"
-            }`}
-          >{t.label}</button>
+          <button key={t.k} onClick={() => setTab(t.k)} role="tab" aria-selected={curTab === t.k}
+            className={`min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-[9px] px-1 text-xs font-bold text-[#1A1A1A] sm:text-[13px] ${curTab === t.k ? "bg-[#FFF8F0] shadow-sm" : ""}`}>{t.label}</button>
         ))}
       </div>
+    </div>
+  );
+  const shiftHref = nav ? `/shift/build?s=${selectedId}` : `/shift?s=${selectedId}`;
+  return (
+    <div className="mx-auto max-w-md px-4 pb-28 pt-4 md:max-w-3xl">
+      <StoreBg />
+      {header}
+      {sheetView}
 
-      {/* シフト・タイムカードの入口（店長以上だけ） */}
-      {props.shiftNav && (props.shiftNav.shiftsFeature || props.shiftNav.timecardFeature) && (
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {props.shiftNav.shiftsFeature && (props.shiftNav.useShifts
-            ? <Link href={`/shift/manage?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">シフト</Link>
-            : <Link href={`/shift/settings?s=${selectedId}`} className="rounded-lg border border-amber-300/40 bg-amber-400/10 px-3 py-1.5 text-sm text-amber-100">シフト（まだオフ）</Link>)}
-          {props.shiftNav.shiftsFeature && props.shiftNav.useShifts && <Link href={`/shift/build?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">シフト表</Link>}
-          {props.shiftNav.timecardFeature && props.shiftNav.useTimecard && <Link href={`/timecard?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">タイムカード</Link>}
-          <Link href={`/shift/settings?s=${selectedId}`} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">店の設定</Link>
-        </div>
-      )}
+      {/* タブ（スクロールしても上に残る）。外側の箱が overflow-x-hidden なので CSS の sticky が効かない →
+          タブが画面の上に隠れたら、同じタブを画面の上（ヘッダーの下）に固定して出す */}
+      <div ref={tabsRef} className="mb-3">{tabBar}</div>
+      {tabsFixed && <div className="fixed inset-x-0 top-[72px] z-40 mx-auto max-w-md px-4 md:max-w-3xl">{tabBar}</div>}
 
       {props.preview && (
-        <div className="mb-3 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+        <div className="mb-3 rounded-xl bg-[#FBDDC0] px-3 py-2 text-xs text-[#7E3507]">
           準備中のプレビューです（数字が見える人にだけ表示）。正式に使えるようにするには、運営→開発と反映で「店舗ページ」を使えるにしてください。
         </div>
       )}
 
-      {/* 人時売上シミュレーター（今日・今月タブに入口＋サマリー） */}
-      {show.laborSim && ["today", "month"].includes(curTab) && (
-        <div className="mb-3 rounded-2xl border border-amber-300/40 bg-amber-400/15 px-4 py-3">
-          <Link href={`/labor?s=${selectedId}`} className="flex items-center justify-between hover:opacity-90">
-            <span className="font-bold text-amber-100">🕒 人時売上（{monthLabel(props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : ""))}）</span>
-            <span className="text-amber-200/70">シミュレーターを開く ›</span>
-          </Link>
-          {data.sph && data.sph.visible !== false && (data.sph.days ?? 0) > 0 ? (
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              <SphStat label="予測（目標）" value={data.sph.sph_target} />
-              <SphStat label="予測（直近4週平均）" value={data.sph.sph_recent} />
-              <SphStat label={`実績（今日まで${data.sph.days_actual ? `・${data.sph.days_actual}日` : ""}）`} value={data.sph.sph_actual} tone />
-            </div>
-          ) : (
-            <p className="mt-2 text-xs text-amber-100/80">この月はまだシフトが入っていません。シミュレーターでシフトを入れると、予測（目標／直近4週同曜日平均）と実績の人時売上が出ます。</p>
-          )}
+      {/* 今日 */}
+      {curTab === "today" && (
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-4">
+          <div className="flex flex-col gap-3 md:gap-4">
+            {show.salesDaily && ts?.sales && <SalesToday s={ts.sales} fc={show.forecast ? fc : null} closed={ts.closed} />}
+            <div className="hidden md:block">{show.laborSim && <SphToday sph={data.sph} monthLabel={monthName} href={`/labor?s=${selectedId}`} />}</div>
+          </div>
+          <div className="flex flex-col gap-3 md:gap-4">
+            {ts?.shift && <ShiftToday sh={ts.shift} href={shiftHref} />}
+            {(show.todayTasks || ts?.can_manage) && ts && <TodoToday todo={ts.todo} />}
+          </div>
+          <div className="md:hidden">{show.laborSim && <SphToday sph={data.sph} monthLabel={monthName} href={`/labor?s=${selectedId}`} />}</div>
+          <div className="md:col-span-2"><QuickTiles links={quick} /></div>
         </div>
       )}
 
-      {/* 最上部：今月の着地予想（今日/今週で出す。今月タブは選んだ月のバナーを中で出す） */}
-      {show.forecast && fc && ["today", "week"].includes(curTab) && <ForecastCard fc={fc} label="今月" />}
+      {/* 人時売上（今月タブ） */}
+      {show.laborSim && curTab === "month" && (
+        <div className="mb-3"><SphToday sph={data.sph} monthLabel={monthName} href={`/labor?s=${selectedId}`} /></div>
+      )}
 
       <div className="space-y-4">
-        {curTab === "today" && <TodayTab show={show} data={data} />}
         {curTab === "week" && <WeekTab show={show} data={data} />}
         {curTab === "month" && <MonthTab show={show} data={data} selectedId={selectedId} month={props.selectedMonth ?? (props.today ? props.today.slice(0, 7) + "-01" : "")} />}
         {curTab === "people" && <PeopleTab show={show} data={data} storeId={selectedId} canRetire={props.canRetire === true} today={props.today ?? ""} />}
@@ -331,58 +345,17 @@ export default function StorePageView(props: {
       {curTab === "month" && (canBudget || canTarget) && (() => {
         const mq = props.selectedMonth ? `&m=${props.selectedMonth.slice(0, 7)}` : "";
         return (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {canBudget && show.budgetAdmin && <Link href={`/store/budget?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">予算を入力（本部）</Link>}
-            {canTarget && <Link href={`/store/target?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">目標売上を入力（店長）</Link>}
-            {(canBudget || canTarget) && <Link href={`/store/closed-days?s=${selectedId}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">定休日</Link>}
-            {show.pl && <Link href={`/store/pl?s=${selectedId}${mq}`} className="rounded-full border border-white/15 bg-black/30 px-4 py-2 text-sm text-white">PLを入力/貼り付け</Link>}
+          <div className="mt-4 flex flex-wrap gap-2 rounded-[18px] bg-[#FFF8F0] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+            {canBudget && show.budgetAdmin && <Link href={`/store/budget?s=${selectedId}${mq}`} className="rounded-full border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-4 py-2 text-sm text-[#1A1A1A]">予算を入力（本部）</Link>}
+            {canTarget && <Link href={`/store/target?s=${selectedId}${mq}`} className="rounded-full border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-4 py-2 text-sm text-[#1A1A1A]">目標売上を入力（店長）</Link>}
+            {(canBudget || canTarget) && <Link href={`/store/closed-days?s=${selectedId}`} className="rounded-full border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-4 py-2 text-sm text-[#1A1A1A]">定休日</Link>}
+            {show.pl && <Link href={`/store/pl?s=${selectedId}${mq}`} className="rounded-full border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-4 py-2 text-sm text-[#1A1A1A]">PLを入力/貼り付け</Link>}
           </div>
         );
       })()}
 
       {footerNote}
     </div>
-  );
-}
-
-// ================= 今日 =================
-function TodayTab({ show, data }: { show: Show; data: Data }) {
-  const t = data.today;
-  return (
-    <>
-      {show.salesDaily && (
-        <Card title="昨日の売上" icon="📊" note="ダイニーは翌日に反映されます。">
-          {!t?.yData ? <Empty /> : (
-            <div className="grid grid-cols-2 gap-2">
-              <Stat label="売上（税抜）" value={yen(t.yData.net_sales)} sub={`${t.yesterday.slice(5).replace("-", "/")}`} />
-              <Stat label="予算比" value={pct(t.yBudgetRate)} tone={(t.yBudgetRate ?? 0) >= 1 ? "good" : "warn"} />
-              <Stat label="目標比" value={pct(t.yTargetRate)} tone="plain" />
-              <Stat label="今日の予算" value={yen(t.todayBudget)} />
-            </div>
-          )}
-        </Card>
-      )}
-      {show.dailyReport && (
-        <Card title="昨日の日報" icon="📝">
-          {!t?.report ? <Empty what="昨日の日報はまだありません" /> : (
-            <div className="space-y-1 text-sm text-white/85">
-              <div className="flex justify-between"><span>営業クオリティ</span><b>{t.report.quality ?? "—"}</b></div>
-              <div className="flex justify-between"><span>提出</span><b>{t.report.submitted} 件</b></div>
-            </div>
-          )}
-        </Card>
-      )}
-      {show.todayTasks && (
-        <Card title="今日のタスク・予定" icon="✓">
-          {!t?.tasks ? <Empty /> : (
-            <div className="space-y-1 text-sm text-white/85">
-              <div className="flex justify-between"><span>期限切れ</span><b className={t.tasks.overdue > 0 ? "text-amber-300" : ""}>{t.tasks.overdue} 件</b></div>
-              <div className="flex justify-between"><span>今日まで</span><b>{t.tasks.dueToday} 件</b></div>
-            </div>
-          )}
-        </Card>
-      )}
-    </>
   );
 }
 
@@ -401,15 +374,15 @@ function WeekTab({ show, data }: { show: Show; data: Data }) {
                 {w.days.map((d) => (
                   <div key={d.date} className="flex flex-1 flex-col items-center justify-end gap-1">
                     <div
-                      className={`w-full rounded-md ${d.date === todayYmd ? "bg-amber-400" : "bg-white/25"}`}
+                      className={`w-full rounded-md ${d.date === todayYmd ? "bg-amber-400" : "bg-[#E8CDB0]"}`}
                       style={{ height: `${Math.max(4, ((d.sales ?? 0) / maxSales) * 100)}%` }}
                     />
-                    <span className="text-xs text-white/60">{DOW[d.dow]}</span>
+                    <span className="text-xs text-[#5E5E5E]">{DOW[d.dow]}</span>
                   </div>
                 ))}
               </div>
               <div className="mt-2 text-sm">
-                予算比 <b className="text-emerald-300">{pct(w.budgetRate)}</b>　前年比 <b className="text-emerald-300">{pct(w.lastYearRate)}</b>
+                予算比 <b className="text-[#4E6B2E]">{pct(w.budgetRate)}</b>　前年比 <b className="text-[#4E6B2E]">{pct(w.lastYearRate)}</b>
               </div>
             </>
           )}
@@ -439,15 +412,15 @@ function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; s
   const curMonth = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7) + "-01";
   const isCurrent = month === curMonth;
   const go = (n: number) => router.push(`/store?s=${selectedId}&tab=month&m=${shiftMonth(month, n).slice(0, 7)}`);
-  const btn = "rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white";
+  const btn = "min-h-11 min-w-11 rounded-lg border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-3 text-[#1A1A1A]";
   return (
     <>
       {/* 月ナビ（過去・これからの月を見る） */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 rounded-[18px] bg-[#FFF8F0] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
         <button onClick={() => go(-1)} className={btn} aria-label="前の月">◀</button>
-        <span className="min-w-[88px] text-center font-bold text-white">{month ? monthLabel(month) : ""}</span>
+        <span className="min-w-[88px] text-center font-bold text-[#1A1A1A]">{month ? monthLabel(month) : ""}</span>
         <button onClick={() => go(1)} className={btn} aria-label="次の月">▶</button>
-        {!isCurrent && <button onClick={() => router.push(`/store?s=${selectedId}&tab=month`)} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">今月</button>}
+        {!isCurrent && <button onClick={() => router.push(`/store?s=${selectedId}&tab=month`)} className="rounded-lg border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-3 py-1.5 text-sm text-[#333333]">今月</button>}
       </div>
 
       {/* 選んだ月の着地予想（過去の月は確定の実績） */}
@@ -456,7 +429,7 @@ function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; s
       {show.budget && (
         <Card title="予算と日割り" icon="📊">
           {!m ? <Empty /> : (
-            <div className="space-y-2 text-sm text-white/85">
+            <div className="space-y-2 text-sm text-[#333333]">
               <div className="flex justify-between"><span>予算達成（{fc ? md(fc.throughDate) : ""}まで）</span><b>{pct(m.achievement)}</b></div>
               <div className="flex justify-between"><span>{isCurrent ? "着地見込み" : "実績"}</span><b>{pct(m.forecastRate)}</b></div>
               <div className="flex justify-between"><span>前年比</span><b>{pct(m.lastYearRate)}</b></div>
@@ -482,13 +455,13 @@ function MonthTab({ show, data, selectedId, month }: { show: Show; data: Data; s
       )}
       {show.peoplePower && pp && (
         <Card title="人材" icon="👥">
-          <div className="flex items-center justify-between text-sm text-white/85">
+          <div className="flex items-center justify-between text-sm text-[#333333]">
             <span>アルバイト</span><b className="text-xl">{pp.partCount}人</b>
           </div>
           <RankBar comp={pp.rankComposition} />
-          <div className="mt-2 space-y-1 text-sm text-white/85">
+          <div className="mt-2 space-y-1 text-sm text-[#333333]">
             <div className="flex justify-between"><span>今月の採用</span><b>{pp.hiredThisMonth}人</b></div>
-            <div className="flex justify-between"><span>人材力（平均）</span><span className="text-white/50">準備中</span></div>
+            <div className="flex justify-between"><span>人材力（平均）</span><span className="text-[#5E5E5E]">準備中</span></div>
           </div>
         </Card>
       )}
@@ -504,7 +477,7 @@ function RankBar({ comp }: { comp: { rank: string; count: number }[] }) {
       <div className="mt-2 flex h-2 overflow-hidden rounded-full">
         {comp.map((c, i) => <div key={c.rank} className={colors[i % colors.length]} style={{ width: `${(c.count / total) * 100}%` }} />)}
       </div>
-      <div className="mt-1 text-xs text-white/55">{comp.map((c) => `${c.rank}${c.count}`).join("・") || "—"}</div>
+      <div className="mt-1 text-xs text-[#5E5E5E]">{comp.map((c) => `${c.rank}${c.count}`).join("・") || "—"}</div>
     </>
   );
 }
@@ -513,10 +486,10 @@ function YLeagueCard({ yl }: { yl: YLeagueResult }) {
   return (
     <Card title="Yリーグ（200点）" icon="◎" note="完成形は200点。項目は段階的に解放（🔒＝まだ）。">
       <div className="flex items-end justify-between">
-        <span className="text-sm text-white/70">解放ずみの項目で</span>
-        <span className="text-2xl font-extrabold text-white">{yl.total_earned} <span className="text-sm text-white/55">/ {yl.unlocked_max}点</span></span>
+        <span className="text-sm text-[#333333]">解放ずみの項目で</span>
+        <span className="text-2xl font-extrabold text-[#1A1A1A]">{yl.total_earned} <span className="text-sm text-[#5E5E5E]">/ {yl.unlocked_max}点</span></span>
       </div>
-      <div className="my-2 h-2 overflow-hidden rounded-full bg-white/10">
+      <div className="my-2 h-2 overflow-hidden rounded-full bg-[#FFEEDB]">
         <div className="h-full rounded-full bg-amber-400" style={{ width: `${yl.unlocked_max ? (yl.total_earned / yl.unlocked_max) * 100 : 0}%` }} />
       </div>
       <ul className="divide-y divide-white/10">
@@ -526,13 +499,13 @@ function YLeagueCard({ yl }: { yl: YLeagueResult }) {
           return (
             <li key={c.code} className="py-2">
               <div className="flex items-center justify-between">
-                <span className={`font-medium ${locked ? "text-white/45" : "text-white"}`}>{locked && "🔒 "}{c.name}</span>
-                <b className={locked ? "text-white/45" : "text-white"}>{locked ? `${c.max_points}点` : `${c.earned} / ${c.unlocked_max}`}</b>
+                <span className={`font-medium ${locked ? "text-[#5E5E5E]" : "text-[#1A1A1A]"}`}>{locked && "🔒 "}{c.name}</span>
+                <b className={locked ? "text-[#5E5E5E]" : "text-[#1A1A1A]"}>{locked ? `${c.max_points}点` : `${c.earned} / ${c.unlocked_max}`}</b>
               </div>
               {locked ? (
-                <div className="text-xs text-white/40">まだ解放されていない</div>
+                <div className="text-xs text-[#5E5E5E]">まだ解放されていない</div>
               ) : (
-                <div className="text-xs text-white/55">{scoredItems.map((i) => `${i.name.replace(/^.*?\s/, "")}${i.points}/${i.max_points}`).join("・")}</div>
+                <div className="text-xs text-[#5E5E5E]">{scoredItems.map((i) => `${i.name.replace(/^.*?\s/, "")}${i.points}/${i.max_points}`).join("・")}</div>
               )}
             </li>
           );
@@ -563,15 +536,15 @@ function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data
                   <li key={m.person_id} className="flex items-center justify-between gap-2 py-2.5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-white">{m.name}</span>
+                        <span className="font-medium text-[#1A1A1A]">{m.name}</span>
                         {m.isNew && <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-black">NEW 採用</span>}
-                        {m.pending && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">退職予定 {m.pending.replaceAll("-", "/")}</span>}
+                        {m.pending && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-[#A6470A]">退職予定 {m.pending.replaceAll("-", "/")}</span>}
                         {m.transfer && <TransferCancelBadge reservationId={m.transfer.id} label={`${m.transfer.on.slice(5).replaceAll("-", "/")}〜 ${m.transfer.toName}へ`} canCancel={!!canRetire} />}
                       </div>
-                      <div className="text-xs text-white/55">{m.position ? m.position + "・" : ""}入店 {m.joined_on ?? "—"}</div>
+                      <div className="text-xs text-[#5E5E5E]">{m.position ? m.position + "・" : ""}入店 {m.joined_on ?? "—"}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {m.rank && <span className="rounded-full border border-white/15 bg-black/25 px-2.5 py-1 text-xs text-white/80">{m.rank}</span>}
+                      {m.rank && <span className="rounded-full border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] px-2.5 py-1 text-xs text-[#333333]">{m.rank}</span>}
                       {canRetire && !m.pending && !m.transfer && <TransferPartButton personId={m.person_id} name={m.name} storeId={storeId} today={today ?? ""} />}
                       {canRetire && !m.pending && <RetirePartButton personId={m.person_id} name={m.name} storeId={storeId} today={today ?? ""} />}
                     </div>
@@ -580,19 +553,19 @@ function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data
                 {list.length === 0 && <Empty what="該当する人がいません" />}
               </ul>
               {filter === "all" && (staff.incoming ?? []).length > 0 && (
-                <div className="mt-3 border-t border-white/10 pt-2">
-                  <div className="text-xs text-white/55">これから移ってくる予定（まだ人数には数えません）</div>
+                <div className="mt-3 border-t border-[rgba(91,41,8,0.14)] pt-2">
+                  <div className="text-xs text-[#5E5E5E]">これから移ってくる予定（まだ人数には数えません）</div>
                   <ul className="mt-1 space-y-1">
                     {(staff.incoming ?? []).map((t) => (
-                      <li key={t.reservationId} className="flex items-center justify-between gap-2 text-sm text-white/55">
-                        <span><span className="text-white/80">{t.name}</span>　<span className="text-[11px]">{t.effectiveOn.slice(5).replaceAll("-", "/")}〜 {t.fromStoreName ?? "別の店"}から</span></span>
+                      <li key={t.reservationId} className="flex items-center justify-between gap-2 text-sm text-[#5E5E5E]">
+                        <span><span className="text-[#333333]">{t.name}</span>　<span className="text-[11px]">{t.effectiveOn.slice(5).replaceAll("-", "/")}〜 {t.fromStoreName ?? "別の店"}から</span></span>
                         {canRetire && <TransferCancelBadge reservationId={t.reservationId} label="取り消す" canCancel plain />}
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-              {staff.left.length > 0 && <div className="mt-2 text-xs text-white/45">退職者・異動：{staff.left.length}人</div>}
+              {staff.left.length > 0 && <div className="mt-2 text-xs text-[#5E5E5E]">退職者・異動：{staff.left.length}人</div>}
             </>
           )}
         </Card>
@@ -602,12 +575,12 @@ function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data
           {!pp ? <Empty /> : (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <Stat label="人材力（平均）" value={<span className="text-white/50">準備中</span>} />
+                <Stat label="人材力（平均）" value={<span className="text-[#5E5E5E]">準備中</span>} />
                 <Stat label="社員" value={`${pp.employeeCount}人`} />
                 <Stat label="アルバイト" value={`${pp.partCount}人`} />
                 <Stat label="ランクアップ" value={pp.rankUpThisSeason == null ? "準備中" : `${pp.rankUpThisSeason}人`} sub="この期" tone="good" />
               </div>
-              <div className="mt-3 text-sm text-white/70">ランク構成</div>
+              <div className="mt-3 text-sm text-[#333333]">ランク構成</div>
               <RankBar comp={pp.rankComposition} />
             </>
           )}
@@ -618,7 +591,7 @@ function PeopleTab({ show, data, storeId, canRetire, today }: { show: Show; data
   );
 }
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/75"}`}>{children}</button>;
+  return <button onClick={onClick} className={`rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black" : "border border-[rgba(91,41,8,0.14)] bg-[#FFEEDB] text-[#333333]"}`}>{children}</button>;
 }
 
 // ================= ミーティング =================
@@ -633,10 +606,10 @@ function MeetingTab({ data, storeId }: { data: Data; storeId: string; canWrite: 
             {mt.rows.map((r) => (
               <li key={r.id} className="py-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-white">{md(r.held_at.slice(0, 10))}・{r.typeName}</span>
+                  <span className="font-medium text-[#1A1A1A]">{md(r.held_at.slice(0, 10))}・{r.typeName}</span>
                 </div>
-                {r.decisions && <div className="text-sm text-white/80">決まったこと：{r.decisions}</div>}
-                {r.taskTotal > 0 && <div className="text-xs text-amber-300">タスク {r.taskTotal}件（完了{r.taskDone}）</div>}
+                {r.decisions && <div className="text-sm text-[#333333]">決まったこと：{r.decisions}</div>}
+                {r.taskTotal > 0 && <div className="text-xs text-[#A6470A]">タスク {r.taskTotal}件（完了{r.taskDone}）</div>}
               </li>
             ))}
           </ul>
@@ -644,11 +617,11 @@ function MeetingTab({ data, storeId }: { data: Data; storeId: string; canWrite: 
       </Card>
       {mt && mt.prevTasks.length > 0 && (
         <Card title="前回のタスクの進み具合" icon="✓">
-          <ul className="space-y-1 text-sm text-white/85">
+          <ul className="space-y-1 text-sm text-[#333333]">
             {mt.prevTasks.map((t, i) => (
               <li key={i} className="flex justify-between">
                 <span>{t.title}</span>
-                <b className={t.status === "done" ? "text-emerald-300" : t.due && t.due < new Date().toISOString().slice(0, 10) ? "text-amber-300" : "text-white/70"}>
+                <b className={t.status === "done" ? "text-[#4E6B2E]" : t.due && t.due < new Date().toISOString().slice(0, 10) ? "text-[#A6470A]" : "text-[#333333]"}>
                   {t.status === "done" ? "完了" : t.due ? `〜${md(t.due)}` : "未完了"}
                 </b>
               </li>

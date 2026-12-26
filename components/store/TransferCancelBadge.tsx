@@ -27,9 +27,9 @@ export default function TransferCancelBadge({ reservationId, label, canCancel, p
   if (!confirming) return <button onClick={() => setConfirming(true)} className={cls}>{label}</button>;
   return (
     <span className="inline-flex items-center gap-1 text-[11px]">
-      <span className="text-white/70">取り消す？</span>
+      <span className="text-[#333333]">取り消す？</span>
       <button onClick={cancel} disabled={busy} className="rounded bg-rose-500 px-1.5 py-0.5 font-bold text-white">はい</button>
-      <button onClick={() => setConfirming(false)} className="text-white/50">やめる</button>
+      <button onClick={() => setConfirming(false)} className="text-[#5E5E5E]">やめる</button>
     </span>
   );
 }

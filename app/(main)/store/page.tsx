@@ -2,10 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import { featureStates, featureCatalog, stateOf, componentAvailable } from "@/lib/widgets";
 import {
-  getViewableStores, getAreas, getPrimaryStoreId, loadForecast, loadToday, loadWeek, loadMonthSummary, loadPlQuick,
+  getViewableStores, getAreas, getPrimaryStoreId, loadForecast, loadWeek, loadMonthSummary, loadPlQuick,
   loadYLeagueCard, loadStaffList, loadPeopleSummary, loadMeetings, jstDate, monthStart, monthEnd, shiftMonth,
 } from "@/lib/store-page";
 import StorePageView from "@/components/store/StorePageView";
+import type { TodaySummary } from "@/components/store/StoreToday";
 import StoreOverview from "@/components/store/StoreOverview";
 import { loadSalesOverview } from "@/lib/sales-overview";
 
@@ -65,13 +66,16 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const storeId = selected.id;
 
   // 店が決まってからの権限と、本部のエリア一覧はまとめて取る（以前は can_see_sales → エリア → 権限3つ と順番待ちだった）。
-  const [{ data: canSee }, { data: canBudget }, { data: canTarget }, { data: canRetire }, areas] = await Promise.all([
+  const [{ data: canSee }, { data: canBudget }, { data: canTarget }, { data: canRetire }, areas, summaryRes] = await Promise.all([
     supabase.rpc("can_see_sales", { p_store_id: storeId }),
     supabase.rpc("can_edit_budget", { p_store_id: storeId }),
     supabase.rpc("can_edit_target", { p_store_id: storeId }),
     supabase.rpc("can_manage_store_staff", { p_store_id: storeId }), // アルバイトを退職にできる立場（店長以上）
-    isMas ? getAreas(supabase) : Promise.resolve([] as { id: string; name: string }[]),
+    getAreas(supabase),
+    // 今日タブの中身（今日の売上の日割り・今日のシフト・やること）。見られる人の決まりは関数の中で守る。
+    supabase.rpc("store_today_summary", { p_store: storeId, p_date: jstDate() }),
   ]);
+  const summary = (summaryRes.error ? null : summaryRes.data) as TodaySummary | null;
   const isStaffView = canSee === true;
 
   // 部品の出し分け
@@ -106,9 +110,9 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     }
     return (
       <StorePageView
-        storeName={selected.name} stores={[]} areas={[]} isMas={false} primaryStoreId={null} selectedId={storeId}
-        isStaffView={false} tab="today" show={show} canBudget={false} canTarget={false}
-        data={{ albyteDecisions: decisions }}
+        storeName={selected.name} stores={stores} areas={areas} isMas={false} primaryStoreId={primaryStoreId} selectedId={storeId}
+        isStaffView={false} tab="today" show={show} canBudget={false} canTarget={false} today={jstDate()}
+        data={{ albyteDecisions: decisions, todaySummary: summary }}
       />
     );
   }
@@ -126,8 +130,8 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const wantShiftNav = canRetire === true && (shiftsFeature || timecardFeature);
   const [forecast, today, week, monthPl, yleague, staff, people, meetings, turnoverRes, sphRes, monthForecastRaw, shiftSetRes] = await Promise.all([
     (show.forecast || show.budget) ? loadForecast(supabase, storeId) : Promise.resolve(null),
-    (show.salesDaily || show.todayTasks || show.dailyReport)
-      ? loadToday(supabase, storeId, { tasks: show.todayTasks, report: show.dailyReport }) : Promise.resolve(null),
+    // 今日タブは store_today_summary（上で取得ずみ）に置きかえたので、ここでは読まない
+    Promise.resolve(null),
     (show.salesWeek || show.weekKpi) ? loadWeek(supabase, storeId, { tasks: show.weekKpi }) : Promise.resolve(null),
     show.pl ? loadPlQuick(supabase, storeId, selMs) : Promise.resolve(null),
     show.yleague ? loadYLeagueCard(supabase, storeId, selMs) : Promise.resolve(null),
@@ -177,7 +181,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       selectedMonth={selMs}
       preview={preview}
       shiftNav={shiftNav}
-      data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings, turnover, sph }}
+      data={{ forecast, monthForecast, today, week, monthSummary, monthPl, yleague, staff, people, meetings, turnover, sph, todaySummary: summary }}
     />
   );
 }

@@ -51,7 +51,7 @@ export default function TransferPartButton({ personId, name, storeId, today }: {
 
   return (
     <>
-      <button onClick={openModal} className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-xs font-bold text-sky-200 hover:bg-sky-500/20">
+      <button onClick={openModal} className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-xs font-bold text-sky-800 hover:bg-sky-500/20">
         所属を変える
       </button>
 

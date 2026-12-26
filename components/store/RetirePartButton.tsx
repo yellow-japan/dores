@@ -42,7 +42,7 @@ export default function RetirePartButton({ personId, name, storeId, today }: {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-rose-200 hover:bg-rose-500/20">
+      <button onClick={() => setOpen(true)} className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-xs font-bold text-[#A32018] hover:bg-rose-500/20">
         退職にする
       </button>
 
