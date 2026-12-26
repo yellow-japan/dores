@@ -14,6 +14,7 @@ export type BudgetRow = {
   store_id: string; name: string; area_id: string | null; canEdit: boolean;
   sales: number | null; profit: number | null; guests: number | null; avgSpend: number | null; guestsMode: "by_aov" | "by_guests";
   costRate: number | null; laborRate: number | null; // ％（0〜100）で入力
+  costAmt: number | null; laborAmt: number | null;   // 保存してある原価・人件費の金額（「変更あり」をサーバーと同じ金額で比べる）
   dailyStatus: "未設定" | "設定済み" | "手直しあり";
   editedDays: number;   // 手で直した日の数（休みは closedDays）
   closedDays: number;   // 手で休みにした日の数（定休日は ruleClosedDays）
@@ -66,11 +67,14 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     const lyG = lyGuestsByStore.get(s.id) ?? 0;
     rows.push({
       store_id: s.id, name: s.name, area_id: s.area_id, canEdit: editableIds.has(s.id),
-      sales: b?.sales_budget ?? null, profit: b?.operating_profit_budget ?? null, guests: b?.guests_budget ?? null,
+      // numeric は文字列で来ることがあるので数にそろえる
+      sales: b?.sales_budget != null ? Number(b.sales_budget) : null, profit: b?.operating_profit_budget != null ? Number(b.operating_profit_budget) : null,
+      guests: b?.guests_budget != null ? Number(b.guests_budget) : null,
       avgSpend: b?.avg_spend_budget != null ? Number(b.avg_spend_budget) : null,
       guestsMode: b?.guests_mode === "by_guests" ? "by_guests" : "by_aov",
       costRate: b?.budget_cost_rate != null ? Number(b.budget_cost_rate) * 100 : null,
       laborRate: ratePct(b?.labor_budget, b?.sales_budget),
+      costAmt: b?.cost_budget != null ? Number(b.cost_budget) : null, laborAmt: b?.labor_budget != null ? Number(b.labor_budget) : null,
       dailyStatus: !dl?.any ? "未設定" : dl.edited + dl.closed > 0 ? "手直しあり" : "設定済み",
       editedDays: dl?.edited ?? 0, closedDays: dl?.closed ?? 0, ruleClosedDays: dl?.rule ?? 0,
       lastYearSales: lyS, lastYearAvgSpend: lyS != null && lyG > 0 ? Math.round(lyS / lyG) : null,
