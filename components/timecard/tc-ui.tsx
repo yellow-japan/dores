@@ -18,9 +18,9 @@ export function isoOf(date: string, hhmm: string): string {
 }
 export const KIND_LABEL: Record<string, string> = { out_missed: "退勤を押し忘れた", in_missed: "出勤を押し忘れた", break_wrong: "休憩をまちがえた", other: "そのほか" };
 
-export function TcPage({ back, badge, title, sub, children }: { back?: { href: string; label: string }; badge?: string; title: string; sub?: string; children: React.ReactNode }) {
+export function TcPage({ back, badge, title, sub, wide, children }: { back?: { href: string; label: string }; badge?: string; title: string; sub?: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-md rounded-3xl px-4 pb-10 pt-5" style={{ background: TC.bg, color: TC.text, fontFamily: "-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" }}>
+    <div className={`mx-auto w-full ${wide ? "max-w-3xl" : "max-w-md"} rounded-3xl px-4 pb-10 pt-5`} style={{ background: TC.bg, color: TC.text, fontFamily: "-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif" }}>
       <div className="flex items-center justify-between">
         {back ? <Link href={back.href} className="text-sm" style={{ color: TC.sub }}>‹ {back.label}</Link> : <span />}
         {badge && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white" style={{ background: TC.accent }}>{badge}</span>}
