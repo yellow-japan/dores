@@ -31,7 +31,7 @@ export async function readSheet(spreadsheetId: string, sheet: string, token: str
   return { header, rows };
 }
 
-export type ReviewItem = { type: string; legacy: string; reason: string };
+export type ReviewItem = { type: string; legacy: string; reason: string; samePersonId?: string; portalName?: string };
 type Op = { op: "add" | "resign" | "transfer" | "update_name"; kind: "employee" | "part_time"; legacy: string; name: string; status: string; store: string | null; leftOn: string | null };
 type StoreRow = { dinii: string; name: string; area: string; op: "direct" | "fc"; lea: string; sv: string };
 export type RosterCounts = { added: number; resigned: number; transferred: number; roles: number; review: number };
@@ -113,6 +113,15 @@ export function buildPlan(sheets: Sheets, st: DoresState): RosterPlan {
   const { legacyToPid, person, extToStore, curStore, grants, pidToLegacy, reservedPersons } = st;
   const ops: Op[] = []; const review: ReviewItem[] = [];
   const nameOf = (pid: string) => person.get(pid)?.name ?? "";
+  // DO'reS で手で登録した人（ポータルの番号なし）を名前で引く。同じ名前の人がポータルに新しく出ても、新しく作らずに確認待ちにする
+  //  （2026-12：手で登録した社員と同じ人を、取り込みがもう1人作ってしまった。重複は人のページの「同じ人としてまとめる」で直す）
+  const normName = (n: string) => n.replace(/[\s　]/g, "");
+  const noLegacyByName = new Map<string, string[]>();
+  for (const [pid, p] of person) {
+    if (pidToLegacy.has(pid) || (p.status !== "active" && p.status !== "leave")) continue;
+    const k = normName(p.name); if (!k) continue;
+    noLegacyByName.set(k, [...(noLegacyByName.get(k) ?? []), pid]);
+  }
   const registered = (pid: string) => person.get(pid)?.registered === true;
 
   const classify = (legacy: string, kind: "employee" | "part_time", portalName: string, statusRaw: string, storeDinii: string, leftOn: string | null) => {
@@ -124,6 +133,8 @@ export function buildPlan(sheets: Sheets, st: DoresState): RosterPlan {
       // 新規
       if (status === "resigned") return; // 退社済みで未登録は入れない
       if (!storeKnown) { review.push({ type: "add", legacy, reason: "知らない店（先に店舗を追加）" }); return; }
+      const same = kind === "employee" ? noLegacyByName.get(normName(portalName)) : undefined; // 社員だけ（アルバイトは同じ名前の別人が多い）
+      if (same) { review.push({ type: "same_name", legacy, reason: "DO'reS に同じ名前の社員がいます（ポータルの番号なし）。同じ人なら「同じ人（番号を付ける）」", samePersonId: same[0], portalName }); return; }
       ops.push({ op: "add", kind, legacy, name: portalName, status, store: storeDinii || null, leftOn: null });
       return;
     }

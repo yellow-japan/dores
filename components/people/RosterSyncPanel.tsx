@@ -2,9 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { saveRosterConfig } from "@/app/(main)/people/roster-sync/actions";
+import { saveRosterConfig, attachPortalNumber } from "@/app/(main)/people/roster-sync/actions";
 
-export type ReviewItem = { type: string; legacy: string; reason: string };
+export type ReviewItem = { type: string; legacy: string; reason: string; samePersonId?: string; portalName?: string };
 export type ReviewRow = ReviewItem & { personId: string | null };
 export type RunRow = {
   id: string; started_at: string; finished_at: string | null; source: string; dry: boolean;
@@ -31,6 +31,15 @@ export default function RosterSyncPanel({ config, runs, review }: { config: Cfg 
     const r = await saveRosterConfig({ url, sheetStore: config?.sheet_store ?? "店舗", sheetEmp: config?.sheet_emp ?? "社員", sheetPart: config?.sheet_part ?? "アルバイト", enabled });
     setBusy("");
     setSaveMsg(r.ok ? "保存しました" : r.error ?? "保存に失敗しました");
+    if (r.ok) router.refresh();
+  }
+  // 要確認「同じ名前の社員」：同じ人なら、その人にポータルの番号を付ける（次の取り込みから同じ人として扱う）
+  async function attach(personId: string, legacy: string) {
+    if (!window.confirm(`この人にポータルの番号（${legacy}）を付けます。同じ人で合っていますか？`)) return;
+    setBusy("save"); setMsg("");
+    const r = await attachPortalNumber(personId, legacy);
+    setBusy("");
+    setMsg(r.ok ? "番号を付けました。もう一度「下見」をすると、同じ人として扱われます。" : r.error ?? "付けられませんでした");
     if (r.ok) router.refresh();
   }
   async function run(dry: boolean) {
@@ -93,6 +102,12 @@ export default function RosterSyncPanel({ config, runs, review }: { config: Cfg 
               <li key={i} className="flex items-center justify-between gap-2 text-sm text-white/85">
                 <span>{r.reason}<span className="ml-1 text-xs text-white/55">旧番号 {r.legacy}</span></span>
                 {r.personId && <Link href={`/people/person/${r.personId}`} className="shrink-0 text-xs text-amber-300 underline">人材ページ</Link>}
+                {!r.personId && r.type === "same_name" && r.samePersonId && (
+                  <span className="flex shrink-0 items-center gap-2">
+                    <Link href={`/people/person/${r.samePersonId}`} className="text-xs text-amber-300 underline">その人</Link>
+                    <button onClick={() => attach(r.samePersonId!, r.legacy)} disabled={busy !== ""} className="rounded border border-amber-300/50 px-2 py-0.5 text-xs text-amber-200 disabled:opacity-50">同じ人（番号を付ける）</button>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

@@ -115,7 +115,7 @@ export async function listVisiblePeople(supabase: SupabaseClient): Promise<Perso
   const { data, error } = await supabase
     .from("people")
     .select(SELECT)
-    .neq("employment_status", "resigned");
+    .not("employment_status", "in", "(resigned,merged)"); // まとめた重複（merged）も出さない
   throwIfError(error, "人材一覧");
   return ((data ?? []) as unknown as RawPerson[]).map(shape);
 }

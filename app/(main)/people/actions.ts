@@ -104,7 +104,7 @@ function addArgs(i: AddPersonInput) {
   };
 }
 
-// 1人追加。confirmed=false のときは先に「同じエリアの同名」を調べ、いたら警告を返す（止めない）。
+// 1人追加。confirmed=false のときは先に「会社の中の同名」を調べ、いたら警告を返す（止めない）。
 export async function addPerson(input: AddPersonInput, confirmed = false) {
   const supabase = await createClient();
   if (!confirmed) {
@@ -131,4 +131,34 @@ export async function addPeopleBulk(rows: AddPersonInput[]) {
   }
   revalidatePath("/people");
   return { ok: failed.length === 0, added, failed };
+}
+
+// ── 同じ人としてまとめる（本部だけ・1組ずつ）。DBの merge_person_preview / merge_person / unmerge_person が権限を見る。
+export type MergePreviewRow = { what: string; n: number; note: string | null };
+// 重複の方を番号（Y000xx）で探して、移る件数を返す（何も変えない）
+export async function previewMerge(keepId: string, dupCode: string) {
+  const supabase = await createClient();
+  const code = dupCode.trim().toUpperCase();
+  if (!code) return { ok: false as const, error: "重複の方の番号を入れてください" };
+  const { data: dup } = await supabase.from("people").select("id, display_name, employee_code, employment_status, auth_user_id").eq("employee_code", code).maybeSingle();
+  if (!dup) return { ok: false as const, error: `${code} の人が見つかりません` };
+  const { data, error } = await supabase.rpc("merge_person_preview", { p_keep: keepId, p_dup: dup.id });
+  if (error) return { ok: false as const, error: clean(error.message) };
+  return { ok: true as const, dup: { id: dup.id as string, name: dup.display_name as string, code: dup.employee_code as string, registered: !!dup.auth_user_id }, rows: (data ?? []) as MergePreviewRow[] };
+}
+export async function doMerge(keepId: string, dupId: string, note: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("merge_person", { p_keep: keepId, p_dup: dupId, p_note: note.trim() || null });
+  if (error) return { ok: false as const, error: clean(error.message) };
+  revalidatePath(`/people/person/${keepId}`); revalidatePath(`/people/person/${dupId}`); revalidatePath("/people");
+  const r = data as { moved: number; conflicts: { t: string; why: string; date?: string }[] };
+  return { ok: true as const, moved: r.moved, conflicts: r.conflicts ?? [] };
+}
+export async function undoMerge(mergeId: string, personIds: string[]) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("unmerge_person", { p_merge_id: mergeId });
+  if (error) return { ok: false as const, error: clean(error.message) };
+  for (const id of personIds) revalidatePath(`/people/person/${id}`);
+  revalidatePath("/people");
+  return { ok: true as const };
 }

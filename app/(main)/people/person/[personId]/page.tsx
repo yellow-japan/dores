@@ -6,6 +6,7 @@ import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { getPersonDailySummary } from "@/lib/daily-report";
 import { getPersonTaskSummary } from "@/lib/tasks";
 import PersonView, { type HistoryRow } from "@/components/people/PersonView";
+import MergePersonCard, { type MergedInfo, type MergedChild } from "@/components/people/MergePersonCard";
 
 function tenure(joined: string | null): string | null {
   if (!joined) return null;
@@ -18,7 +19,7 @@ function tenure(joined: string | null): string | null {
   return `入社 ${y}年${m > 0 ? m + "か月" : "目"}`;
 }
 
-const empLabel: Record<string, string> = { active: "在籍", leave: "休職", resigned: "退職" };
+const empLabel: Record<string, string> = { active: "在籍", leave: "休職", resigned: "退職", merged: "重複（まとめた）" };
 const codeKindLabel: Record<string, string> = { employee: "社員番号", part_time: "アルバイト番号", legacy: "旧番号" };
 
 export default async function PersonPage({ params }: { params: Promise<{ personId: string }> }) {
@@ -119,7 +120,22 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
     procedures: true,
   };
 
+  // 同じ人としてまとめた記録（本部だけ読める）
+  let mergedInfo: MergedInfo | null = null;
+  let mergedChildren: MergedChild[] = [];
+  if (isMas) {
+    const { data: mg } = await supabase.from("people_merges").select("id, keep_id, dup_id, conflicts").is("undone_at", null).or(`dup_id.eq.${personId},keep_id.eq.${personId}`);
+    const rows = (mg ?? []) as { id: string; keep_id: string; dup_id: string; conflicts: MergedInfo["conflicts"] }[];
+    const ids = [...new Set(rows.flatMap((r) => [r.keep_id, r.dup_id]))];
+    const { data: ppl } = ids.length ? await supabase.from("people").select("id, employee_code, display_name").in("id", ids) : { data: [] };
+    const who = new Map(((ppl ?? []) as { id: string; employee_code: string; display_name: string }[]).map((x) => [x.id, x]));
+    const asDup = rows.find((r) => r.dup_id === personId);
+    if (asDup) mergedInfo = { mergeId: asDup.id, keepId: asDup.keep_id, keepCode: who.get(asDup.keep_id)?.employee_code ?? "", keepName: who.get(asDup.keep_id)?.display_name ?? "", conflicts: asDup.conflicts ?? [] };
+    mergedChildren = rows.filter((r) => r.keep_id === personId).map((r) => ({ mergeId: r.id, dupId: r.dup_id, dupCode: who.get(r.dup_id)?.employee_code ?? "" }));
+  }
+
   return (
+    <>
     <PersonView
       personId={person.id}
       nickname={person.display_name}
@@ -149,5 +165,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
       typeCheck={((await supabase.from("person_type_check").select("main, sub, balance, version, result").eq("person_id", personId).maybeSingle()).data) as { main: string[]; sub: string | null; balance: boolean; version: string | null; result: Record<string, unknown> | null } | null}
       typeCheckStatus={((await supabase.rpc("type_check_person_status", { p_person: personId })).data) as { visible: boolean; can_rate?: boolean; has_trial?: boolean; hidden?: boolean; my_rating?: string | null } | null}
     />
+    {isMas && <div className="mt-4"><MergePersonCard personId={person.id} personCode={person.employee_code ?? ""} merged={mergedInfo} mergedChildren={mergedChildren} /></div>}
+    </>
   );
 }
