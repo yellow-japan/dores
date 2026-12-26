@@ -47,7 +47,7 @@ export default function CompanyList({
               {c.id === homeTenantId ? (
                 <Link
                   href={homeHostByTenant?.[c.id] ?? "/"}
-                  className="shrink-0 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/20"
+                  className="shrink-0 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-ink transition hover:bg-white/20"
                 >
                   開く
                 </Link>

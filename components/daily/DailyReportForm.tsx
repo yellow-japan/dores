@@ -157,7 +157,7 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
         <div className="flex gap-1.5">
           {[1, 2, 3, 4, 5].map((v) => (
             <button key={v} type="button" onClick={() => onQuality(v)}
-              className={`h-11 flex-1 rounded-xl border text-base font-black transition ${quality === v ? "border-accent/40 bg-accent text-white" : "border-line bg-surface-soft text-white hover:bg-[#F7E3CC]"}`}>
+              className={`h-11 flex-1 rounded-xl border text-base font-black transition ${quality === v ? "border-accent/40 bg-accent text-white" : "border-line bg-surface-soft text-ink hover:bg-[#F7E3CC]"}`}>
               {v}
             </button>
           ))}

@@ -27,7 +27,7 @@ export default async function PlatformHomePage({ searchParams }: { searchParams:
     items = (Array.isArray(data) ? data : []) as HomeItem[];
   }
 
-  const tab = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? "border-white/40 bg-white/15 text-white" : "border-white/15 bg-white/5 text-white/60 hover:text-white/85"}`;
+  const tab = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? "border-white/40 bg-white/15 text-ink" : "border-white/15 bg-white/5 text-white/60 hover:text-white/85"}`;
 
   return (
     <PlatformShell userName={me?.display_name ?? "運営"} dateStr={todayStr()} active="homewidgets">

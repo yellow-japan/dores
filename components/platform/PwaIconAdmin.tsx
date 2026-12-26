@@ -74,7 +74,7 @@ export default function PwaIconAdmin({ companies }: { companies: Company[] }) {
 
       <div className="space-y-2">
         {SLOTS.map((s) => (
-          <label key={s.key} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white">
+          <label key={s.key} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-ink">
             <span className="min-w-0 truncate">{s.label}</span>
             <input type="file" accept="image/png" onChange={(e) => setFiles((p) => ({ ...p, [s.key]: e.target.files?.[0] ?? null }))}
               className="max-w-[55%] text-xs text-white/70 file:mr-2 file:rounded file:border-0 file:bg-white/15 file:px-2 file:py-1 file:text-xs file:text-white" />
@@ -87,7 +87,7 @@ export default function PwaIconAdmin({ companies }: { companies: Company[] }) {
 
       <div className="flex flex-wrap gap-2">
         <button onClick={save} disabled={busy} className="rounded-lg bg-white px-4 py-2 text-sm font-black text-black hover:bg-white/90 disabled:opacity-60">{busy ? "保存中…" : "この会社に設定"}</button>
-        {current?.icon_path && <button onClick={reset} disabled={busy} className="rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">既定に戻す</button>}
+        {current?.icon_path && <button onClick={reset} disabled={busy} className="rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-ink hover:bg-white/20">既定に戻す</button>}
       </div>
     </section>
   );

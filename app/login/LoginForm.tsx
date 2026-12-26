@@ -38,7 +38,7 @@ export default function LoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-4 text-base text-white placeholder-white/40 outline-none backdrop-blur-md focus:border-white/50"
+          className="min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-4 text-base text-ink placeholder-white/40 outline-none backdrop-blur-md focus:border-white/50"
           placeholder="you@example.com"
         />
       </label>
@@ -50,7 +50,7 @@ export default function LoginForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          className="min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-4 text-base text-white placeholder-white/40 outline-none backdrop-blur-md focus:border-white/50"
+          className="min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-4 text-base text-ink placeholder-white/40 outline-none backdrop-blur-md focus:border-white/50"
           placeholder="••••••••"
         />
       </label>

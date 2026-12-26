@@ -63,7 +63,7 @@ export default function EnterCompany({
         onClick={enter}
         disabled={busy}
         aria-label={`${tenantName} に入る`}
-        className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/20 disabled:opacity-60"
+        className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-ink transition hover:bg-white/20 disabled:opacity-60"
       >
         {busy ? "入室中…" : "入る"}
       </button>

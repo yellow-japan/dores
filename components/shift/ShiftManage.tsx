@@ -50,7 +50,7 @@ export default function ShiftManage(props: {
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-ink">{halfLabelFull(props.periodStart, props.periodEnd)}　締切 {md(props.deadline)}</p>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${props.status === "published" ? "bg-emerald-600 text-white" : "bg-[#F7E3CC] text-white"}`}>{props.status === "published" ? "公開済み" : props.status === "building" ? "作成中" : "希望受付中"}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${props.status === "published" ? "bg-emerald-600 text-white" : "bg-[#F7E3CC] text-ink"}`}>{props.status === "published" ? "公開済み" : props.status === "building" ? "作成中" : "希望受付中"}</span>
         </div>
         {props.subCounts
           ? <p className="mt-1 text-sm text-ink">提出済み <b className="text-[#4E6B2E]">{props.subCounts.submitted}</b>・途中 <b className="text-accent-strong">{props.subCounts.draft}</b>・まだ <b className="text-ink">{props.subCounts.todo}</b>・入れる日なし <b className="text-ink-sub">{props.subCounts.none}</b>　／　人数オーバーの日 <b className="text-orange-200">{overDays}</b> 日</p>

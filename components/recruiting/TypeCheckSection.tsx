@@ -55,7 +55,7 @@ export default function TypeCheckSection({ onChange }: { onChange: (a: TypeCheck
               <div className="mt-2 grid gap-1.5">
                 {q.options.map((o) => (
                   <button key={o.key} type="button" onClick={() => pick(q.id, o.key)} aria-pressed={sel === o.key}
-                    className={`min-h-12 rounded-lg border px-3 py-2 text-left text-sm ${sel === o.key ? "border-accent bg-accent text-white" : "border-line bg-white text-white hover:bg-surface-soft"}`}>
+                    className={`min-h-12 rounded-lg border px-3 py-2 text-left text-sm ${sel === o.key ? "border-accent bg-accent text-white" : "border-line bg-white text-ink hover:bg-surface-soft"}`}>
                     {o.label}
                   </button>
                 ))}

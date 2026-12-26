@@ -31,7 +31,7 @@ export default function PlatformDock({ active }: { active: string }) {
           extra,
         ].join(" ")}
       >
-        <span className={["grid h-9 w-9 place-items-center rounded-lg border border-white/10", on ? "bg-white/15 text-white" : "bg-white/[0.03] text-white/70"].join(" ")}>
+        <span className={["grid h-9 w-9 place-items-center rounded-lg border border-white/10", on ? "bg-white/15 text-ink" : "bg-white/[0.03] text-white/70"].join(" ")}>
           <item.Icon className="h-5 w-5" />
         </span>
         <span className={["whitespace-nowrap text-[10px]", on ? "text-white/90" : "text-white/55"].join(" ")}>
@@ -60,7 +60,7 @@ export default function PlatformDock({ active }: { active: string }) {
                     key={item.key}
                     type="button"
                     onClick={() => go(item.href)}
-                    className={["flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition", on ? "border-white/20 bg-white/10 text-white" : "border-white/10 bg-white/[0.03] text-white/80 hover:bg-white/[0.06]"].join(" ")}
+                    className={["flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition", on ? "border-white/20 bg-white/10 text-ink" : "border-white/10 bg-white/[0.03] text-white/80 hover:bg-white/[0.06]"].join(" ")}
                   >
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.04]">
                       <item.Icon className="h-5 w-5" />

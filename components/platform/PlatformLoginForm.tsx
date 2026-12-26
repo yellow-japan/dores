@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 type Step = "loading" | "password" | "enroll" | "backup" | "challenge" | "recovery";
 
 const inputCls =
-  "min-h-[48px] w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-white placeholder-white/30 outline-none focus:border-white/40";
+  "min-h-[48px] w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 text-base text-ink placeholder-white/30 outline-none focus:border-white/40";
 const btnCls =
   "min-h-[48px] w-full rounded-xl bg-white text-base font-bold text-black transition hover:bg-white/90 disabled:opacity-60";
 

@@ -163,7 +163,7 @@ export default function PeopleTop({
             <span className="text-sm font-bold text-ink">人を追加</span>
             <span className="text-[11px] text-ink-sub">（基本は「採用」から。これは採用を通らない人・つなぎ用）</span>
             <div className="ml-auto flex gap-2">
-              <button onClick={() => setAddMode(addMode === "one" ? "none" : "one")} className={`rounded-lg px-3 py-1.5 text-xs font-black ${addMode === "one" ? "bg-[#F7E3CC] text-white" : "bg-accent text-white hover:bg-accent-strong"}`}>＋ 1人追加</button>
+              <button onClick={() => setAddMode(addMode === "one" ? "none" : "one")} className={`rounded-lg px-3 py-1.5 text-xs font-black ${addMode === "one" ? "bg-[#F7E3CC] text-ink" : "bg-accent text-white hover:bg-accent-strong"}`}>＋ 1人追加</button>
               <button onClick={() => setAddMode(addMode === "bulk" ? "none" : "bulk")} className={`rounded-lg border border-line px-3 py-1.5 text-xs font-bold ${addMode === "bulk" ? "bg-[#F7E3CC] text-ink" : "bg-surface-soft text-ink"}`}>まとめて追加</button>
             </div>
           </div>
