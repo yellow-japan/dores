@@ -19,11 +19,11 @@ export default function ReportFilterBar({
     if (l) p.set("low", "1");
     router.push("/report/read" + (p.toString() ? "?" + p.toString() : ""));
   }
-  const inputCls = "min-h-[40px] rounded-lg border border-line bg-white/[0.06] px-2 text-sm text-ink outline-none focus:border-line";
+  const inputCls = "min-h-11 rounded-lg border border-line bg-white/[0.06] px-2 text-sm text-ink outline-none focus:border-line";
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-line bg-surface p-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
       {single ? (
-        <span className="min-h-[40px] rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm text-ink">{single.name}</span>
+        <span className="min-h-11 rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm text-ink">{single.name}</span>
       ) : (
         <select value={storeId} onChange={(e) => go({ store: e.target.value })} className={inputCls}>
           <option value="" className="bg-neutral-800">{allLabel}</option>
@@ -33,7 +33,7 @@ export default function ReportFilterBar({
       <input type="date" value={date} onChange={(e) => go({ date: e.target.value })} className={inputCls} />
       <button
         onClick={() => go({ low: !onlyLow })}
-        className={`min-h-[40px] rounded-lg border px-3 text-sm ${onlyLow ? "border-danger/40 bg-[#FBE9E4] text-danger" : "border-line bg-surface-soft text-ink-sub hover:text-ink"}`}
+        className={`min-h-11 rounded-lg border px-3 text-sm ${onlyLow ? "border-danger/40 bg-[#FBE9E4] text-danger" : "border-line bg-surface-soft text-ink-sub hover:text-ink"}`}
       >
         2以下だけ
       </button>
