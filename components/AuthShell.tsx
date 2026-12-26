@@ -16,10 +16,10 @@ export default function AuthShell({
   return (
     <div className="relative grid min-h-dvh place-items-center px-4">
       <div
-        className="fixed inset-0 -z-10 bg-cover bg-center"
+        aria-hidden className="dores-bg -z-10 bg-cover bg-center"
         style={{ backgroundImage: "url(/default-bg.jpg)" }}
       />
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/50 via-black/45 to-black/70" />
+      <div aria-hidden className="dores-bg -z-10 bg-gradient-to-b from-black/50 via-black/45 to-black/70" />
 
       <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-black/55 p-6 backdrop-blur-xl">
         <div className="mb-5 text-center">
