@@ -55,7 +55,7 @@ export default async function NoticeDetailPage({
         ← お知らせ一覧
       </Link>
 
-      <article className="rounded-3xl border border-white/15 bg-black/35 p-5 backdrop-blur-xl">
+      <article className="rounded-3xl border border-white/15 bg-black/55 p-5 backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-2">
           {notice.is_important && (
             <span className="rounded-md bg-rose-500/90 px-2 py-0.5 text-[11px] font-bold text-white">

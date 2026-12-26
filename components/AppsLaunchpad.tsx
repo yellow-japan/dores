@@ -63,7 +63,7 @@ export default function AppsLaunchpad({
       </div>
 
       {/* 機能をさがす */}
-      <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/25 px-3 py-2.5 backdrop-blur-md">
+      <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-3 py-2.5 backdrop-blur-md">
         <IconSearch className="h-5 w-5 text-white/50" />
         <input
           value={q}

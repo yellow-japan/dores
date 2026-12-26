@@ -40,7 +40,7 @@ export default function NoticeList({ items, isMas }: { items: NoticeItem[]; isMa
         )}
       </div>
 
-      <label className="flex min-h-[44px] w-fit cursor-pointer select-none items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 backdrop-blur-md">
+      <label className="flex min-h-[44px] w-fit cursor-pointer select-none items-center gap-2 rounded-full border border-white/15 bg-black/55 px-4 backdrop-blur-md">
         <input
           type="checkbox"
           checked={unreadOnly}
@@ -52,7 +52,7 @@ export default function NoticeList({ items, isMas }: { items: NoticeItem[]; isMa
 
       <div className="space-y-2">
         {shown.length === 0 && (
-          <p className="rounded-2xl border border-white/15 bg-black/35 px-4 py-6 text-center text-sm text-white/70 backdrop-blur-xl">
+          <p className="rounded-2xl border border-white/15 bg-black/55 px-4 py-6 text-center text-sm text-white/70 backdrop-blur-xl">
             {unreadOnly ? "未確認のお知らせはありません" : "お知らせはありません"}
           </p>
         )}

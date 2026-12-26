@@ -35,7 +35,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
     <div className="space-y-4">
       <Link href="/calendar" className="text-sm text-white/60 hover:text-white">← カレンダー</Link>
 
-      <section className="space-y-3 rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl">
+      <section className="space-y-3 rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
         <div className="flex items-start gap-2.5">
           <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ background: ev.type_color }} />
           <div className="min-w-0">

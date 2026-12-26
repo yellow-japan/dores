@@ -7,6 +7,7 @@ import { IconHome, IconReport, IconTask, IconCalendar, IconClock, IconGrid, Icon
 // 下部のドック（マックのドック風）。ホーム・（日報）・（タスク）・（カレンダー）・機能・（PRIVATE）。
 // 日報・タスク・カレンダーは、その会社で使える＆本人が使えるときだけ出す。
 // PRIVATE（本人ページ）は、本部(MAS)・運営には出さない（一般スタッフだけ）。
+// いつも画面のいちばん下（fixed・bottom 0・iPhone の下のすき間は safe-area で空ける）。AppShell で body の直下に置く。
 export default function Dock({ showReport = false, showTasks = false, showCalendar = false, showShift = false, showPrivate = true }: { showReport?: boolean; showTasks?: boolean; showCalendar?: boolean; showShift?: boolean; showPrivate?: boolean }) {
   const pathname = usePathname();
 
@@ -24,7 +25,7 @@ export default function Dock({ showReport = false, showTasks = false, showCalend
 
   return (
     <nav className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
-      <div className="flex items-end gap-1 rounded-2xl border border-white/15 bg-black/70 px-2 py-1.5 sm:gap-2 sm:px-3">
+      <div className="flex items-end gap-1 rounded-2xl border border-white/15 bg-neutral-900/90 px-2 py-1.5 sm:gap-2 sm:px-3">
         {items.map((item) => {
           const active = isActive(item.href);
           return (

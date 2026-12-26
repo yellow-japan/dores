@@ -61,7 +61,7 @@ export default function PwaIconAdmin({ companies }: { companies: Company[] }) {
   const field = "rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-white/40";
 
   return (
-    <section className="space-y-3 rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+    <section className="space-y-3 rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
       <h2 className="text-base font-bold text-white">ホーム画面アイコン</h2>
       <p className="text-xs text-white/55">会社ごとに、スマホのホーム画面アイコンを差し替えられます（PNG）。設定しない会社は、同梱アイコンか DO&rsquo;reS 共通になります。</p>
 

@@ -42,7 +42,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ tas
         <span className="text-white/80">{KIND_LABEL[detail.kind]}</span>
       </nav>
 
-      <section className="rounded-2xl border border-white/15 bg-black/30 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md">
         <div className="flex items-start gap-2">
           <span className="shrink-0 rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-bold text-white/70">{KIND_LABEL[detail.kind]}</span>
           <h1 className="text-lg font-black text-white">{detail.title}</h1>
@@ -60,7 +60,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ tas
       </section>
 
       {detail.kind === "broadcast" ? (
-        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
           <BroadcastPanel taskId={detail.id} tenantId={tenantId} targets={detail.targets} manageableStoreIds={manageableStoreIds} />
           {detail.checklist.length > 0 && (
             <div className="mt-4 border-t border-white/10 pt-3">
@@ -69,7 +69,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ tas
           )}
         </section>
       ) : (
-        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
           <TaskControls taskId={detail.id} status={detail.status} canEdit={detail.canEdit} checklist={detail.checklist} dueOn={detail.due_on} />
         </section>
       )}

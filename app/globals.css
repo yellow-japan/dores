@@ -41,3 +41,15 @@ body {
   .dores-logo-in,
   .dores-tagline { animation: none; opacity: 1; transform: none; }
 }
+
+/* 画面全体の背景の層（AppShell）。fixed＋高さ 100lvh＝iPhone のアドレスバーが縮んでも下まで絵がある。
+   background-attachment: fixed と 100vh は iPhone でずれるので使わない。lvh が使えないときは 100%。 */
+.dores-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  height: 100lvh;
+  pointer-events: none;
+}

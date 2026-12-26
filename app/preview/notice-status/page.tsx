@@ -18,21 +18,21 @@ export default function PreviewNoticeStatus() {
         <p className="-mt-2 text-sm text-white/70">【重要】テスト全社お知らせ</p>
 
         <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border border-white/15 bg-black/35 px-3 py-4 text-center backdrop-blur-xl">
+          <div className="rounded-2xl border border-white/15 bg-black/55 px-3 py-4 text-center backdrop-blur-xl">
             <div className="text-2xl font-black text-white">{total}</div>
             <div className="mt-0.5 text-xs text-white/70">対象人数</div>
           </div>
-          <div className="rounded-2xl border border-white/15 bg-black/35 px-3 py-4 text-center backdrop-blur-xl">
+          <div className="rounded-2xl border border-white/15 bg-black/55 px-3 py-4 text-center backdrop-blur-xl">
             <div className="text-2xl font-black text-emerald-300">{confirmed.length}</div>
             <div className="mt-0.5 text-xs text-white/70">確認済み</div>
           </div>
-          <div className="rounded-2xl border border-white/15 bg-black/35 px-3 py-4 text-center backdrop-blur-xl">
+          <div className="rounded-2xl border border-white/15 bg-black/55 px-3 py-4 text-center backdrop-blur-xl">
             <div className="text-2xl font-black text-amber-300">{unconfirmed.length}</div>
             <div className="mt-0.5 text-xs text-white/70">未確認</div>
           </div>
         </div>
 
-        <section className="rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl">
+        <section className="rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
           <h2 className="text-sm font-bold text-amber-300">未確認（{unconfirmed.length}）</h2>
           <ul className="mt-2 space-y-1.5">
             {unconfirmed.map((p) => (
@@ -45,7 +45,7 @@ export default function PreviewNoticeStatus() {
           </ul>
         </section>
 
-        <section className="rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl">
+        <section className="rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
           <h2 className="text-sm font-bold text-emerald-300">確認済み（{confirmed.length}）</h2>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {confirmed.map((n) => (

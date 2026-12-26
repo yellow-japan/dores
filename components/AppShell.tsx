@@ -19,16 +19,21 @@ type Props = {
 
 // 全画面共通の枠：背景イラスト＋暗い膜／上部「DO'reS｜会社名＋店舗名」／下部ドック
 // bgDim（本人設定「背景を薄くする」）がオンのときは、背景をぼかして暗い膜を濃くする。
+// 背景とドックは body の直下に置く（transform のある親の中だと fixed がずれるため）。
+// 背景の高さは 100lvh（globals.css の .dores-bg）＝ iPhone でアドレスバーが縮んでも、どこまでスクロールしても絵が見える。
 export default function AppShell({ companyName, storeName, backgroundUrl, showReport, showTasks, showCalendar, showShift, showPrivate, showBell, bgDim, children }: Props) {
   return (
-    <div className="relative min-h-dvh overflow-x-hidden">
+    <>
       {/* 背景イラスト（薄くする設定のときは少し拡大してぼかす） */}
       <div
-        className={`fixed inset-0 -z-10 bg-cover bg-center ${bgDim ? "scale-105 blur-md" : ""}`}
+        aria-hidden
+        className={`dores-bg -z-10 bg-cover bg-center ${bgDim ? "scale-105 blur-md" : ""}`}
         style={{ backgroundImage: `url(${backgroundUrl})` }}
       />
       {/* 文字が読めるよう暗い膜。薄くする設定のときは濃いめ */}
-      <div className={`fixed inset-0 -z-10 ${bgDim ? "bg-black/75" : "bg-gradient-to-b from-black/40 via-black/25 to-black/50"}`} />
+      <div aria-hidden className={`dores-bg -z-10 ${bgDim ? "bg-black/75" : "bg-gradient-to-b from-black/40 via-black/25 to-black/50"}`} />
+
+      <div className="relative min-h-dvh overflow-x-hidden">
 
       {/* 上部バー */}
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2">
@@ -50,9 +55,10 @@ export default function AppShell({ companyName, storeName, backgroundUrl, showRe
       <main className="mx-auto w-full max-w-3xl px-4 pt-1 pb-[calc(130px+env(safe-area-inset-bottom))]">
         {children}
       </main>
+      </div>
 
       <Dock showReport={showReport} showTasks={showTasks} showCalendar={showCalendar} showShift={showShift} showPrivate={showPrivate} />
       <PwaBoot />
-    </div>
+    </>
   );
 }

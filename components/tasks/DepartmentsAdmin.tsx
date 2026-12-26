@@ -26,7 +26,7 @@ export default function DepartmentsAdmin({ departments, people }: { departments:
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-white/15 bg-black/30 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md">
         <h2 className="mb-2 text-base font-bold text-white">部署を足す</h2>
         <div className="flex gap-2">
           <input className="flex-1 rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/35 focus:outline-none" placeholder="部署名（例：メニュー開発部）" value={newName} onChange={(e) => setNewName(e.target.value)} />
@@ -41,7 +41,7 @@ export default function DepartmentsAdmin({ departments, people }: { departments:
       ) : (
         <ul className="space-y-3">
           {departments.map((d) => (
-            <li key={d.id} className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+            <li key={d.id} className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
               <h3 className="font-bold text-white">{d.name}</h3>
               <p className="mt-2 text-xs text-white/55">責任者</p>
               {d.leads.length === 0 ? (

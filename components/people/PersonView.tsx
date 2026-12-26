@@ -78,7 +78,7 @@ function Card({
 }) {
   const opened = isOpen(id, defaultOpen);
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/12 bg-black/25 backdrop-blur-md">
+    <section className="overflow-hidden rounded-2xl border border-white/12 bg-black/55 backdrop-blur-md">
       <button
         type="button"
         onClick={() => toggle(id, defaultOpen)}
@@ -122,7 +122,7 @@ export default function PersonView(props: Props) {
       </nav>
 
       {/* プロフィール */}
-      <section className="rounded-2xl border border-white/15 bg-black/30 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-white/10 text-white"><IconUser className="h-6 w-6" /></span>
           <div className="min-w-0">
