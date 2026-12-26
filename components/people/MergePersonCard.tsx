@@ -92,7 +92,7 @@ export default function MergePersonCard({ personId, personCode, merged, mergedCh
         <button disabled={busy || !code.trim()} className="rounded-lg border border-accent/40 px-3 py-1.5 text-xs font-bold text-accent-strong disabled:opacity-50">移るものを確かめる</button>
       </form>
       {pv && (
-        <div ref={confirmRef} className="mt-3 rounded-xl border border-accent/40 bg-[#1c1a14]/95 p-3" style={{ scrollMarginBottom: "120px" }}>
+        <div ref={confirmRef} className="mt-3 rounded-xl border border-accent/40 bg-surface-soft p-3" style={{ scrollMarginBottom: "120px" }}>
           <p className="text-sm text-ink"><b>{pv.dup.name}（{pv.dup.code}）</b>を、この人（{personCode}）にまとめます。{pv.dup.registered && <span className="text-accent-strong">重複の方のログインも、この人へ移ります。</span>}</p>
           {pv.rows.length === 0 ? <p className="mt-1 text-xs text-ink-sub">移すデータはありません。</p> : (
             <ul className="mt-2 space-y-0.5 text-xs text-ink">{pv.rows.map((r, i) => <li key={i}>・{label(r.what)}　{r.n}件{r.note ? `（${r.note}）` : ""}</li>)}</ul>
