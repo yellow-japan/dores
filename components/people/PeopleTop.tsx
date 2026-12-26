@@ -159,7 +159,7 @@ export default function PeopleTop({
 
       {/* 人を追加（本部だけ） */}
       {isMas && (
-        <section className="rounded-2xl border border-white/12 bg-black/25 p-3 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/55 p-3 backdrop-blur-md">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-white">人を追加</span>
             <span className="text-[11px] text-white/45">（基本は「採用」から。これは採用を通らない人・つなぎ用）</span>
@@ -177,7 +177,7 @@ export default function PeopleTop({
       {showAnalytics && (
         <Link
           href="/people/analytics"
-          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-md hover:bg-black/35"
+          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/55 px-4 py-3 backdrop-blur-md hover:bg-black/65"
         >
           <span className="flex items-center gap-2 font-bold text-white">
             <IconChart className="h-5 w-5" />
@@ -191,7 +191,7 @@ export default function PeopleTop({
       {isMas && (
         <Link
           href="/people/roster-sync"
-          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-md hover:bg-black/35"
+          className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/55 px-4 py-3 backdrop-blur-md hover:bg-black/65"
         >
           <span className="font-bold text-white">🔄 ポータルの名簿の取り込み</span>
           <span className="text-white/40">›</span>
@@ -201,7 +201,7 @@ export default function PeopleTop({
       {/* ① 名前・番号でさがす */}
       <section>
         <h2 className="mb-2 text-sm font-bold text-white/85">① 名前・番号でさがす</h2>
-        <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/25 px-3 py-2.5 backdrop-blur-md">
+        <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-3 py-2.5 backdrop-blur-md">
           <IconSearch className="h-5 w-5 text-white/50" />
           <input
             value={q}
@@ -218,7 +218,7 @@ export default function PeopleTop({
         <button
           type="button"
           onClick={() => { setOnlyUnreg(true); setRank("all"); setRole("all"); setOnlyNoPosition(false); }}
-          className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-left backdrop-blur-md hover:bg-black/35"
+          className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/55 px-4 py-3 text-left backdrop-blur-md hover:bg-black/65"
         >
           <span>
             <span className="block font-bold text-white">登録リンクがまだ</span>
@@ -394,13 +394,13 @@ export default function PeopleTop({
               const prt = list.reduce((s, x) => s + x.parts, 0);
               return (
                 <div key={aid}>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-white/70">{areaName(aid === "none" ? null : aid)}</h3>
-                    <span className="text-[11px] text-white/45">社員 {emp} ・ アルバイト {prt}</span>
+                  <div className="mb-1.5 flex items-center justify-between rounded-xl border border-white/12 bg-black/60 px-3 py-1.5 backdrop-blur-md">
+                    <h3 className="text-xs font-bold text-white/90">{areaName(aid === "none" ? null : aid)}</h3>
+                    <span className="text-[11px] text-white/70">社員 {emp} ・ アルバイト {prt}</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {list.map((s) => (
-                      <Link key={s.id} href={`/people/stores/${s.id}`} className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md hover:bg-black/35">
+                      <Link key={s.id} href={`/people/stores/${s.id}`} className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md hover:bg-black/65">
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5 font-bold text-white"><IconStore className="h-4 w-4" />{s.name}</span>
                           <span className="text-white/40">›</span>
@@ -422,7 +422,7 @@ export default function PeopleTop({
         <button
           type="button"
           onClick={() => setResignedOpen((v) => !v)}
-          className="flex w-full items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-4 py-3 text-left backdrop-blur-md hover:bg-black/35"
+          className="flex w-full items-center justify-between rounded-2xl border border-white/12 bg-black/55 px-4 py-3 text-left backdrop-blur-md hover:bg-black/65"
         >
           <span className="flex items-center gap-2 font-bold text-white">
             <span className="text-base">🗂️</span> 退職フォルダー

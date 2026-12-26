@@ -79,7 +79,7 @@ export default async function StorePeoplePage({
       <h1 className="text-xl font-black text-white">{store.name}</h1>
 
       {school.length > 0 && (
-        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
           <h2 className="mb-2 text-sm font-bold text-white">学年の内訳</h2>
           <div className="flex flex-wrap gap-2">
             {school.map((b) => (

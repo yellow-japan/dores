@@ -185,7 +185,7 @@ export default async function ShiftBuildPage({ searchParams }: { searchParams: P
   }
 
   return (
-    <div className="relative left-1/2 w-screen max-w-[100vw] -translate-x-1/2 px-4 pb-[calc(130px+env(safe-area-inset-bottom))] pt-4">
+    <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-4 pb-[calc(130px+env(safe-area-inset-bottom))] pt-4">
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
         <h1 className="text-xl font-bold text-white">シフト作成</h1>

@@ -70,7 +70,7 @@ export default function TaskCreateForm({ options }: { options: CreateOptions }) 
   const field = "w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none";
 
   return (
-    <section className="space-y-3 rounded-2xl border border-white/15 bg-black/30 p-4 backdrop-blur-md">
+    <section className="space-y-3 rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-white">タスクを作る</h2>
         <button type="button" onClick={() => { reset(); setOpen(false); }} className="text-sm text-white/50 hover:text-white/80">閉じる</button>

@@ -61,7 +61,7 @@ export default async function RatesPage({ searchParams }: { searchParams: Promis
       {/* まだ出ていない */}
       <section className="grid grid-cols-2 gap-3">
         {[{ t: "今日 まだ", list: missToday }, { t: "昨日 まだ", list: missYday }].map((m) => (
-          <div key={m.t} className="rounded-2xl border border-white/12 bg-black/25 p-3 backdrop-blur-md">
+          <div key={m.t} className="rounded-2xl border border-white/12 bg-black/55 p-3 backdrop-blur-md">
             <p className="text-xs text-white/60">{m.t}</p>
             <p className="text-2xl font-black text-white">{m.list.length}<span className="text-sm font-normal text-white/50">人</span></p>
             {m.list.length > 0 && <p className="mt-0.5 truncate text-[11px] text-white/45">{m.list.slice(0, 4).map((x) => x.display_name).join("・")}{m.list.length > 4 ? "…" : ""}</p>}

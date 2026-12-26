@@ -52,7 +52,7 @@ export default async function NoticeStatusPage({
       <p className="-mt-2 text-sm text-white/70">{notice.title}</p>
 
       {!isMas && (
-        <p className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white/70 backdrop-blur-md">
+        <p className="rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white/70 backdrop-blur-md">
           ※ あなたが見てよい人の分だけを表示しています。
         </p>
       )}
@@ -66,7 +66,7 @@ export default async function NoticeStatusPage({
         ].map((c) => (
           <div
             key={c.label}
-            className="rounded-2xl border border-white/15 bg-black/35 px-3 py-4 text-center backdrop-blur-xl"
+            className="rounded-2xl border border-white/15 bg-black/55 px-3 py-4 text-center backdrop-blur-xl"
           >
             <div className={`text-2xl font-black ${c.tone}`}>{c.value}</div>
             <div className="mt-0.5 text-xs text-white/70">{c.label}</div>
@@ -75,7 +75,7 @@ export default async function NoticeStatusPage({
       </div>
 
       {/* 未確認の人 */}
-      <section className="rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl">
+      <section className="rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
         <h2 className="text-sm font-bold text-amber-300">未確認（{unconfirmed.length}）</h2>
         <ul className="mt-2 space-y-1.5">
           {unconfirmed.length === 0 && (
@@ -96,7 +96,7 @@ export default async function NoticeStatusPage({
 
       {/* 確認済みの人 */}
       {confirmed.length > 0 && (
-        <section className="rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl">
+        <section className="rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
           <h2 className="text-sm font-bold text-emerald-300">確認済み（{confirmed.length}）</h2>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {confirmed.map((p) => (

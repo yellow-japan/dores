@@ -7,7 +7,7 @@ export default function PreviewNoticeDetail() {
     <AppShell companyName="yellow.inc" storeName="テスト店舗A" backgroundUrl="/default-bg.jpg">
       <div className="space-y-4 pt-2">
         <Link href="/preview/notices" className="inline-flex text-sm text-white/70">← お知らせ一覧</Link>
-        <article className="rounded-3xl border border-white/15 bg-black/35 p-5 backdrop-blur-xl">
+        <article className="rounded-3xl border border-white/15 bg-black/55 p-5 backdrop-blur-xl">
           <span className="rounded-md bg-rose-500/90 px-2 py-0.5 text-[11px] font-bold text-white">重要</span>
           <h1 className="mt-2 text-xl font-bold text-white">【重要】テスト全社お知らせ</h1>
           <p className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-white/90">

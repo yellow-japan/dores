@@ -56,7 +56,7 @@ export default async function MePage() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl">
+      <section className="rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <span className="grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-white/10 text-white">
             <IconUser className="h-7 w-7" />
@@ -71,7 +71,7 @@ export default async function MePage() {
       </section>
 
       {!isMas && (
-        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
           <h2 className="text-base font-bold text-white">わたしの成長</h2>
           <p className="mt-1 text-sm text-white/75">
             ランクやクエストの達成、能力のバランスがここに出ます。くわしいページは準備中です。
@@ -80,20 +80,20 @@ export default async function MePage() {
       )}
 
       {calendarOn && me && (
-        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
           <h2 className="mb-2 text-base font-bold text-white">スマホのカレンダー</h2>
           <IcalPanel active={icalActive} />
         </section>
       )}
 
       {showTimecard && (
-        <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+        <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
           <h2 className="mb-2 text-base font-bold text-white">タイムカード</h2>
           <TimecardMe days={myDays} />
         </section>
       )}
 
-      <section className="rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
         <h2 className="mb-2 text-base font-bold text-white">見やすさの設定</h2>
         <BgDimToggle initial={bgDim} />
       </section>
