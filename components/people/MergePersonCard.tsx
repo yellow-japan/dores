@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { previewMerge, doMerge, undoMerge, type MergePreviewRow } from "@/app/(main)/people/actions";
 
@@ -24,7 +24,11 @@ export default function MergePersonCard({ personId, personCode, merged, mergedCh
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [pv, setPv] = useState<{ dup: { id: string; name: string; code: string; registered: boolean }; rows: MergePreviewRow[] } | null>(null);
-  const panel = "rounded-2xl border border-white/15 bg-black/25 p-4";
+  // ほかのカードと同じく背景をぼかす（写真の上でも読めるように）。下のドックに隠れないよう、下に余白
+  const panel = "mb-28 rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md";
+  const confirmRef = useRef<HTMLDivElement>(null);
+  // 「移るものを確かめる」のあと、確認の箱（「まとめる」ボタン）を画面のまん中に出す
+  useEffect(() => { if (pv) confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [pv]);
 
   async function undo(mergeId: string, ids: string[]) {
     if (!window.confirm("まとめたのを元にもどします。よろしいですか？")) return;
@@ -88,7 +92,7 @@ export default function MergePersonCard({ personId, personCode, merged, mergedCh
         <button disabled={busy || !code.trim()} className="rounded-lg border border-amber-300/50 px-3 py-1.5 text-xs font-bold text-amber-200 disabled:opacity-50">移るものを確かめる</button>
       </form>
       {pv && (
-        <div className="mt-3 rounded-xl border border-amber-300/40 bg-amber-400/5 p-3">
+        <div ref={confirmRef} className="mt-3 rounded-xl border border-amber-300/60 bg-[#1c1a14]/95 p-3" style={{ scrollMarginBottom: "120px" }}>
           <p className="text-sm text-white"><b>{pv.dup.name}（{pv.dup.code}）</b>を、この人（{personCode}）にまとめます。{pv.dup.registered && <span className="text-amber-200">重複の方のログインも、この人へ移ります。</span>}</p>
           {pv.rows.length === 0 ? <p className="mt-1 text-xs text-white/70">移すデータはありません。</p> : (
             <ul className="mt-2 space-y-0.5 text-xs text-white/85">{pv.rows.map((r, i) => <li key={i}>・{label(r.what)}　{r.n}件{r.note ? `（${r.note}）` : ""}</li>)}</ul>
