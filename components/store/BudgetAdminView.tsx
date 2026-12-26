@@ -554,7 +554,7 @@ function YearView({ yearData, month, go }: { yearData: BudgetYear; month: string
         <table className="min-w-[900px] text-sm">
           <thead>
             <tr className="bg-white/[0.06] text-xs text-ink">
-              <th className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 text-left">店 ＼ 月</th>
+              <th className="sticky left-0 z-10 bg-surface-soft px-3 py-2 text-left">店 ＼ 月</th>
               {months.map((m) => <th key={m} className="cursor-pointer px-2 py-2 text-right hover:text-ink" onClick={() => jump(m)}>{m}月</th>)}
               <th className="px-3 py-2 text-right">年計</th>
             </tr>
@@ -562,7 +562,7 @@ function YearView({ yearData, month, go }: { yearData: BudgetYear; month: string
           <tbody>
             {yearData.stores.map((st) => (
               <tr key={st.id} className="border-t border-line">
-                <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-medium text-ink">{st.name}</td>
+                <td className="sticky left-0 z-10 bg-surface-soft px-3 py-2 font-medium text-ink">{st.name}</td>
                 {months.map((m) => {
                   const v = yearData.data[st.id]?.[m]?.[metric] ?? null;
                   return <td key={m} className={`cursor-pointer px-2 py-2 text-right ${v == null ? "text-ink-sub" : "text-ink"} hover:bg-[#F7E3CC]`} onClick={() => jump(m)}>{v == null ? "—" : yen(v)}</td>;
@@ -571,7 +571,7 @@ function YearView({ yearData, month, go }: { yearData: BudgetYear; month: string
               </tr>
             ))}
             <tr className="border-t border-line bg-white/[0.04]">
-              <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-bold text-ink">全店合計</td>
+              <td className="sticky left-0 z-10 bg-surface-soft px-3 py-2 font-bold text-ink">全店合計</td>
               {months.map((m) => <td key={m} className="px-2 py-2 text-right text-ink">{yen(monthTotal(m))}</td>)}
               <td className="px-3 py-2 text-right font-bold text-accent-strong">{yen(yearData.stores.reduce((s, st) => s + storeTotal(st.id), 0))}</td>
             </tr>
