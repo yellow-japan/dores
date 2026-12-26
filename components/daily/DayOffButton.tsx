@@ -21,10 +21,10 @@ export default function DayOffButton({ date, isOff }: { date: string; isOff: boo
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={toggle} disabled={busy}
-        className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${isOff ? "border-amber-300/40 bg-amber-300/15 text-amber-100" : "border-white/15 bg-white/10 text-white/80 hover:bg-white/15"} disabled:opacity-60`}>
+        className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${isOff ? "border-accent/40 bg-surface-soft text-accent-strong" : "border-line bg-surface-soft text-ink hover:bg-[#F7E3CC]"} disabled:opacity-60`}>
         {busy ? "…" : isOff ? "休みを取り消す" : "この日は休み"}
       </button>
-      {err && <span className="text-xs text-rose-300">{err}</span>}
+      {err && <span className="text-xs text-danger">{err}</span>}
     </div>
   );
 }

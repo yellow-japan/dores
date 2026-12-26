@@ -81,10 +81,10 @@ export default function NotificationBell() {
 
   return (
     <div className="relative">
-      <button onClick={toggle} aria-label="通知" className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-black/30 text-white">
+      <button onClick={toggle} aria-label="通知" className="relative grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-ink">
         <IconBell className="h-5 w-5" />
         {count > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-black text-white">
+          <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-danger px-1 text-[11px] font-black text-white">
             {count > 99 ? "99+" : count}
           </span>
         )}
@@ -93,28 +93,28 @@ export default function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 max-h-[70vh] w-80 max-w-[85vw] overflow-y-auto rounded-2xl border border-white/15 bg-neutral-900 p-2 shadow-xl">
+          <div className="absolute right-0 z-50 mt-2 max-h-[70vh] w-80 max-w-[85vw] overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-xl">
             <div className="flex items-center justify-between px-2 py-1.5">
-              <span className="text-sm font-bold text-white">通知</span>
-              {count > 0 && <button onClick={readAll} className="text-xs text-white/60 underline">すべて確認済みに</button>}
+              <span className="text-sm font-bold text-ink">通知</span>
+              {count > 0 && <button onClick={readAll} className="text-xs text-ink-sub underline">すべて確認済みに</button>}
             </div>
             {loading ? (
-              <p className="px-2 py-6 text-center text-sm text-white/50">読み込み中…</p>
+              <p className="px-2 py-6 text-center text-sm text-ink-sub">読み込み中…</p>
             ) : items.length === 0 ? (
-              <p className="px-2 py-6 text-center text-sm text-white/50">通知はありません。</p>
+              <p className="px-2 py-6 text-center text-sm text-ink-sub">通知はありません。</p>
             ) : (
               <ul className="space-y-1">
                 {items.map((it) => (
                   <li key={`${it.type}:${it.ref}`}>
                     <button onClick={() => openItem(it)}
-                      className={`flex w-full items-start gap-2 rounded-xl px-2 py-2 text-left hover:bg-white/5 ${it.read_at ? "opacity-60" : ""}`}>
+                      className={`flex w-full items-start gap-2 rounded-xl px-2 py-2 text-left hover:bg-[#F7E3CC] ${it.read_at ? "opacity-60" : ""}`}>
                       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${it.read_at ? "bg-transparent" : "bg-rose-400"}`} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          <span className="truncate text-sm font-bold text-white">{it.title}</span>
-                          <span className="shrink-0 rounded border border-white/10 px-1 text-[10px] text-white/60">{TYPE_LABEL[it.type] ?? it.type}</span>
+                          <span className="truncate text-sm font-bold text-ink">{it.title}</span>
+                          <span className="shrink-0 rounded border border-line px-1 text-[10px] text-ink-sub">{TYPE_LABEL[it.type] ?? it.type}</span>
                         </span>
-                        {it.body && <span className="mt-0.5 block truncate text-xs text-white/60">{it.body}</span>}
+                        {it.body && <span className="mt-0.5 block truncate text-xs text-ink-sub">{it.body}</span>}
                       </span>
                     </button>
                   </li>

@@ -25,8 +25,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   if (!widgetAvailable(states, "dailyReport")) {
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">日報</h1>
-        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社では日報はまだ使えません。</p>
+        <h1 className="dores-title-cream text-xl font-black text-ink">日報</h1>
+        <p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">この会社では日報はまだ使えません。</p>
       </div>
     );
   }
@@ -38,18 +38,18 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   if (!me || (!writer && !canRead)) {
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">日報</h1>
-        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">日報を書けるのは社員です。</p>
+        <h1 className="dores-title-cream text-xl font-black text-ink">日報</h1>
+        <p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">日報を書けるのは社員です。</p>
       </div>
     );
   }
-  // 社員でない管理者（店長/エリア長/本部）は「Other Member」へ
+  // 社員でない管理者（店長/エリア長/本部）は「みんなの日報」へ
   if (!writer && canRead) {
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">日報</h1>
-        <Link href="/report/read" className="flex items-center justify-between rounded-2xl border border-white/15 bg-black/85 px-4 py-3 backdrop-blur-md hover:bg-black/90">
-          <span className="font-bold text-white">Other Member を読む</span><span className="text-white/55">›</span>
+        <h1 className="dores-title-cream text-xl font-black text-ink">日報</h1>
+        <Link href="/report/read" className="flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-surface-soft">
+          <span className="font-bold text-ink">みんなの日報を読む</span><span className="text-ink-sub">›</span>
         </Link>
       </div>
     );
@@ -90,41 +90,41 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="dores-title text-xl font-black text-white">日報</h1>
-        <p className="mt-1 text-sm text-white/70">日付を選んで書けます（{backfill}日前まで）。休みの日は登録できます。</p>
+        <h1 className="dores-title-cream text-xl font-black text-ink">日報</h1>
+        <p className="mt-1 text-sm text-ink-sub">日付を選んで書けます（{backfill}日前まで）。休みの日は登録できます。</p>
       </div>
 
       {canRead && (
-        <Link href="/report/read" className="flex items-center justify-between rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-sm hover:bg-white/10">
-          <span className="font-bold text-white">Other Member を読む</span><span className="text-white/55">›</span>
+        <Link href="/report/read" className="flex items-center justify-between rounded-xl border border-line bg-surface-soft px-4 py-2.5 text-sm hover:bg-[#F7E3CC]">
+          <span className="font-bold text-ink">みんなの日報を読む</span><span className="text-ink-sub">›</span>
         </Link>
       )}
 
       {/* 日付の切り替え */}
-      <div className="flex items-center justify-between rounded-2xl border border-white/12 bg-black/85 px-3 py-2.5 backdrop-blur-md">
+      <div className="flex items-center justify-between rounded-2xl border border-line bg-surface px-3 py-2.5 ">
         {canPrev ? (
-          <Link href={`/report?d=${addDays(date, -1)}`} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80 hover:bg-white/10">‹ 前の日</Link>
-        ) : <span className="px-3 py-1.5 text-sm text-white/30">‹ 前の日</span>}
+          <Link href={`/report?d=${addDays(date, -1)}`} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:bg-[#F7E3CC]">‹ 前の日</Link>
+        ) : <span className="px-3 py-1.5 text-sm text-ink-sub">‹ 前の日</span>}
         <div className="text-center">
-          <span className="text-sm font-bold text-white">{fmt(date)}</span>
-          {date === today && <span className="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/70">今日</span>}
-          {date < today && <span className="ml-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] text-amber-200">後から</span>}
+          <span className="text-sm font-bold text-ink">{fmt(date)}</span>
+          {date === today && <span className="ml-1 rounded-full bg-surface-soft px-2 py-0.5 text-xs text-ink-sub">今日</span>}
+          {date < today && <span className="ml-1 rounded-full bg-surface-soft px-2 py-0.5 text-xs text-accent-strong">後から</span>}
         </div>
         {canNext ? (
-          <Link href={`/report?d=${addDays(date, 1)}`} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/80 hover:bg-white/10">次の日 ›</Link>
-        ) : <span className="px-3 py-1.5 text-sm text-white/30">次の日 ›</span>}
+          <Link href={`/report?d=${addDays(date, 1)}`} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:bg-[#F7E3CC]">次の日 ›</Link>
+        ) : <span className="px-3 py-1.5 text-sm text-ink-sub">次の日 ›</span>}
       </div>
 
       {/* 休みの登録（提出していない日だけ） */}
       {!(report && report.status === "submitted") && (
-        <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-          <span className="text-sm text-white/70">この日は休みでしたか？</span>
+        <div className="flex items-center justify-between rounded-xl border border-line bg-surface-soft px-3 py-2.5">
+          <span className="text-sm text-ink-sub">この日は休みでしたか？</span>
           <DayOffButton date={date} isOff={off} />
         </div>
       )}
 
       {/* 書くフォーム */}
-      <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-line bg-surface p-4 ">
         <DailyReportForm date={date} items={items} report={report} canWrite={canWrite} editableReason={reason} stores={stores} defaultStoreId={myStore} numbers={numbers} />
       </section>
     </div>

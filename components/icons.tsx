@@ -84,3 +84,50 @@ export const IconTarget = (p: P) => (
 export const IconBook = (p: P) => (
   <svg {...base} className={p.className}><path d="M5 4h9a2 2 0 0 1 2 2v14H7a2 2 0 0 0-2 2V4Z" /><path d="M16 6h3v14h-3" /></svg>
 );
+
+// --- 機能の一覧（/apps）で、機能ごとにちがうアイコンにするための追加（2026-12-26 デザインをクリーム色に） ---
+export const IconPhone = (p: P) => (
+  <svg {...base} className={p.className}><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg>
+);
+export const IconCoins = (p: P) => (
+  <svg {...base} className={p.className}><ellipse cx="9" cy="7" rx="5" ry="2.5" /><path d="M4 7v4c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V7" /><path d="M10 15.4c.6.1 1.3.1 2 .1 2.8 0 5-1.1 5-2.5V9.6" /><path d="M14 11.2c1.8.3 3 1 3 1.8" /><path d="M4 11v4c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5" /></svg>
+);
+export const IconCalc = (p: P) => (
+  <svg {...base} className={p.className}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8" /><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h.01M15.5 18h.01" /></svg>
+);
+export const IconClipboard = (p: P) => (
+  <svg {...base} className={p.className}><path d="M9 4H6.5A1.5 1.5 0 0 0 5 5.5v14A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-14A1.5 1.5 0 0 0 17.5 4H15" /><rect x="9" y="2.5" width="6" height="3" rx="1" /><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" /></svg>
+);
+export const IconSparkle = (p: P) => (
+  <svg {...base} className={p.className}><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /><path d="m6 6 2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" /></svg>
+);
+export const IconFlag = (p: P) => (
+  <svg {...base} className={p.className}><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
+);
+export const IconTrend = (p: P) => (
+  <svg {...base} className={p.className}><path d="M3 17 9 11l4 4 8-8" /><path d="M15 7h6v6" /></svg>
+);
+export const IconBars = (p: P) => (
+  <svg {...base} className={p.className}><path d="M4 20h16" /><path d="M7 17v-5M12 17V7M17 17v-8" /></svg>
+);
+export const IconCalGrid = (p: P) => (
+  <svg {...base} className={p.className}><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2" /></svg>
+);
+export const IconIdCard = (p: P) => (
+  <svg {...base} className={p.className}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="11" r="2" /><path d="M5.5 16a3 3 0 0 1 6 0" /><path d="M14 10h4M14 13.5h4" /></svg>
+);
+export const IconListCheck = (p: P) => (
+  <svg {...base} className={p.className}><path d="m4 6.5 1.5 1.5L8 5.5M4 12.5 5.5 14 8 11.5M4 18.5 5.5 20 8 17.5" /><path d="M11 7h9M11 13h9M11 19h9" /></svg>
+);
+export const IconStamp = (p: P) => (
+  <svg {...base} className={p.className}><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /><path d="M5 4.5 3 6.5M19 4.5l2 2" /></svg>
+);
+export const IconUpload = (p: P) => (
+  <svg {...base} className={p.className}><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v3.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V16" /></svg>
+);
+export const IconPie = (p: P) => (
+  <svg {...base} className={p.className}><path d="M12 3a9 9 0 1 0 9 9h-9Z" /><path d="M15 3.5A9 9 0 0 1 20.5 9H15Z" /></svg>
+);
+export const IconBookOpen = (p: P) => (
+  <svg {...base} className={p.className}><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1V19c-3-1-6-1-9 1-3-2-6-2-9-1Z" /><path d="M12 6.5V20" /></svg>
+);

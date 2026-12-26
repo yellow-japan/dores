@@ -6,6 +6,7 @@ import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import { getIcalActive } from "@/lib/calendar";
 import IcalPanel from "@/components/calendar/IcalPanel";
 import BgDimToggle from "@/components/BgDimToggle";
+import MyLogout from "@/components/MyLogout";
 import TimecardMe, { type MyDay } from "@/components/timecard/TimecardMe";
 import { myStoreShiftFlags } from "@/lib/shift-store";
 
@@ -48,14 +49,14 @@ export default async function MePage() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-3xl border border-white/15 bg-black/85 p-4 backdrop-blur-xl">
+      <section className="rounded-[18px] border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)] ">
         <div className="flex items-center gap-3">
-          <span className="grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-white/10 text-white">
+          <span className="grid h-14 w-14 place-items-center rounded-full border border-line bg-surface-soft text-ink">
             <IconUser className="h-7 w-7" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-lg font-black text-white">{shownName}さん</p>
-            <p className="mt-0.5 text-sm text-white/70">
+            <p className="truncate text-lg font-black text-ink">{shownName}さん</p>
+            <p className="mt-0.5 text-sm text-ink-sub">
               {[kind, code, storeName].filter(Boolean).join(" ・ ")}
             </p>
           </div>
@@ -63,34 +64,34 @@ export default async function MePage() {
       </section>
 
       {!isMas && (
-        <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-          <h2 className="text-base font-bold text-white">わたしの成長</h2>
-          <p className="mt-1 text-sm text-white/75">
+        <section className="rounded-[18px] border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)] ">
+          <h2 className="m-0 font-serif text-lg font-semibold text-ink">わたしの成長</h2>
+          <p className="mt-1 text-sm text-ink-sub">
             ランクやクエストの達成、能力のバランスがここに出ます。くわしいページは準備中です。
           </p>
         </section>
       )}
 
       {calendarOn && me && (
-        <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-          <h2 className="mb-2 text-base font-bold text-white">スマホのカレンダー</h2>
+        <section className="rounded-[18px] border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)] ">
+          <h2 className="m-0 mb-2 font-serif text-lg font-semibold text-ink">スマホのカレンダー</h2>
           <IcalPanel active={icalActive} />
         </section>
       )}
 
       {showTimecard && (
-        <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-          <h2 className="mb-2 text-base font-bold text-white">タイムカード</h2>
+        <section className="rounded-[18px] border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)] ">
+          <h2 className="m-0 mb-2 font-serif text-lg font-semibold text-ink">タイムカード</h2>
           <TimecardMe days={myDays} />
         </section>
       )}
 
-      <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-        <h2 className="mb-2 text-base font-bold text-white">見やすさの設定</h2>
+      <section className="rounded-[18px] border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)] ">
+        <h2 className="m-0 mb-2 font-serif text-lg font-semibold text-ink">見やすさの設定</h2>
         <BgDimToggle initial={bgDim} />
       </section>
 
-      <p className="text-sm text-white/70">ログアウトは画面右上から。</p>
+      <MyLogout />
     </div>
   );
 }

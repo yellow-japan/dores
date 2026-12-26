@@ -25,10 +25,10 @@ export default function NoticeToTaskButton({ noticeId, title }: { noticeId: stri
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={make} disabled={busy}
-        className="flex min-h-[44px] items-center rounded-xl border border-amber-300/40 bg-amber-300/15 px-4 text-sm font-bold text-amber-100 transition hover:bg-amber-300/25 disabled:opacity-60">
+        className="flex min-h-[44px] items-center rounded-xl border border-accent/40 bg-surface-soft px-4 text-sm font-bold text-accent-strong transition hover:bg-accent-strong/25 disabled:opacity-60">
         {busy ? "作成中…" : "全店一斉タスクにする"}
       </button>
-      {err && <span className="text-xs text-rose-300">{err}</span>}
+      {err && <span className="text-xs text-danger">{err}</span>}
     </div>
   );
 }

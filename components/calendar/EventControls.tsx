@@ -63,70 +63,70 @@ export default function EventControls({
     <div className="space-y-4">
       {/* 出欠（出欠をとる予定だけ・対象者） */}
       {takeAttendance && !cancelled && (
-        <div className="rounded-xl border border-white/12 bg-white/5 p-3">
-          <p className="mb-2 text-xs text-white/55">出欠（{occurrenceDate}）</p>
+        <div className="rounded-xl border border-line bg-surface-soft p-3">
+          <p className="mb-2 text-xs text-ink-sub">出欠（{occurrenceDate}）</p>
           <div className="flex gap-2">
             {(["yes", "no"] as const).map((s) => (
               <button key={s} type="button" disabled={busy}
                 onClick={() => run(sb.rpc("respond_attendance", { p_event: eventId, p_occurrence_date: occurrenceDate, p_status: s, p_reason: s === "no" ? (reason || null) : null }))}
-                className={`flex-1 rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-60 ${myAttendance === s ? (s === "yes" ? "border-emerald-400/50 bg-emerald-400/20 text-emerald-100" : "border-rose-400/50 bg-rose-400/20 text-rose-100") : "border-white/15 bg-white/5 text-white/70 hover:bg-white/10"}`}>
+                className={`flex-1 rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-60 ${myAttendance === s ? (s === "yes" ? "border-[#4E6B2E]/40 bg-[#E6EDDC] text-[#4E6B2E]" : "border-danger/40 bg-[#FBE9E4] text-danger") : "border-line bg-surface-soft text-ink-sub hover:bg-[#F7E3CC]"}`}>
                 {s === "yes" ? "出る" : "出ない"}
               </button>
             ))}
           </div>
           <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="出ない理由（任意）"
-            className="mt-2 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white placeholder-white/35 outline-none focus:border-white/40" />
+            className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-ink-sub/70 outline-none focus:border-line" />
         </div>
       )}
 
       {/* 本部の操作 */}
       {canManage && (
-        <div className="space-y-2 rounded-xl border border-white/12 bg-white/5 p-3">
-          <p className="text-xs text-white/55">本部の操作</p>
+        <div className="space-y-2 rounded-xl border border-line bg-surface-soft p-3">
+          <p className="text-xs text-ink-sub">本部の操作</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => router.push(`/calendar/${eventId}/edit`)}
-              className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">内容を直す</button>
+              className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs font-bold text-ink hover:bg-[#F7E3CC]">内容を直す</button>
             <button type="button" disabled={busy} onClick={makeTasks}
-              className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">提出期限→タスク化</button>
+              className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs font-bold text-ink hover:bg-[#F7E3CC]">提出期限→タスク化</button>
             {isRecurring && (
               <button type="button" disabled={busy}
                 onClick={() => run(sb.rpc("override_occurrence", { p_event: eventId, p_occurrence_date: occurrenceDate, p_cancel: true, p_note: "この回を中止" }))}
-                className="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-300/20">この回だけ中止</button>
+                className="rounded-lg border border-accent/40 bg-surface-soft px-3 py-1.5 text-xs font-bold text-accent-strong hover:bg-accent-strong/20">この回だけ中止</button>
             )}
             {!cancelled && (
               <button type="button" disabled={busy} onClick={() => setShowReason((v) => !v)}
-                className="rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-xs font-bold text-rose-100 hover:bg-rose-400/20">予定を中止</button>
+                className="rounded-lg border border-danger/40 bg-[#FBE9E4] px-3 py-1.5 text-xs font-bold text-danger hover:bg-[#FBE9E4]">予定を中止</button>
             )}
           </div>
           {showReason && (
             <div className="flex gap-2">
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="中止の理由（任意）"
-                className="flex-1 rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white placeholder-white/35 outline-none focus:border-white/40" />
+                className="flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-ink-sub/70 outline-none focus:border-line" />
               <button type="button" disabled={busy} onClick={() => run(sb.rpc("cancel_event", { p_event: eventId, p_reason: reason || null }), () => setShowReason(false))}
-                className="rounded-lg bg-rose-500/80 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-500">中止にする</button>
+                className="rounded-lg bg-[#FBE9E4] px-3 py-1.5 text-xs font-bold text-ink hover:bg-[#F6D5CC]">中止にする</button>
             </div>
           )}
           <div>
-            <button type="button" onClick={() => setAtOpen((v) => !v)} className="text-xs text-white/60 underline hover:text-white">資料を足す</button>
+            <button type="button" onClick={() => setAtOpen((v) => !v)} className="text-xs text-ink-sub underline hover:text-ink">資料を足す</button>
             {atOpen && (
-              <div className="mt-2 space-y-2 rounded-lg border border-white/10 bg-black/20 p-2.5">
-                <p className="text-[11px] text-white/50">リンクを足す</p>
+              <div className="mt-2 space-y-2 rounded-lg border border-line bg-surface p-2.5">
+                <p className="text-[11px] text-ink-sub">リンクを足す</p>
                 <div className="flex flex-wrap gap-2">
-                  <input value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} placeholder="名前" className="min-w-[90px] flex-1 rounded border border-white/15 bg-black/30 px-2 py-1.5 text-xs text-white placeholder-white/35 outline-none" />
-                  <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://…" className="min-w-[140px] flex-[2] rounded border border-white/15 bg-black/30 px-2 py-1.5 text-xs text-white placeholder-white/35 outline-none" />
-                  <button type="button" disabled={busy} onClick={addLink} className="rounded border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20">足す</button>
+                  <input value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} placeholder="名前" className="min-w-[90px] flex-1 rounded border border-line bg-surface px-2 py-1.5 text-xs text-ink placeholder:text-ink-sub/70 outline-none" />
+                  <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://…" className="min-w-[140px] flex-[2] rounded border border-line bg-surface px-2 py-1.5 text-xs text-ink placeholder:text-ink-sub/70 outline-none" />
+                  <button type="button" disabled={busy} onClick={addLink} className="rounded border border-line bg-surface-soft px-2.5 py-1.5 text-xs font-bold text-ink hover:bg-[#F7E3CC]">足す</button>
                 </div>
-                <p className="text-[11px] text-white/50">ファイルを足す（予定を見てよい人だけ読めます）</p>
+                <p className="text-[11px] text-ink-sub">ファイルを足す（予定を見てよい人だけ読めます）</p>
                 <input type="file" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFile(f); e.target.value = ""; }}
-                  className="block w-full text-xs text-white/70 file:mr-2 file:rounded file:border-0 file:bg-white/15 file:px-2 file:py-1 file:text-xs file:text-white" />
+                  className="block w-full text-xs text-ink-sub file:mr-2 file:rounded file:border-0 file:bg-[#F7E3CC] file:px-2 file:py-1 file:text-xs file:text-ink" />
               </div>
             )}
           </div>
-          {madeMsg && <p className="rounded-lg bg-emerald-400/15 px-3 py-1.5 text-xs text-emerald-100">{madeMsg}</p>}
+          {madeMsg && <p className="rounded-lg bg-[#E6EDDC] px-3 py-1.5 text-xs text-[#4E6B2E]">{madeMsg}</p>}
         </div>
       )}
 
-      {err && <p className="rounded-lg bg-rose-500/20 px-3 py-2 text-sm text-rose-100">{err}</p>}
+      {err && <p className="rounded-lg bg-[#FBE9E4] px-3 py-2 text-sm text-danger">{err}</p>}
     </div>
   );
 }

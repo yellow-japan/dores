@@ -6,6 +6,17 @@
 }
 
 @theme inline {
+  /* クリーム色のデザイン（代表決定 2026-12-26：全部の画面をそろえる）。色は ここ1か所で変える。
+     bg-surface / text-ink などで使う。お手本は店舗ページ・ライブラリー。 */
+  --color-surface: #FFF8F0;        /* カード */
+  --color-surface-soft: #FFEEDB;   /* うすい面 */
+  --color-ink: #1A1A1A;            /* 文字 */
+  --color-ink-sub: #5E5E5E;        /* 小さい文字 */
+  --color-accent: #DB6010;         /* アクセント（ボタンの文字は白） */
+  --color-accent-strong: #A6470A;  /* 強調 */
+  --color-danger: #A32018;         /* 赤 */
+  --color-line: rgb(91 41 8 / 0.14); /* 枠 */
+  --font-serif: "EB Garamond", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -109,5 +120,34 @@ main [class*="backdrop-blur"]:not(.fixed, .fixed *) {
   max-width: 100%;
   border-radius: 0.625rem;
   background: rgb(10 10 10 / 0.85);
+  padding: 0.2rem 0.65rem;
+}
+
+/* クリーム色の画面の見出し・小見出し（カードの外に出すとき）。文字は濃い色・明朝 */
+.dores-title-cream {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0.875rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  padding: 0.3rem 0.85rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.dores-title-cream + p {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-ink-sub);
+  padding: 0.25rem 0.75rem;
+}
+.dores-label-cream {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
   padding: 0.2rem 0.65rem;
 }

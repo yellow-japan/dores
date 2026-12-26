@@ -28,7 +28,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const showCalendar = widgetAvailable(states, "calendar");
   // シフトのドックは、会社で使える＆本人の店の use_shifts がオンのとき（店ごと）
   const showShift = widgetAvailable(states, "shift") && !!me && shell.useShifts;
-  // 本人ページ(PRIVATE)は全員に出す（本部・運営も通知を受け取る側なので。代表決定 2026-12-12）
+  // 本人ページ（マイページ・前の PRIVATE）は全員に出す（本部・運営も通知を受け取る側なので。代表決定 2026-12-12）
   const showPrivate = true;
   // 通知のベル（未確認件数）は、通知が使える会社の社員以上。アルバイトは「店の」シフトがオンのときだけ（シフトの通知を受け取るため）。
   const showBell = stateOf(states, "notifications") === "available" && !!me && (!shell.isPart || shell.useShifts);
