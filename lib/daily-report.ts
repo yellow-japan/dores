@@ -28,6 +28,8 @@ export type DailyReport = {
   on_time: boolean | null;
   first_submitted_at: string | null;
   store_id: string | null;
+  worked_store_ids?: string[];  // 働いた店（いくつでも）
+  worked_office?: boolean;      // オフィスで働いた
   answers: Record<string, string>;
 } | null;
 
@@ -137,7 +139,7 @@ export async function getReportForDate(
 ): Promise<DailyReport> {
   const { data } = await supabase
     .from("daily_reports")
-    .select("id, report_date, status, quality, on_time, first_submitted_at, store_id")
+    .select("id, report_date, status, quality, on_time, first_submitted_at, store_id, worked_store_ids, worked_office")
     .eq("person_id", personId)
     .eq("report_date", date)
     .maybeSingle();
@@ -209,6 +211,21 @@ export async function reportStoreScope(supabase: SupabaseClient, meId: string): 
   return { stores, allLabel, single: stores.length === 1 ? stores[0] : null };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// 店の名前（まとめて1回）
+async function storeNames(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
+  const uniq = [...new Set(ids)];
+  if (uniq.length === 0) return new Map();
+  const { data } = await supabase.from("stores").select("id, name").in("id", uniq);
+  return new Map(((data ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
+}
+// 働いた場所の表示（例「店A・店B・オフィス」）。何も無ければ null。
+export function placeLabel(ids: string[] | null | undefined, office: boolean | null | undefined, names: Map<string, string>): string | null {
+  const parts = (ids ?? []).map((id) => names.get(id) ?? "店");
+  if (office) parts.push("オフィス");
+  return parts.length ? parts.join("・") : null;
+}
+
 // 一覧（要約）。RLSで範囲は自動で絞られる。ページ送り（limit+1でhasMore判定）。
 export async function listDailyReports(
   supabase: SupabaseClient,
@@ -216,11 +233,11 @@ export async function listDailyReports(
 ): Promise<{ rows: ReportRow[]; hasMore: boolean }> {
   let qb = supabase
     .from("daily_reports")
-    .select("id, report_date, quality, on_time, person_id, people(display_name), stores(name)")
+    .select("id, report_date, quality, on_time, person_id, worked_store_ids, worked_office, people(display_name), stores(name)")
     .eq("status", "submitted")
     .order("report_date", { ascending: false })
     .range(opts.offset, opts.offset + opts.limit); // limit+1件
-  if (opts.storeId) qb = qb.eq("store_id", opts.storeId);
+  if (opts.storeId && UUID_RE.test(opts.storeId)) qb = qb.or(`store_id.eq.${opts.storeId},worked_store_ids.cs.{${opts.storeId}}`); // 働いた店のどれか
   if (opts.date) qb = qb.eq("report_date", opts.date);
   if (opts.personId) qb = qb.eq("person_id", opts.personId);
   if (opts.onlyLow) qb = qb.lte("quality", 2);
@@ -228,8 +245,10 @@ export async function listDailyReports(
   const raw = (data ?? []) as unknown as {
     id: string; report_date: string; quality: number | null; on_time: boolean | null;
     person_id: string; people: { display_name: string } | null; stores: { name: string } | null;
+    worked_store_ids: string[] | null; worked_office: boolean | null;
   }[];
   const page = raw.slice(0, opts.limit);
+  const names = await storeNames(supabase, page.flatMap((r) => r.worked_store_ids ?? []));
   // 1行の要約（良かったこと優先・なければ最初の答え）
   const ids = page.map((r) => r.id);
   const snippets = new Map<string, string>();
@@ -254,7 +273,7 @@ export async function listDailyReports(
   const rows: ReportRow[] = page.map((r) => ({
     id: r.id, report_date: r.report_date, quality: r.quality, on_time: r.on_time,
     person_id: r.person_id, person_name: r.people?.display_name ?? "—",
-    store_name: r.stores?.name ?? null, snippet: snippets.get(r.id) ?? "",
+    store_name: placeLabel(r.worked_store_ids, r.worked_office, names) ?? r.stores?.name ?? null, snippet: snippets.get(r.id) ?? "",
   }));
   return { rows, hasMore: raw.length > opts.limit };
 }
@@ -268,11 +287,12 @@ export type ReportDetail = {
 export async function getDailyReportDetail(supabase: SupabaseClient, reportId: string): Promise<ReportDetail> {
   const { data } = await supabase
     .from("daily_reports")
-    .select("id, report_date, quality, on_time, person_id, first_submitted_at, people(display_name), stores(name)")
+    .select("id, report_date, quality, on_time, person_id, first_submitted_at, worked_store_ids, worked_office, people(display_name), stores(name)")
     .eq("id", reportId)
     .maybeSingle();
   if (!data) return null;
-  const d = data as unknown as { id: string; report_date: string; quality: number | null; on_time: boolean | null; person_id: string; first_submitted_at: string | null; people: { display_name: string } | null; stores: { name: string } | null };
+  const d = data as unknown as { id: string; report_date: string; quality: number | null; on_time: boolean | null; person_id: string; first_submitted_at: string | null; people: { display_name: string } | null; stores: { name: string } | null; worked_store_ids: string[] | null; worked_office: boolean | null };
+  const names = await storeNames(supabase, d.worked_store_ids ?? []);
   const { data: ans } = await supabase
     .from("daily_report_answers")
     .select("value_text, daily_report_items(label, sort_order, active)")
@@ -284,7 +304,7 @@ export async function getDailyReportDetail(supabase: SupabaseClient, reportId: s
     .map(({ label, value }) => ({ label, value }));
   return {
     id: d.id, report_date: d.report_date, quality: d.quality, on_time: d.on_time, person_id: d.person_id,
-    person_name: d.people?.display_name ?? "—", store_name: d.stores?.name ?? null,
+    person_name: d.people?.display_name ?? "—", store_name: placeLabel(d.worked_store_ids, d.worked_office, names) ?? d.stores?.name ?? null,
     first_submitted_at: d.first_submitted_at, answers,
   };
 }

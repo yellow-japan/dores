@@ -18,6 +18,8 @@ type Props = {
 };
 
 const DRAFT_PREFIX = "dores_dr_draft_";
+// 働いた場所：店（いくつでも・所属以外も）とオフィス
+type Place = { ids: string[]; office: boolean };
 
 export default function DailyReportForm({ date, items, report, canWrite, editableReason, compact, stores, defaultStoreId, numbers }: Props) {
   const sb = useMemo(() => createClient(), []);
@@ -26,7 +28,11 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
   const shownItems = compact && !expanded ? items.filter((i) => i.item_key === "work" || i.item_key === "good") : items;
 
   const [quality, setQuality] = useState<number | null>(report?.quality ?? null);
-  const [storeId, setStoreId] = useState<string>((report?.store_id ?? defaultStoreId ?? stores[0]?.id ?? "") as string);
+  const [place, setPlace] = useState<Place>(() => {
+    if (report && ((report.worked_store_ids?.length ?? 0) > 0 || report.worked_office)) return { ids: report.worked_store_ids ?? [], office: !!report.worked_office };
+    const first = report?.store_id ?? defaultStoreId ?? stores[0]?.id ?? "";
+    return { ids: first ? [first] : [], office: false };
+  });
   const [answers, setAnswers] = useState<Record<string, string>>(report?.answers ?? {});
   const [submitted, setSubmitted] = useState(report?.status === "submitted");
   const [onTime, setOnTime] = useState<boolean | null>(report?.on_time ?? null);
@@ -58,11 +64,11 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
     try { localStorage.setItem(key, JSON.stringify({ quality: q, answers: ans })); } catch { /* ok */ }
   }
 
-  async function doSave(submit: boolean, q: number | null, ans: Record<string, string>, store: string) {
+  async function doSave(submit: boolean, q: number | null, ans: Record<string, string>, pl: Place) {
     setErr("");
     setSave("saving");
     const { error } = await sb.rpc("save_daily_report", {
-      p_report_date: date, p_quality: q, p_answers: ans, p_submit: submit, p_store_id: store || null,
+      p_report_date: date, p_quality: q, p_answers: ans, p_submit: submit, p_store_id: null, p_store_ids: pl.ids, p_office: pl.office,
     });
     if (error) {
       setSave("error");
@@ -75,23 +81,23 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
   }
 
   // 下書きの自動保存（変更の1.2秒後）
-  function scheduleAutosave(q: number | null, ans: Record<string, string>, store: string) {
+  function scheduleAutosave(q: number | null, ans: Record<string, string>, pl: Place) {
     persistLocal(q, ans);
     if (submitted) return; // 提出後は「直す」を押すまで自動保存しない
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { void doSave(false, q, ans, store); }, 1200);
+    timer.current = setTimeout(() => { void doSave(false, q, ans, pl); }, 1200);
   }
 
   function onQuality(v: number) {
     if (!editing) return;
-    setQuality(v); scheduleAutosave(v, answers, storeId);
+    setQuality(v); scheduleAutosave(v, answers, place);
   }
-  function onStore(v: string) {
-    setStoreId(v); scheduleAutosave(quality, answers, v);
+  function onPlace(next: Place) {
+    setPlace(next); scheduleAutosave(quality, answers, next);
   }
   function onAnswer(id: string, v: string) {
     const next = { ...answers, [id]: v };
-    setAnswers(next); scheduleAutosave(quality, next, storeId);
+    setAnswers(next); scheduleAutosave(quality, next, place);
   }
 
   const lowNeedsImprove = quality != null && quality <= 2;
@@ -100,7 +106,7 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
 
   async function onSubmit() {
     if (timer.current) clearTimeout(timer.current);
-    const okr = await doSave(true, quality, answers, storeId);
+    const okr = await doSave(true, quality, answers, place);
     if (okr) {
       setSubmitted(true); setEditing(false);
       try { localStorage.removeItem(key); } catch { /* ok */ }
@@ -165,15 +171,33 @@ export default function DailyReportForm({ date, items, report, canWrite, editabl
         {quality != null && <p className="mt-1 text-xs text-ink-sub">{quality}：{QUALITY_GUIDE[quality]}</p>}
       </div>
 
-      {/* 働いた店舗 */}
+      {/* 働いた場所（所属以外の店・オフィス・1日に複数もえらべる） */}
       {stores.length > 0 && (
-        <label className="block">
-          <span className="mb-1 block text-sm text-ink">働いた店舗</span>
-          <select value={storeId} onChange={(e) => onStore(e.target.value)}
-            className="min-h-[44px] w-full rounded-xl border border-line bg-white/[0.06] px-3 text-sm text-ink outline-none focus:border-line">
-            {stores.map((s) => <option key={s.id} value={s.id} className="bg-white text-ink">{s.name}</option>)}
-          </select>
-        </label>
+        <div>
+          <span className="mb-1 block text-sm text-ink">働いた場所<span className="ml-1 text-xs text-ink-sub">（いくつでも）</span></span>
+          <div className="flex flex-wrap gap-1.5">
+            {place.ids.map((id) => (
+              <button key={id} type="button" disabled={!editing} onClick={() => onPlace({ ...place, ids: place.ids.filter((x) => x !== id) })}
+                aria-label={`${stores.find((s) => s.id === id)?.name ?? "店"}を外す`}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent bg-accent px-3 text-sm font-bold text-white disabled:opacity-60">
+                {stores.find((s) => s.id === id)?.name ?? "店"}<span aria-hidden>×</span>
+              </button>
+            ))}
+            <button type="button" disabled={!editing} aria-pressed={place.office} onClick={() => onPlace({ ...place, office: !place.office })}
+              className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold disabled:opacity-60 ${place.office ? "border-accent bg-accent text-white" : "border-line bg-surface-soft text-ink"}`}>
+              {place.office ? "オフィス ×" : "＋ オフィス"}
+            </button>
+          </div>
+          {stores.some((s) => !place.ids.includes(s.id)) && (
+            <select value="" disabled={!editing} onChange={(e) => { if (e.target.value) onPlace({ ...place, ids: [...place.ids, e.target.value] }); }}
+              aria-label="店を足す"
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-accent">
+              <option value="">＋ 店を足す（ヘルプ・掛け持ちなど）</option>
+              {stores.filter((s) => !place.ids.includes(s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          )}
+          {place.ids.length === 0 && !place.office && <p className="mt-1 text-xs text-ink-sub">何も選ばないと、所属の店になります。</p>}
+        </div>
       )}
 
       {/* マスター・店長：その店の数字（自動表示・手入力しない） */}
