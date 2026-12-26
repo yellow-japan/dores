@@ -183,7 +183,7 @@ export default function AddPersonForm({ options, onClose }: { options: PositionO
 
       {warn && (
         <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100">
-          <p className="font-bold">同じエリアに同じ名前の人がいます。同じ人ではありませんか？</p>
+          <p className="font-bold">会社の中に同じ名前の人がいます。同じ人ではありませんか？</p>
           <ul className="mt-1 space-y-0.5 text-amber-200/90">
             {warn.map((s) => <li key={s.id}>・{s.display_name}（{s.employee_code}・{s.store_name}）</li>)}
           </ul>

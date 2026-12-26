@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
-import { listStorePeople, activeInviteSet, canUsePeopleTool } from "@/lib/people";
+import { listStorePeople, activeInviteSet, inviteProgressMap, canUsePeopleTool } from "@/lib/people";
 import { featureStates, stateOf } from "@/lib/widgets";
 import StorePeopleList from "@/components/people/StorePeopleList";
 
@@ -42,14 +42,15 @@ export default async function StorePeoplePage({
   const { data: store } = await supabase.from("stores").select("name").eq("id", storeId).maybeSingle();
   if (!store) notFound();
 
-  let people, inviteSet, breakdown;
+  let people, inviteSet, breakdown, progress;
   try {
-    const [p, inv, bd] = await Promise.all([
+    const [p, inv, bd, pr] = await Promise.all([
       listStorePeople(supabase, storeId),
       activeInviteSet(supabase),
       supabase.rpc("store_school_breakdown", { p_store: storeId }),
+      inviteProgressMap(supabase),
     ]);
-    people = p; inviteSet = inv; breakdown = bd.data;
+    people = p; inviteSet = inv; breakdown = bd.data; progress = pr;
   } catch (e) {
     console.error("[people] 店舗の一覧の読み込みに失敗:", e);
     return (
@@ -90,7 +91,7 @@ export default async function StorePeoplePage({
         </section>
       )}
 
-      <StorePeopleList people={people} invited={[...inviteSet]} />
+      <StorePeopleList people={people} invited={[...inviteSet]} progress={progress} />
     </div>
   );
 }

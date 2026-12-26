@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { kindLabel, type PersonLite } from "@/lib/people";
+import { kindLabel, stuckBadge, type InviteProgress, type PersonLite } from "@/lib/people";
 import InviteActions from "@/components/people/InviteActions";
 
 const STEP = 30;
@@ -20,9 +20,11 @@ const badge: Record<string, { t: string; c: string }> = {
 export default function StorePeopleList({
   people,
   invited,
+  progress = {},
 }: {
   people: PersonLite[];
   invited: string[];
+  progress?: InviteProgress;
 }) {
   const invitedSet = useMemo(() => new Set(invited), [invited]);
   const [f, setF] = useState<"all" | "employee" | "part" | "unreg">("all");
@@ -56,7 +58,7 @@ export default function StorePeopleList({
       ) : (
         <ul className="space-y-2">
           {shown.map((p) => {
-            const r = badge[reg(p, invitedSet)];
+            const r = (!p.auth_user_id && stuckBadge(progress[p.id])) || badge[reg(p, invitedSet)];
             const registered = !!p.auth_user_id;
             return (
               <li key={p.id} className="rounded-xl border border-white/10 bg-white/5 p-3">

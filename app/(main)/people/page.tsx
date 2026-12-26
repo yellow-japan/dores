@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import {
-  listVisiblePeople, listResignedPeople, activeInviteSet, storeSummaries, canUsePeopleTool, listRanks, loadPositionOptions,
+  listVisiblePeople, listResignedPeople, activeInviteSet, inviteProgressMap, storeSummaries, canUsePeopleTool, listRanks, loadPositionOptions,
 } from "@/lib/people";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
 import PeopleTop from "@/components/people/PeopleTop";
@@ -42,9 +42,9 @@ export default async function PeoplePage() {
     );
   }
 
-  let people, resigned, inviteSet, ranks, states, isMas, areaRes, options;
+  let people, resigned, inviteSet, ranks, states, isMas, areaRes, options, progress;
   try {
-    [people, resigned, inviteSet, ranks, states, isMas, areaRes, options] = await Promise.all([
+    [people, resigned, inviteSet, ranks, states, isMas, areaRes, options, progress] = await Promise.all([
       listVisiblePeople(supabase),
       listResignedPeople(supabase),
       activeInviteSet(supabase),
@@ -53,6 +53,7 @@ export default async function PeoplePage() {
       getIsMas(supabase),
       supabase.from("role_grants").select("id").eq("person_id", me!.id).eq("role", "AREA").is("end_on", null).limit(1),
       loadPositionOptions(supabase),
+      inviteProgressMap(supabase),
     ]);
   } catch (e) {
     console.error("[people] 人材トップの読み込みに失敗:", e);
@@ -79,6 +80,7 @@ export default async function PeoplePage() {
       resigned={resigned}
       ranks={ranks}
       invited={[...inviteSet]}
+      progress={progress}
       stores={stores}
       showAnalytics={showAnalytics}
       isMas={isMas}

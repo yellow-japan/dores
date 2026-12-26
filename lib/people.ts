@@ -115,7 +115,7 @@ export async function listVisiblePeople(supabase: SupabaseClient): Promise<Perso
   const { data, error } = await supabase
     .from("people")
     .select(SELECT)
-    .neq("employment_status", "resigned");
+    .not("employment_status", "in", "(resigned,merged)"); // まとめた重複（merged）も出さない
   throwIfError(error, "人材一覧");
   return ((data ?? []) as unknown as RawPerson[]).map(shape);
 }
@@ -150,6 +150,26 @@ export async function activeInviteSet(supabase: SupabaseClient): Promise<Set<str
     .eq("status", "active");
   throwIfError(error, "登録リンク");
   return new Set((data ?? []).map((r) => r.person_id as string));
+}
+
+// 登録リンクの進み具合（店長の「登録」の列で、本人がどこで止まっているかを出す）。
+//  列がまだ無い（本番で SQL を Run する前）・読めないときは空にする（一覧は止めない）。
+export type InviteProgress = Record<string, { step: string; at: string | null }>;
+export async function inviteProgressMap(supabase: SupabaseClient): Promise<InviteProgress> {
+  const { data, error } = await supabase.from("registration_invites").select("person_id, last_step, last_step_at").eq("status", "active").not("last_step", "is", null);
+  if (error) return {};
+  const out: InviteProgress = {};
+  for (const r of (data ?? []) as { person_id: string; last_step: string; last_step_at: string | null }[]) out[r.person_id] = { step: r.last_step, at: r.last_step_at };
+  return out;
+}
+// 未登録の人のバッジ：止まっているところがあれば、そちらを出す
+export function stuckBadge(pr: { step: string } | undefined): { t: string; c: string } | null {
+  if (!pr) return null;
+  if (pr.step === "opened") return { t: "リンクを開いた", c: "bg-sky-400/20 text-sky-200" };
+  if (pr.step === "code_sent") return { t: "メールで止まっています", c: "bg-amber-400/20 text-amber-200" };
+  if (pr.step === "code_ok") return { t: "パスワードの画面で止まっています", c: "bg-amber-400/20 text-amber-200" };
+  if (pr.step === "failed") return { t: "最後で止まっています", c: "bg-rose-400/20 text-rose-200" };
+  return null;
 }
 
 export type StoreSummary = {
