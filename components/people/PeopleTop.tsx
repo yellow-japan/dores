@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { kindLabel, roleLabel, type PersonLite } from "@/lib/people";
+import { kindLabel, roleLabel, stuckBadge, type InviteProgress, type PersonLite } from "@/lib/people";
 import type { StoreSummary, PositionOptions } from "@/lib/people";
 import BulkPositionBar from "@/components/people/BulkPositionBar";
 import AddPersonForm from "@/components/people/AddPersonForm";
@@ -27,6 +27,7 @@ export default function PeopleTop({
   resigned = [],
   ranks,
   invited,
+  progress = {},
   stores,
   showAnalytics = false,
   isMas = false,
@@ -37,6 +38,7 @@ export default function PeopleTop({
   resigned?: PersonLite[];
   ranks: { id: string; name: string }[];
   invited: string[];
+  progress?: InviteProgress;
   stores: StoreSummary[];
   showAnalytics?: boolean;
   isMas?: boolean;
@@ -305,7 +307,7 @@ export default function PeopleTop({
             {/* スマホ：カード */}
             <ul className="space-y-2 sm:hidden">
               {pageItems.map((p) => {
-                const r = regBadge[regOf(p, invitedSet)];
+                const r = (!p.auth_user_id && stuckBadge(progress[p.id])) || regBadge[regOf(p, invitedSet)];
                 return (
                   <li key={p.id} className="flex items-start gap-2">
                     {isMas && (
@@ -342,7 +344,7 @@ export default function PeopleTop({
                 </thead>
                 <tbody>
                   {pageItems.map((p) => {
-                    const r = regBadge[regOf(p, invitedSet)];
+                    const r = (!p.auth_user_id && stuckBadge(progress[p.id])) || regBadge[regOf(p, invitedSet)];
                     return (
                       <tr key={p.id} className="border-t border-white/5 hover:bg-white/5">
                         {isMas && (

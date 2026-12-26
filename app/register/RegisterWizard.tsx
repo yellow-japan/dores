@@ -15,6 +15,25 @@ type Step =
   | "code"
   | "details";
 
+// 登録の完了でのエラー → 本人に見せる文。サーバーの文の中身で分ける（「メール」が入っていても全部同じにしない）。
+export function registerErrorText(serverMessage: string): string {
+  const m = serverMessage ?? "";
+  if (m.includes("会社内ですでに使われています"))
+    return "このメールアドレスは、もう会社の中で使われています。前に登録したことがあれば、ログイン画面からログインしてください。";
+  if (m.includes("本人確認") || m.includes("メールが取得できません"))
+    return "メールの確認がまだです。確認コードを入れ直してください。";
+  if (m.includes("使用済み")) return "このリンクはすでに登録に使われています。店長に新しい登録リンクをもらってください。";
+  if (m.includes("期限が切れています")) return "リンクの期限が切れています。店長に新しい登録リンクをもらってください。";
+  if (m.includes("リンクが無効")) return "リンクが正しくありません。店長に新しい登録リンクをもらってください。";
+  if (m.includes("すでに登録済み")) return "この人はもう登録が済んでいます。ログイン画面からログインしてください。";
+  return "登録を完了できませんでした。店長に新しいリンクをもらってください。";
+}
+// 店長の画面で「どこで止まっているか」を出すための記録（失敗しても登録は続ける）
+function progress(hash: string, step: "opened" | "code_sent" | "code_ok" | "failed", error?: string) {
+  if (!hash) return;
+  void createClient().rpc("registration_progress", { p_token_hash: hash, p_step: step, p_error: error ?? null }).then(() => {}, () => {});
+}
+
 async function sha256hex(s: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -58,6 +77,7 @@ export default function RegisterWizard() {
         setNickname(row.display_name ?? "");
         setStore(row.store_name ?? "");
         setStep("confirm");
+        progress(h, "opened");
       } else {
         setStep((row.state as Step) ?? "invalid");
       }
@@ -80,6 +100,7 @@ export default function RegisterWizard() {
         return;
       }
       setStep("code");
+      progress(hash, "code_sent");
     } catch {
       setErr("通信に失敗しました。");
     }
@@ -99,6 +120,7 @@ export default function RegisterWizard() {
         return;
       }
       setStep("details");
+      progress(hash, "code_ok");
     } catch {
       setErr("通信に失敗しました。");
     }
@@ -124,8 +146,11 @@ export default function RegisterWizard() {
     try {
       const supabase = createClient();
       const up = await supabase.auth.updateUser({ password: pw });
-      if (up.error) {
-        setErr("パスワードを設定できませんでした。");
+      // やり直しで前と同じパスワードを入れたとき（same_password）は、そのまま進める
+      const samePw = up.error && ((up.error as { code?: string }).code === "same_password" || /different from the old password/i.test(up.error.message));
+      if (up.error && !samePw) {
+        setErr(/weak|at least|characters/i.test(up.error.message) ? "パスワードが弱すぎます。英字と数字をまぜて8文字以上にしてください。" : "パスワードを設定できませんでした。もう一度ためしてください。");
+        progress(hash, "failed", "password");
         setBusy(false);
         return;
       }
@@ -137,11 +162,8 @@ export default function RegisterWizard() {
         p_legal_name_kana: kana.trim(),
       });
       if (error) {
-        setErr(
-          error.message.includes("メール")
-            ? "このメールアドレスは会社内ですでに使われています。"
-            : "登録を完了できませんでした。店長に新しいリンクをもらってください。",
-        );
+        setErr(registerErrorText(error.message));
+        progress(hash, "failed", error.message.replace(/^complete_registration:\s*/, ""));
         setBusy(false);
         return;
       }
