@@ -21,7 +21,12 @@ export default function PlEntryStatusView({ status, from, to, fc, isMas }: { sta
     <div className="flex flex-col gap-4">
       <PageHeader title="PLの入力状況" back={{ href: "/pl", label: "PL 全店一覧" }}
         sub="マスを押すと、その店・その月の入力の画面が開きます。"
-        right={isMas ? <Link href="/pl/aliases" className={chipCls(false)}>科目の読みかえ</Link> : undefined} />
+        right={isMas ? (
+          <span className="flex flex-wrap gap-2">
+            <Link href="/pl/delegates" className={chipCls(false)}>入力を任せる人</Link>
+            <Link href="/pl/aliases" className={chipCls(false)}>科目の読みかえ</Link>
+          </span>
+        ) : undefined} />
       <Card className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {(["confirmed", "draft", "none"] as const).map((k) => (

@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/cream";
 
 export const dynamic = "force-dynamic";
 
-// PL の入力状況（本部・SV・店長）：たてに店（エリアごと）、よこに月。入れられる店だけ出る（can_edit_pl）。
+// PL の入力状況（本部・SV・店長・本部が任せた人）：たてに店（エリアごと）、よこに月。入れられる店だけ出る（can_edit_pl）。
 export default async function PlEntryPage({ searchParams }: { searchParams: Promise<{ fc?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
@@ -18,7 +18,7 @@ export default async function PlEntryPage({ searchParams }: { searchParams: Prom
   ]);
   const status = (data ?? { stores: [], cells: [] }) as PlEntryStatus;
   if (error || status.stores.length === 0) {
-    return <Card className="mx-auto mt-2 max-w-md">PLを入れられるお店がありません（入れられるのは店長・SV・本部です）。</Card>;
+    return <Card className="mx-auto mt-2 max-w-md">PLを入れられるお店がありません（入れられるのは店長・SV・本部と、本部が入力を任せた人です）。</Card>;
   }
   return <PlEntryStatusView status={status} from={PL_ENTRY_FIRST_MONTH} to={to} fc={fc} isMas={isMas === true} />;
 }

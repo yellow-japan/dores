@@ -179,6 +179,35 @@ ok('ほかの会社の読みかえは見えない', (await q(`select id from pl_
 await as(MAS)
 ok('本部は読みかえを外せる', (await one(`select remove_pl_alias($1) v`, [al])).v === true)
 
+// ---------- 本部が選んだ人に任せる ----------
+await pg()
+const PLAN = await person(Y, 'テスト企画', 'MEM', 'store', st, st)
+const sf = async (who, fc = false) => { await as(who); const j = (await one(`select pl_entry_status($1,$2,$3) j`, ['2027-12-01', '2028-03-01', fc])).j; await pg(); return j }
+await as(PLAN)
+ok('任される前の社員は入れられない', await throws(() => save(st2, M2, [{ key: 'rent', amount: 1 }])))
+await as(LEA)
+ok('店長は任せられない', await throws(() => one(`select set_pl_entry_delegate($1,true)`, [PLAN.p])))
+await as(XMAS)
+ok('ほかの会社の本部は任せられない', await throws(() => one(`select set_pl_entry_delegate($1,true)`, [PLAN.p])))
+await as(MAS)
+ok('本部は任せられる', (await one(`select set_pl_entry_delegate($1,true) v`, [PLAN.p])).v === true)
+ok('担当の一覧に出る', (await q(`select person_id from pl_entry_delegate_list()`)).rows.some(r => r.person_id === PLAN.p))
+await as(PLAN)
+ok('任された人は全店に入れられる', (await save(st2, M2, [{ key: 'rent', amount: 210000 }])).j.changed === 1)
+ok('任された人の一覧は全店（直営）', (await sf(PLAN)).stores.length === 2)
+await as(PLAN)
+ok('任された人は確定できる', (await one(`select set_pl_status($1,$2,'confirmed') v`, [st2, M2])).v === true)
+ok('任された人でも確定の解除はできない', await throws(() => one(`select set_pl_status($1,$2,'draft')`, [st2, M2])))
+ok('任された人は担当の一覧を見られない', await throws(() => q(`select * from pl_entry_delegate_list()`)))
+await as(XMAS)
+ok('任された人でもほかの会社の店は入れられない（ほかの会社から見ても）', (await q(`select id from pl_entry_delegates`)).rows.length === 0)
+await as(MAS)
+ok('本部はやめさせられる', (await one(`select set_pl_entry_delegate($1,false) v`, [PLAN.p])).v === true)
+await as(PLAN)
+ok('やめたら入れられない', await throws(() => save(st2, M3, [{ key: 'rent', amount: 1 }])))
+await pg()
+ok('任せた・やめたの記録が残る', (await one(`select count(*) c from people_admin_log where person_id=$1 and field='PL入力の担当'`, [PLAN.p])).c == 2 && (await one(`select count(*) c from pl_entry_delegates where person_id=$1 and ended_at is not null`, [PLAN.p])).c == 1)
+
 // ---------- 科目マスタが無い会社 ----------
 await pg()
 const xc = (await one(`insert into companies(tenant_id,name,company_type) values ($1,'XC','own') returning id`, [X])).id

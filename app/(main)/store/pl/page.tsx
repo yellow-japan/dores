@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/cream";
 
 export const dynamic = "force-dynamic";
 
-// PL の入力（1店×1月）。入れられる人は can_edit_pl（今は can_manage_store：本部=全店／SV=担当エリア／店長=自店）。
+// PL の入力（1店×1月）。入れられる人は can_edit_pl（本部=全店／SV=担当エリア／店長=自店／本部が任せた人=全店）。
 export default async function PlPage({ searchParams }: { searchParams: Promise<{ s?: string; m?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
@@ -25,7 +25,7 @@ export default async function PlPage({ searchParams }: { searchParams: Promise<{
     supabase.from("pl_account_alias").select("alias, account_key"),
   ]);
   if (can !== true || error || !loadData) {
-    return <Card className="mx-auto mt-2 max-w-md">このお店のPLを入れられるのは、店長・SV・本部です。</Card>;
+    return <Card className="mx-auto mt-2 max-w-md">このお店のPLを入れられるのは、店長・SV・本部と、本部が入力を任せた人です。</Card>;
   }
 
   const load = loadData as PlEntryLoad;

@@ -106,6 +106,14 @@ export async function setPlStatus(storeId: string, month: string, status: "draft
   return { ok: !error, error: err(error) };
 }
 
+// PL：入力を任せる／やめる（本部）
+export async function setPlDelegate(personId: string, on: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_pl_entry_delegate", { p_person: personId, p_on: on });
+  revalidatePath("/pl/delegates");
+  return { ok: !error, error: err(error) };
+}
+
 // PL：科目の読みかえを足す・外す（本部）
 export async function savePlAlias(alias: string, key: string, note: string | null) {
   const supabase = await createClient();
