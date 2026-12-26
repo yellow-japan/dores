@@ -36,7 +36,7 @@ export default function AuthShell({
 
 /** 入力欄の共通クラス（ログイン画面と同じ見た目）。 */
 export const authInputClass =
-  "min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-4 text-base text-white placeholder-white/40 outline-none backdrop-blur-md focus:border-white/50";
+  "min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-4 text-base text-ink placeholder-white/40 outline-none backdrop-blur-md focus:border-white/50";
 
 /** 送信ボタンの共通クラス。 */
 export const authButtonClass =

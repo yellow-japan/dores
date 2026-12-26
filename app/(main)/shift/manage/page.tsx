@@ -80,7 +80,7 @@ export default async function ShiftManagePage({ searchParams }: { searchParams: 
       </div>
       {stores.length > 1 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {stores.map((s) => <Link key={s.id} href={`/shift/manage?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-accent text-white font-bold" : "border border-line bg-surface text-white"}`}>{s.name}</Link>)}
+          {stores.map((s) => <Link key={s.id} href={`/shift/manage?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-accent text-white font-bold" : "border border-line bg-surface text-ink"}`}>{s.name}</Link>)}
         </div>
       )}
       <ShiftManage

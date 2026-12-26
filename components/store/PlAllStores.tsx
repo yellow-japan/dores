@@ -54,7 +54,7 @@ export default function PlAllStores({ rows, month, isMas, fc }: { rows: PlRow[];
         <span className="font-bold text-ink">{ymLabel(month)}</span>
         <Link href={`/pl?m=${monthShift(month, 1)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-line bg-surface px-3 py-1 text-ink">▶</Link>
         <Link href={`/pl/total?m=${month.slice(0, 7)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-line bg-surface px-3 py-1 text-sm text-ink">全店合計の帳票</Link>
-        {isMas && <Link href={`/pl?m=${month.slice(0, 7)}${fc ? "" : "&fc=1"}`} className={`rounded-full px-3 py-1 text-xs font-bold ${fc ? "bg-accent text-white" : "border border-line bg-surface-soft text-white"}`}>FCを含める</Link>}
+        {isMas && <Link href={`/pl?m=${month.slice(0, 7)}${fc ? "" : "&fc=1"}`} className={`rounded-full px-3 py-1 text-xs font-bold ${fc ? "bg-accent text-white" : "border border-line bg-surface-soft text-ink"}`}>FCを含める</Link>}
         <button onClick={onImage} disabled={busy} className="ml-auto rounded-lg bg-[#F7E3CC] px-3 py-1.5 text-sm font-bold text-ink hover:bg-[#F7E3CC] disabled:opacity-50">{busy ? "作成中…" : "画像にする"}</button>
       </div>
 

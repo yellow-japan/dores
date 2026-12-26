@@ -43,7 +43,7 @@ export default function DeployView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-white">開発と反映</h1>
-        <button onClick={() => setManage(true)} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-white hover:bg-white/15">機能の管理（追加・編集）</button>
+        <button onClick={() => setManage(true)} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-ink hover:bg-white/15">機能の管理（追加・編集）</button>
       </div>
       <p className="text-sm text-white/55">会社を選ぶと、その会社で使う機能を1つずつ「使える／準備中／出さない」に切り替えられます。</p>
       <div className="grid gap-2 sm:grid-cols-2">

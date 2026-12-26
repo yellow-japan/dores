@@ -28,7 +28,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
           <div className="flex flex-wrap gap-2">
             {companies.map((c) => (
               <Link key={c.id} href={`/platform/access?t=${c.id}`}
-                className={`rounded-full border px-3 py-1 text-xs ${selected?.id === c.id ? "border-white/40 bg-white/15 text-white" : "border-white/15 bg-white/5 text-white/60 hover:text-white/85"}`}>
+                className={`rounded-full border px-3 py-1 text-xs ${selected?.id === c.id ? "border-white/40 bg-white/15 text-ink" : "border-white/15 bg-white/5 text-white/60 hover:text-white/85"}`}>
                 {c.display_name}
               </Link>
             ))}

@@ -16,8 +16,8 @@ export default function PreviewNoticeDetail() {
         </article>
         <AckButton noticeId="demo" personId="demo" initialAckedAt={null} />
         <div className="flex flex-wrap gap-2">
-          <span className="flex min-h-[44px] items-center rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-bold text-white">確認状況を見る</span>
-          <span className="flex min-h-[44px] items-center rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-bold text-white">編集する</span>
+          <span className="flex min-h-[44px] items-center rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-bold text-ink">確認状況を見る</span>
+          <span className="flex min-h-[44px] items-center rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-bold text-ink">編集する</span>
         </div>
       </div>
     </AppShell>

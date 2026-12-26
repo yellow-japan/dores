@@ -80,7 +80,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
     <div className="w-full px-2 pb-36 pt-3">
       {stores.length > 1 && (
         <div className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-1.5">
-          {stores.map((s) => <Link key={s.id} href={`/timecard?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-accent font-bold text-white" : "border border-line bg-surface text-white"}`}>{s.name}</Link>)}
+          {stores.map((s) => <Link key={s.id} href={`/timecard?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-accent font-bold text-white" : "border border-line bg-surface text-ink"}`}>{s.name}</Link>)}
         </div>
       )}
       <TimecardManage storeId={storeId} storeName={store.name} date={date} today={today} monthStart={monthStart} monthClosed={!!closed}

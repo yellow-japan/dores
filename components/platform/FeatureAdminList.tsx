@@ -20,7 +20,7 @@ const stageCls: Record<string, string> = {
   done: "text-emerald-300 bg-emerald-400/10 border-emerald-400/25",
 };
 const inputCls =
-  "min-h-[42px] w-full rounded-lg border border-white/15 bg-white/[0.05] px-3 text-sm text-white placeholder-white/30 outline-none focus:border-white/40";
+  "min-h-[42px] w-full rounded-lg border border-white/15 bg-white/[0.05] px-3 text-sm text-ink placeholder-white/30 outline-none focus:border-white/40";
 
 function randKey() {
   const b = new Uint8Array(4);
@@ -182,7 +182,7 @@ export default function FeatureAdminList({
             setAdding((v) => !v);
             setErr("");
           }}
-          className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-white hover:bg-white/15"
+          className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-ink hover:bg-white/15"
         >
           ＋ 機能を追加
         </button>
@@ -195,7 +195,7 @@ export default function FeatureAdminList({
           <button
             key={s.key}
             onClick={() => setFilter(s.key)}
-            className={`rounded-md border px-2 py-1 ${filter === s.key ? "border-white/40 bg-white/10 text-white" : "border-white/10 text-white/50 hover:text-white/80"}`}
+            className={`rounded-md border px-2 py-1 ${filter === s.key ? "border-white/40 bg-white/10 text-ink" : "border-white/10 text-white/50 hover:text-white/80"}`}
           >
             {s.label}
           </button>

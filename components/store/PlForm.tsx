@@ -126,5 +126,5 @@ export default function PlForm(props: {
   );
 }
 function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm ${on ? "bg-accent text-white" : "border border-line bg-surface text-white"}`}>{children}</button>;
+  return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm ${on ? "bg-accent text-white" : "border border-line bg-surface text-ink"}`}>{children}</button>;
 }

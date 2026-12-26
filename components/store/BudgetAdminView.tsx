@@ -258,13 +258,15 @@ export default function BudgetAdminView(props: {
     <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-4 pb-44 pt-4">
      <div className="mx-auto max-w-[1600px]">
       <StoreBg />
-      <h1 className="dores-title-cream text-xl font-bold text-ink">予算管理（本部）</h1>
+      {/* 見出しと月・タブはカードの上に（写真の上にじかに置かない） */}
+      <div className="rounded-[18px] border border-line bg-surface p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+      <h1 className="m-0 font-serif text-[22px] font-semibold text-ink">予算管理</h1>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, -1)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">◀</button>
+        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, -1)}`)} className="min-h-11 min-w-11 rounded-lg border border-line bg-surface-soft px-3 text-ink">◀</button>
         {(() => {
           const y = Number(props.month.slice(0, 4)), mo = Number(props.month.slice(5, 7));
-          const sel = "rounded-lg border border-line bg-surface px-2 py-1.5 text-ink";
+          const sel = "min-h-11 rounded-lg border border-line bg-white px-2 text-ink";
           const goYm = (yy: number, mm: number) => go(`/budget?m=${yy}-${String(mm).padStart(2, "0")}-01`);
           const years = Array.from({ length: 6 }, (_, i) => y - 2 + i);
           return (
@@ -278,14 +280,15 @@ export default function BudgetAdminView(props: {
             </>
           );
         })()}
-        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, 1)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">▶</button>
-        <button onClick={() => go(`/budget?m=${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7)}-01`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">今月</button>
+        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, 1)}`)} className="min-h-11 min-w-11 rounded-lg border border-line bg-surface-soft px-3 text-ink">▶</button>
+        <button onClick={() => go(`/budget?m=${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7)}-01`)} className="min-h-11 rounded-lg border border-line bg-surface-soft px-3 text-sm text-ink">今月</button>
         <div className="ml-2 flex gap-1">
           <Tab on={view === "input"} onClick={() => setView("input")}>予算入力</Tab>
           <Tab on={view === "daily"} onClick={() => setView("daily")}>日割り</Tab>
           <Tab on={view === "year"} onClick={() => setView("year")}>年間</Tab>
           <Tab on={view === "pva"} onClick={() => setView("pva")}>全社予実</Tab>
         </div>
+      </div>
       </div>
 
       {view === "year" && <YearView yearData={props.yearData} month={props.month} go={go} />}
@@ -297,7 +300,7 @@ export default function BudgetAdminView(props: {
       )}
       {view === "input" && (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[18px] border border-line bg-surface p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
             <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-ink">
               <option value="all">全エリア</option>
               {areaOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -310,7 +313,7 @@ export default function BudgetAdminView(props: {
             </div>
             <span className="text-xs text-ink-sub">{picked.size > 0 ? `チェックした${picked.size}店に入れます` : "チェックが無ければ表の全店に入れます"}</span>
           </div>
-          <p className="mt-2 text-xs text-accent-strong">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。<b>客単価を入れると客数が自動</b>・<b>客数を入れると客単価が自動</b>（黄色枠＝手で入れた方）。Enter で下の店へ・Tab で右の欄へ。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
+          <p className="mt-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-accent-strong">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。<b>客単価を入れると客数が自動</b>・<b>客数を入れると客単価が自動</b>（黄色枠＝手で入れた方）。Enter で下の店へ・Tab で右の欄へ。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
 
           {/* 表の箱：下の帯とドックに隠れない高さ（帯の分を引く） */}
           <div className="mt-3 max-h-[calc(100dvh-360px)] min-h-[300px] overflow-auto rounded-2xl border border-line bg-surface ">
@@ -539,9 +542,9 @@ function YearView({ yearData, month, go }: { yearData: BudgetYear; month: string
   return (
     <div className="mt-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => go(`/budget?m=${shiftMonth(month, -12)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">◀</button>
+        <button onClick={() => go(`/budget?m=${shiftMonth(month, -12)}`)} className="min-h-11 min-w-11 rounded-lg border border-line bg-surface-soft px-3 text-ink">◀</button>
         <span className="font-bold text-ink">{yearData.year}年</span>
-        <button onClick={() => go(`/budget?m=${shiftMonth(month, 12)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">▶</button>
+        <button onClick={() => go(`/budget?m=${shiftMonth(month, 12)}`)} className="min-h-11 min-w-11 rounded-lg border border-line bg-surface-soft px-3 text-ink">▶</button>
         <select value={metric} onChange={(e) => setMetric(e.target.value as "sales")} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-ink">
           {(["sales", "cost", "labor", "profit"] as const).map((k) => <option key={k} value={k}>{labels[k]}</option>)}
         </select>
@@ -644,5 +647,5 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
 }
 
 function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-4 py-1.5 text-sm ${on ? "bg-accent text-white" : "border border-line bg-surface text-white"}`}>{children}</button>;
+  return <button onClick={onClick} className={`min-h-11 rounded-full px-4 text-sm font-bold ${on ? "bg-accent text-white" : "border border-line bg-surface-soft text-ink"}`}>{children}</button>;
 }

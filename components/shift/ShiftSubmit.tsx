@@ -102,7 +102,7 @@ export default function ShiftSubmit(props: {
   }
 
   const panel = "rounded-2xl border border-line bg-surface p-3 ";
-  const seg = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-accent text-white font-bold" : "border border-line bg-surface text-white"}`;
+  const seg = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-accent text-white font-bold" : "border border-line bg-surface text-ink"}`;
   return (
     <div className="mt-3 space-y-4">
       <div className="flex gap-1.5">
