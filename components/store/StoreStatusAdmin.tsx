@@ -46,7 +46,7 @@ export default function StoreStatusAdmin({ initial, today }: { initial: StoreSta
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Link href="/store" className="text-sm text-white/70 hover:text-white">← 全店一覧</Link>
-        <h1 className="text-xl font-black text-white">店の状態・オープン日</h1>
+        <h1 className="dores-title text-xl font-black text-white">店の状態・オープン日</h1>
       </div>
       <p className="text-xs text-white/55">準備中（オープン前）の店は全店一覧の合計に入りません。営業中にすると一覧に出ます。変えられるのは本部だけです。</p>
       {err && <p className="rounded-lg bg-rose-600/90 px-3 py-2 text-sm text-white">{err}</p>}
@@ -61,7 +61,7 @@ export default function StoreStatusAdmin({ initial, today }: { initial: StoreSta
                 <div key={r.store_id} className="rounded-xl border border-white/10 bg-black/25 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-white">{r.store_name}</span>
-                    <span className="text-[11px] text-white/45">今：{label(r.status)}</span>
+                    <span className="text-[11px] text-white/60">今：{label(r.status)}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <select value={r.status} onChange={(e) => setLocal(r.store_id, { status: e.target.value })}

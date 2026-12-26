@@ -65,3 +65,40 @@ main [class*="backdrop-blur"]:not(.fixed, .fixed *) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* 読み込み中の枠（PageLoading）：最初の 180ms は透明、そのあとふわっと出す（速い画面では見えない） */
+@keyframes doresLoadingIn { from { opacity: 0; } to { opacity: 1; } }
+.dores-loading { opacity: 0; animation: doresLoadingIn 0.2s ease-out 0.18s forwards; }
+@media (prefers-reduced-motion: reduce) { .dores-loading { animation-duration: 0s; } }
+
+/* ドックを押した直後の細い線（DockPending） */
+@keyframes doresPending { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.dores-pending-bar { animation: doresPending 0.9s ease-in-out infinite; }
+
+/* 背景の写真（lib/bg-image.ts）：スマホは幅1080の WebP、パソコン（768px〜）は大きい WebP。WebP が使えないときは jpg */
+.dores-bg-img {
+  background-image: var(--bg-jpg);
+  background-image: image-set(var(--bg-m) type("image/webp"), var(--bg-jpg) type("image/jpeg"));
+}
+@media (min-width: 768px) {
+  .dores-bg-img {
+    background-image: image-set(var(--bg-d) type("image/webp"), var(--bg-jpg) type("image/jpeg"));
+  }
+}
+
+/* 画面の見出し（写真の上にじかに置かない）：見出しと、すぐ下の説明の後ろに暗い帯。幅は文字の分だけ */
+.dores-title {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0.75rem;
+  background: rgb(10 10 10 / 0.85);
+  padding: 0.25rem 0.75rem;
+}
+.dores-title + p {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0.625rem;
+  background: rgb(10 10 10 / 0.85);
+  padding: 0.25rem 0.75rem;
+  color: rgb(255 255 255 / 0.8);
+}

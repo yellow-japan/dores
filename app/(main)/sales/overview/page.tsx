@@ -14,7 +14,7 @@ export default async function SalesOverviewPage({ searchParams }: { searchParams
   if (stateOf(states, "sales_overview") !== "available") {
     return (
       <div className="space-y-3">
-        <h1 className="text-xl font-black text-white">売上管理</h1>
+        <h1 className="dores-title text-xl font-black text-white">売上管理</h1>
         <p className="text-sm text-white/70">この会社ではまだ使えません（開発と反映で「使える」にすると出ます）。</p>
       </div>
     );
@@ -24,7 +24,7 @@ export default async function SalesOverviewPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-black text-white">売上管理</h1>
+      <h1 className="dores-title text-xl font-black text-white">売上管理</h1>
       <SalesOverview date={date} rows={rows} thresholds={thresholds} areas={areas as { id: string; name: string }[]} />
     </div>
   );

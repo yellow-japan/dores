@@ -31,8 +31,8 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
   if (stateOf(await featureStates(supabase), "people") !== "available") {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社では「人材」はまだ使えません。</p>
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社では「人材」はまだ使えません。</p>
       </div>
     );
   }
@@ -41,8 +41,8 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
   if (!canUse) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この画面は、本部・エリア長・店長が使えます。</p>
+        <h1 className="dores-title text-xl font-black text-white">人材</h1>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この画面は、本部・エリア長・店長が使えます。</p>
       </div>
     );
   }

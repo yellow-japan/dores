@@ -54,7 +54,7 @@ export default function RetireStaffButton({ personId, name, today, warnings }: {
             {!confirming ? (
               <>
                 <h3 className="text-base font-bold text-white">{name}さんを退職にする</h3>
-                <p className="mt-1 text-[11px] text-white/45">社員の退職は本部だけができます。</p>
+                <p className="mt-1 text-[11px] text-white/60">社員の退職は本部だけができます。</p>
                 <div className="mt-3 space-y-3">
                   <label className="block">
                     <span className="mb-1 block text-xs text-white/60">退職日</span>
@@ -96,7 +96,7 @@ export default function RetireStaffButton({ personId, name, today, warnings }: {
                 <p className="mt-1 text-xs text-white/55">
                   理由：{REASONS.find((r) => r.value === reason)?.label}{note.trim() && `／${note.trim()}`}
                 </p>
-                <p className="mt-2 text-[11px] text-white/45">所属・役職・見られる段階は退職日で終了します（履歴は残ります）。個人情報は消えません。本部だけ取り消せます。</p>
+                <p className="mt-2 text-[11px] text-white/60">所属・役職・見られる段階は退職日で終了します（履歴は残ります）。個人情報は消えません。本部だけ取り消せます。</p>
                 {err && (
                   <div className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-2">
                     <p className="text-xs font-bold text-rose-200">退職にできませんでした</p>

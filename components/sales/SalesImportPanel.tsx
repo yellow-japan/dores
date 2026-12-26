@@ -104,7 +104,7 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
             ファイルを選ぶ
             <input type="file" accept=".csv" multiple className="hidden" onChange={(e) => { if (e.target.files?.length) uploadFiles(e.target.files); }} />
           </label>
-          <p className="mt-1 text-xs text-white/40">ファイル名の日付（YYYYMMDD-YYYYMMDD）で日付を判定します。1日分のみ取り込みます。</p>
+          <p className="mt-1 text-xs text-white/55">ファイル名の日付（YYYYMMDD-YYYYMMDD）で日付を判定します。1日分のみ取り込みます。</p>
         </div>
         {upBusy && <p className="text-sm text-white/60">取り込み中…</p>}
         {upErr && <p className={sc.err}>{upErr}</p>}
@@ -126,10 +126,10 @@ export default function SalesImportPanel({ config }: { config: SalesConfig }) {
         {bfDiag && (
           <div className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-xs text-white/70">
             {bfDiag.serviceAccount && <p className="break-all">設定のサービスアカウント：<b className="text-white">{bfDiag.serviceAccount}</b></p>}
-            {bfDiag.tokenEmail && <p className="break-all">実際のアカウント(Google)：<b className="text-white">{bfDiag.tokenEmail}</b><br /><span className="text-white/45">（このメールに、フォルダを「編集者」で共有してください）</span></p>}
+            {bfDiag.tokenEmail && <p className="break-all">実際のアカウント(Google)：<b className="text-white">{bfDiag.tokenEmail}</b><br /><span className="text-white/60">（このメールに、フォルダを「編集者」で共有してください）</span></p>}
             <p className="mt-1">読み込み中のフォルダ：<b className="text-white">{bfDiag.folderVisible ? (bfDiag.folderName ?? "（名前不明）") : "見えていません"}</b></p>
             {bfDiag.folderError && <p className="break-all text-rose-300/90">フォルダ取得エラー：{bfDiag.folderError}</p>}
-            {bfDiag.folderId && <p className="break-all text-white/40">ID: {bfDiag.folderId}</p>}
+            {bfDiag.folderId && <p className="break-all text-white/55">ID: {bfDiag.folderId}</p>}
             <p className="mt-1">フォルダで見えたCSV：<b className="text-white">{bfDiag.listed}</b> 件／取り込み対象（1日分）：<b className="text-white">{bfDiag.matched}</b> 件</p>
             {bfDiag.folderVisible === false && <p className="mt-1 text-rose-300/90">このフォルダがサービスアカウントから見えていません。フォルダIDが違うか、共有がまだです。</p>}
             {bfDiag.folderVisible && bfDiag.listed === 0 && <p className="mt-1 text-amber-300/90">フォルダは見えていますが中身が0件です（共有の反映待ちのことがあります。少し待って再実行）。</p>}

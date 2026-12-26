@@ -88,7 +88,7 @@ export default function RetirePartButton({ personId, name, storeId, today }: {
                 <p className="mt-1 text-xs text-white/55">
                   理由：{REASONS.find((r) => r.value === reason)?.label}{note.trim() && `／${note.trim()}`}
                 </p>
-                <p className="mt-2 text-[11px] text-white/45">所属・役職の付与は退職日で終了します（履歴は残ります）。個人情報は消えません。本部だけ取り消せます。</p>
+                <p className="mt-2 text-[11px] text-white/60">所属・役職の付与は退職日で終了します（履歴は残ります）。個人情報は消えません。本部だけ取り消せます。</p>
                 {err && <p className="mt-2 text-xs text-rose-300">{err}</p>}
                 <div className="mt-4 flex justify-end gap-2">
                   <button onClick={() => setConfirming(false)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70">もどる</button>

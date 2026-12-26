@@ -18,11 +18,11 @@ export default async function ReportReadPage({ searchParams }: { searchParams: P
   const states = await featureStates(supabase);
 
   if (!widgetAvailable(states, "dailyReport")) {
-    return <div className="space-y-4"><h1 className="text-xl font-black text-white">日報</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社では日報はまだ使えません。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">日報</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社では日報はまだ使えません。</p></div>;
   }
   const canRead = me ? await canReadReports(supabase, me.id) : false;
   if (!canRead) {
-    return <div className="space-y-4"><h1 className="text-xl font-black text-white">Other Member</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">日報を読めるのは店長・エリア長・本部です。自分の日報は「日報」から書けます。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">Other Member</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">日報を読めるのは店長・エリア長・本部です。自分の日報は「日報」から書けます。</p></div>;
   }
 
   const page = Math.max(0, parseInt(sp.p ?? "0", 10) || 0);
@@ -40,7 +40,7 @@ export default async function ReportReadPage({ searchParams }: { searchParams: P
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="text-xl font-black text-white">Other Member</h1>
+          <h1 className="dores-title text-xl font-black text-white">Other Member</h1>
         </div>
         <Link href="/report/rates" className="shrink-0 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">提出率</Link>
       </div>
@@ -48,7 +48,7 @@ export default async function ReportReadPage({ searchParams }: { searchParams: P
       <ReportFilterBar stores={scope.stores} storeId={sp.store ?? ""} date={sp.date ?? ""} onlyLow={sp.low === "1"} allLabel={scope.allLabel} single={scope.single} />
 
       {rows.length === 0 ? (
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">当てはまる日報がありません。</p>
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">当てはまる日報がありません。</p>
       ) : (
         <ul className="space-y-2">
           {rows.map((r) => (
@@ -57,7 +57,7 @@ export default async function ReportReadPage({ searchParams }: { searchParams: P
                 <div className="flex items-center gap-2">
                   <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-xs font-black ${r.quality ? qCls[r.quality] : "bg-white/10"} ${r.quality && r.quality >= 4 ? "text-black" : "text-white"}`}>{r.quality ?? "—"}</span>
                   <span className="font-bold text-white">{r.person_name}</span>
-                  <span className="text-[11px] text-white/45">{r.store_name ?? ""}</span>
+                  <span className="text-[11px] text-white/60">{r.store_name ?? ""}</span>
                   <span className="ml-auto text-[11px] text-white/50">{fmt(r.report_date)}</span>
                 </div>
                 {r.snippet && <p className="mt-1 truncate pl-8 text-xs text-white/60">{r.snippet}</p>}

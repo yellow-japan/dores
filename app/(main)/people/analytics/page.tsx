@@ -16,7 +16,7 @@ export default async function PeopleAnalyticsPage({ searchParams }: { searchPara
   if (stateOf(states, "people_analytics") !== "available" || isManager !== true) {
     return (
       <div className="space-y-3">
-        <h1 className="text-xl font-black text-white">人材分析</h1>
+        <h1 className="dores-title text-xl font-black text-white">人材分析</h1>
         <p className="text-sm text-white/70">この画面は本部・エリア長などが使えます（人材分析が使える会社）。</p>
         <Link href="/people" className="text-sm text-white/60 underline">人材へ戻る</Link>
       </div>
@@ -38,7 +38,7 @@ export default async function PeopleAnalyticsPage({ searchParams }: { searchPara
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-black text-white">人材分析｜退職率</h1>
+        <h1 className="dores-title text-xl font-black text-white">人材分析｜退職率</h1>
         <Link href="/people" className="text-sm text-white/60 underline">人材へ</Link>
       </div>
       <TurnoverAnalytics

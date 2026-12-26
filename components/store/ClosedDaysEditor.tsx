@@ -96,7 +96,7 @@ export default function ClosedDaysEditor({ storeId, data, onChanged }: { storeId
         )}
       </section>
       {!data.canEdit && <p className="text-xs text-white/55">定休日を変えられるのは本部と、この店の店長です。</p>}
-      <p className="text-[11px] text-white/45">変えると、この店の今月以降の予算・目標の日割りを作り直します（手で直した日はそのまま・過去の月は変えません）。</p>
+      <p className="text-[11px] text-white/60">変えると、この店の今月以降の予算・目標の日割りを作り直します（手で直した日はそのまま・過去の月は変えません）。</p>
       {msg && <p className="text-sm text-amber-300">{msg}</p>}
     </div>
   );

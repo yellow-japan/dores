@@ -85,7 +85,7 @@ export default function SalesOverview({ date, rows, thresholds, areas }: {
         {/* 前日売上（大きめ） */}
         <td className="whitespace-nowrap px-2 py-2">
           <div className="text-base font-black text-white">{yen(r.day_sales)}</div>
-          <div className="text-[10px]"><span className={rateColor(r.day_budget_rate)}>予{pct(r.day_budget_rate)}</span> <span className="text-white/45">前年{pct(r.day_prevyear_rate)}</span></div>
+          <div className="text-[10px]"><span className={rateColor(r.day_budget_rate)}>予{pct(r.day_budget_rate)}</span> <span className="text-white/60">前年{pct(r.day_prevyear_rate)}</span></div>
         </td>
         {/* 今月累計 */}
         <td className="whitespace-nowrap px-2 py-2">
@@ -95,7 +95,7 @@ export default function SalesOverview({ date, rows, thresholds, areas }: {
         {/* 着地予想（中ぐらい） */}
         <td className="whitespace-nowrap px-2 py-2">
           <div className="text-sm font-bold text-amber-200">{yen(r.forecast_sales)}</div>
-          <div className="text-[10px]"><span className={rateColor(r.forecast_budget_rate)}>予{pct(r.forecast_budget_rate)}</span> <span className="text-white/45">目{pct(r.forecast_target_rate)}</span></div>
+          <div className="text-[10px]"><span className={rateColor(r.forecast_budget_rate)}>予{pct(r.forecast_budget_rate)}</span> <span className="text-white/60">目{pct(r.forecast_target_rate)}</span></div>
         </td>
         {/* 客数 */}
         <td className="whitespace-nowrap px-2 py-2 text-xs text-white/80">{r.day_guests ?? "—"}<span className="text-white/35"> / {r.mtd_guests ?? "—"}</span></td>
@@ -149,7 +149,7 @@ export default function SalesOverview({ date, rows, thresholds, areas }: {
           </table>
         </div>
       )}
-      <p className="text-[11px] text-white/40">初期は昨日。予算比100%以上=緑/95%未満=赤。原価率は予算原価率より高いと赤。人時売上・原価率はデータが入ると自動で出ます。店名を押すと店舗ページ。</p>
+      <p className="text-[11px] text-white/55">初期は昨日。予算比100%以上=緑/95%未満=赤。原価率は予算原価率より高いと赤。人時売上・原価率はデータが入ると自動で出ます。店名を押すと店舗ページ。</p>
     </div>
   );
 }

@@ -11,12 +11,12 @@ export default async function EventDetailPage({ params, searchParams }: { params
   const { eventId } = await params;
   const { d } = await searchParams;
   if (!widgetAvailable(states, "calendar")) {
-    return <div className="space-y-4"><h1 className="text-xl font-black text-white">予定</h1><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この会社ではカレンダーはまだ使えません。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">予定</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社ではカレンダーはまだ使えません。</p></div>;
   }
   const me = await getMe(supabase);
   const detail = await getEventDetail(supabase, eventId, me?.id ?? null);
   if (!detail) {
-    return <div className="space-y-4"><Link href="/calendar" className="text-sm text-white/60 hover:text-white">← カレンダー</Link><p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">予定が見つかりません。</p></div>;
+    return <div className="space-y-4"><Link href="/calendar" className="text-sm text-white/60 hover:text-white">← カレンダー</Link><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">予定が見つかりません。</p></div>;
   }
   const { ev } = detail;
   const occDate = /^\d{4}-\d{2}-\d{2}$/.test(d ?? "") ? d! : jstDateOf(new Date(ev.starts_at));
@@ -35,7 +35,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
     <div className="space-y-4">
       <Link href="/calendar" className="text-sm text-white/60 hover:text-white">← カレンダー</Link>
 
-      <section className="space-y-3 rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
+      <section className="space-y-3 rounded-3xl border border-white/15 bg-black/85 p-4 backdrop-blur-xl">
         <div className="flex items-start gap-2.5">
           <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ background: ev.type_color }} />
           <div className="min-w-0">
@@ -49,14 +49,14 @@ export default async function EventDetailPage({ params, searchParams }: { params
         </div>
 
         <dl className="space-y-1.5 text-sm">
-          <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/45">日時</dt>
+          <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/60">日時</dt>
             <dd className="text-white">{Number(occDate.slice(5, 7))}月{Number(occDate.slice(8, 10))}日（{dow}）{ev.all_day ? " 終日" : ` ${jstTimeOf(new Date(ev.starts_at))}${ev.ends_at ? `〜${jstTimeOf(new Date(ev.ends_at))}` : ""}`}</dd>
           </div>
-          {ev.location_text && <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/45">場所</dt>
+          {ev.location_text && <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/60">場所</dt>
             <dd className="text-white">{ev.location_text}{ev.location_url && <> ・ <a href={ev.location_url} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">地図</a></>}</dd></div>}
-          {ev.meeting_url && <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/45">オンライン</dt>
+          {ev.meeting_url && <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/60">オンライン</dt>
             <dd><a href={ev.meeting_url} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">会議に入る</a></dd></div>}
-          {detail.targetSummary.length > 0 && <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/45">対象</dt>
+          {detail.targetSummary.length > 0 && <div className="flex gap-2"><dt className="w-16 shrink-0 text-white/60">対象</dt>
             <dd className="text-white/85">{detail.targetSummary.join(" ／ ")}</dd></div>}
         </dl>
 

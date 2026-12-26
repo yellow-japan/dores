@@ -123,7 +123,7 @@ export default function EventCreateForm({ options, edit }: { options: TargetOpti
   const field = "w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-white/40";
 
   return (
-    <div className="space-y-3 rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
+    <div className="space-y-3 rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
       <h2 className="text-base font-bold text-white">{edit ? "予定を直す" : "予定を作る"}</h2>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -194,7 +194,7 @@ export default function EventCreateForm({ options, edit }: { options: TargetOpti
       <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3">
         <p className="text-xs text-white/55">対象（だれに見せるか・複数を足せる）</p>
         <div className="flex flex-wrap gap-1.5">
-          {targets.length === 0 && <span className="text-xs text-white/40">まだありません</span>}
+          {targets.length === 0 && <span className="text-xs text-white/55">まだありません</span>}
           {targets.map((t, i) => (
             <span key={i} className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs text-white">
               {labelFor(t)}

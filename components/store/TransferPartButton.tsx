@@ -64,7 +64,7 @@ export default function TransferPartButton({ personId, name, storeId, today }: {
                 <div className="mt-3 space-y-3">
                   <label className="block">
                     <span className="mb-1 block text-xs text-white/60">移る店（同じ会社。準備中の店も選べます）</span>
-                    {stores === null ? <p className="text-xs text-white/40">読み込み中…</p> : (
+                    {stores === null ? <p className="text-xs text-white/55">読み込み中…</p> : (
                       <select value={toStore} onChange={(e) => setToStore(e.target.value)}
                         className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
                         {stores.length === 0 && <option value="">（移れる店がありません）</option>}

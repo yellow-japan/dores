@@ -58,12 +58,12 @@ export default function AppsLaunchpad({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-black text-white">機能</h1>
+        <h1 className="dores-title text-xl font-black text-white">機能</h1>
         <p className="mt-1 text-sm text-white/70">ここから機能に移れます。{catLabel}</p>
       </div>
 
       {/* 機能をさがす */}
-      <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-3 py-2.5 backdrop-blur-md">
+      <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/85 px-3 py-2.5 backdrop-blur-md">
         <IconSearch className="h-5 w-5 text-white/50" />
         <input
           value={q}
@@ -74,7 +74,7 @@ export default function AppsLaunchpad({
       </label>
 
       {total === 0 && (
-        <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">
+        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">
           今つかえる機能はまだありません。
         </p>
       )}
@@ -106,7 +106,7 @@ export default function AppsLaunchpad({
                     <Icon className="h-6 w-6" />
                   </span>
                   <span className="text-xs font-medium text-white/90">{it.name}</span>
-                  {preparing && <span className="text-[9px] text-white/45">まもなく使えます</span>}
+                  {preparing && <span className="text-[9px] text-white/60">まもなく使えます</span>}
                 </button>
               );
             })}
@@ -114,7 +114,7 @@ export default function AppsLaunchpad({
         </section>
       ))}
 
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-white/55">
         並ぶ機能は、DO&rsquo;reS の「開発と反映」で会社ごとに選んだものです。「出さない」は表示されず、「準備中」は薄く出ます。見られる機能は人の権限でも変わります。
       </p>
     </div>

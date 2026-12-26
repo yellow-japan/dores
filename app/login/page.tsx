@@ -4,6 +4,7 @@ import PlatformLogin from "@/components/platform/PlatformLogin";
 import UnknownHost from "@/components/UnknownHost";
 import { createClient } from "@/lib/supabase/server";
 import { resolveHost } from "@/lib/host";
+import { bgImageStyle } from "@/lib/bg-image";
 
 // URL（ホスト名）で画面を分ける（追加7・データ化）：
 //   dores-home → DO'reS運営ログイン（黒）／会社URL → その会社のログイン／未登録 → 入口なし
@@ -22,12 +23,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="relative grid min-h-dvh place-items-center px-4">
       <div
-        aria-hidden className="dores-bg -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url(/default-bg.jpg)" }}
+        aria-hidden className="dores-bg dores-bg-img -z-10 bg-cover bg-center"
+        style={bgImageStyle("/default-bg.jpg").style}
       />
       <div aria-hidden className="dores-bg -z-10 bg-gradient-to-b from-black/50 via-black/45 to-black/70" />
 
-      <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-black/55 p-6 backdrop-blur-xl">
+      <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-black/85 p-6 backdrop-blur-xl">
         <div className="mb-5 text-center">
           <p className="text-xs font-bold tracking-[0.2em] text-white/60">DO&rsquo;reS</p>
           <h1 className="mt-0.5 text-3xl font-black tracking-wide text-white drop-shadow">

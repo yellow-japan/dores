@@ -78,13 +78,13 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
         <p className="text-sm font-bold text-white">この店で使う機能</p>
         <label className="mt-2 flex items-center gap-2 text-sm text-white/90">
           <input type="checkbox" disabled={!shiftsOn} checked={useShifts} onChange={(e) => toggleUse("shifts", e.target.checked)} className="h-4 w-4" />
-          この店でシフト機能を使う{!shiftsOn && <span className="text-xs text-white/45">（会社でまだ使えません）</span>}
+          この店でシフト機能を使う{!shiftsOn && <span className="text-xs text-white/60">（会社でまだ使えません）</span>}
         </label>
         <label className="mt-1 flex items-center gap-2 text-sm text-white/90">
           <input type="checkbox" disabled={!timecardOn} checked={useTimecard} onChange={(e) => toggleUse("timecard", e.target.checked)} className="h-4 w-4" />
-          この店でタイムカードを使う{!timecardOn && <span className="text-xs text-white/45">（会社でまだ使えません）</span>}
+          この店でタイムカードを使う{!timecardOn && <span className="text-xs text-white/60">（会社でまだ使えません）</span>}
         </label>
-        <p className="mt-1 text-[11px] text-white/45">スイッチは押すとすぐ切り替わります（下の「保存」は時間帯・締切・必要人数ぶん）。{useLastChanged}</p>
+        <p className="mt-1 text-[11px] text-white/60">スイッチは押すとすぐ切り替わります（下の「保存」は時間帯・締切・必要人数ぶん）。{useLastChanged}</p>
       </section>
 
       {/* 時間帯 */}
@@ -117,7 +117,7 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
           <NumStepper value={nHL} onChange={setNHL} />
           <NumStepper value={nHD} onChange={setNHD} />
         </div>
-        <p className="mt-1 text-[11px] text-white/45">この人数をこえた時間帯は、希望のときに「人数オーバー」と出ます（止めません）。</p>
+        <p className="mt-1 text-[11px] text-white/60">この人数をこえた時間帯は、希望のときに「人数オーバー」と出ます（止めません）。</p>
       </section>
 
       {msg && <p className={`text-sm ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}

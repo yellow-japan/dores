@@ -25,7 +25,7 @@ export default function MergePersonCard({ personId, personCode, merged, mergedCh
   const [msg, setMsg] = useState("");
   const [pv, setPv] = useState<{ dup: { id: string; name: string; code: string; registered: boolean }; rows: MergePreviewRow[] } | null>(null);
   // ほかのカードと同じく背景をぼかす（写真の上でも読めるように）。下のドックに隠れないよう、下に余白
-  const panel = "mb-28 rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md";
+  const panel = "mb-28 rounded-2xl border border-white/15 bg-black/85 p-4 backdrop-blur-md";
   const confirmRef = useRef<HTMLDivElement>(null);
   // 「移るものを確かめる」のあと、確認の箱（「まとめる」ボタン）を画面のまん中に出す
   useEffect(() => { if (pv) confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [pv]);

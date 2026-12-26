@@ -71,7 +71,7 @@ export default function ReportComments({
           <div key={c.id} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-white">{c.author}</span>
-              <span className="ml-auto text-[11px] text-white/40">{new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(new Date(c.created_at))}</span>
+              <span className="ml-auto text-[11px] text-white/55">{new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(new Date(c.created_at))}</span>
             </div>
             <p className="mt-0.5 whitespace-pre-wrap text-sm text-white/90">{c.body}</p>
           </div>

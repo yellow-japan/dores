@@ -588,7 +588,7 @@ export default function LaborSim(props: {
                     return <button key={m.id} onClick={() => setAskSel((s) => { const n = new Set(s); if (on) n.delete(m.id); else n.add(m.id); return n; })}
                       className={`rounded border px-2 py-0.5 text-xs ${on ? "border-amber-300 bg-amber-400/20 text-amber-100" : "border-white/20 text-white/70"}`}>{m.name}</button>;
                   })}
-                  {notWorking.length === 0 && <span className="text-xs text-white/45">全員すでに入っています</span>}
+                  {notWorking.length === 0 && <span className="text-xs text-white/60">全員すでに入っています</span>}
                 </div>
                 <button onClick={sendAsk} disabled={busy} className="mt-2 rounded-lg bg-amber-400 px-3 py-1 text-sm font-bold text-black disabled:opacity-50">送る</button>
               </div>
@@ -633,13 +633,13 @@ export default function LaborSim(props: {
                       const on = askSel.has(c.person_id);
                       return (
                         <div key={c.person_id} className="flex items-center justify-between text-xs text-white/85">
-                          <span>{c.name} <span className="text-white/45">{RANK_LABEL[c.rank]}・今月{c.month_count}回・今週{Math.round(c.week_hours)}h</span>{c.under18 && <span className="ml-1 rounded bg-rose-500/25 px-1 text-rose-200">18歳未満</span>}</span>
+                          <span>{c.name} <span className="text-white/60">{RANK_LABEL[c.rank]}・今月{c.month_count}回・今週{Math.round(c.week_hours)}h</span>{c.under18 && <span className="ml-1 rounded bg-rose-500/25 px-1 text-rose-200">18歳未満</span>}</span>
                           <button onClick={() => setAskSel((s) => { const n = new Set(s); if (on) n.delete(c.person_id); else n.add(c.person_id); return n; })}
                             className={`rounded border px-2 py-0.5 ${on ? "border-amber-300 bg-amber-400/20 text-amber-100" : "border-white/20 text-white/70"}`}>{on ? "選択中" : "お願いに追加"}</button>
                         </div>
                       );
                     })}
-                    {coverList.length === 0 && <p className="text-xs text-white/45">候補がいません。</p>}
+                    {coverList.length === 0 && <p className="text-xs text-white/60">候補がいません。</p>}
                     {askSel.size > 0 && <button onClick={() => { setAskStart(cStart); setAskEnd(cEnd); setAskOpen(true); setTool(""); }} className="mt-1 rounded bg-amber-400 px-2 py-0.5 text-xs font-bold text-black">選んだ人に出勤のお願いを送る（上の欄で送信）</button>}
                   </div>
                 )}
@@ -901,7 +901,7 @@ export default function LaborSim(props: {
                     {unkKeys.map((k) => (
                       <div key={k} className="mt-1 flex items-center gap-2">
                         <span className="min-w-0 flex-1 truncate text-sm text-white">［{unknown[k]}］</span>
-                        <select value={resolve[k] ?? ""} onChange={(e) => setResolve({ ...resolve, [k]: e.target.value })} className="rounded-lg border border-white/25 bg-black/55 px-2 py-1 text-xs text-white">
+                        <select value={resolve[k] ?? ""} onChange={(e) => setResolve({ ...resolve, [k]: e.target.value })} className="rounded-lg border border-white/25 bg-black/85 px-2 py-1 text-xs text-white">
                           <option value="">選ぶ…</option>
                           <option value={props.storeId}>この店（{props.storeName}）</option>
                           <option value="__off">店ではない（外す・本部など）</option>

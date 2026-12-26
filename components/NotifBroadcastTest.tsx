@@ -70,7 +70,7 @@ export default function NotifBroadcastTest({ stores, people }: { stores: Store[]
               {p.name}
             </label>
           ))}
-          {people.length > 0 && <p className="px-2 pt-1 text-[11px] text-white/40">選択中：{picked.size}人</p>}
+          {people.length > 0 && <p className="px-2 pt-1 text-[11px] text-white/55">選択中：{picked.size}人</p>}
         </div>
       )}
 
@@ -95,7 +95,7 @@ export default function NotifBroadcastTest({ stores, people }: { stores: Store[]
           <div>
             <p className="text-white/70">通知を許可していない人（{result.notAllowed.length}人）</p>
             {result.notAllowed.length === 0 ? (
-              <p className="mt-0.5 text-white/45">なし（全員が許可済み）</p>
+              <p className="mt-0.5 text-white/60">なし（全員が許可済み）</p>
             ) : (
               <p className="mt-0.5 text-white/80">{result.notAllowed.join("、")}</p>
             )}

@@ -57,9 +57,11 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
   const meetBadge = (storeId: string) => {
     const s = meetingStatus?.[storeId];
     if (!s) return null;
-    const dot = (on: boolean, label: string) => (
-      <span className={`ml-1 rounded px-1 text-xs font-bold ${on ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-white/70"}`}>{label}{on ? "✓" : "—"}</span>
-    );
+    // まだのもの（—）は出さない＝書いた印（✓）だけ
+    const dot = (on: boolean, label: string) => (on ? (
+      <span className="ml-1 rounded px-1 text-xs font-bold bg-emerald-500/20 text-emerald-200">{label}✓</span>
+    ) : null);
+    if (!s.pre && !s.post && !s.month) return null;
     return <span className="whitespace-nowrap">{dot(s.pre, "前")}{dot(s.post, "後")}{dot(s.month, "月")}</span>;
   };
 
@@ -83,9 +85,9 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2 rounded-2xl border border-white/12 bg-black/85 p-4">
         <div>
-          <h1 className="text-xl font-black text-white">店舗（全店一覧）</h1>
+          <h1 className="dores-title text-xl font-black text-white">店舗（全店一覧）</h1>
           <p className="mt-1 text-xs text-white/75">前日＝{date.replaceAll("-", "/")}。店名を押すとその店の店舗ページへ。見出しを押すと並べ替え。</p>
         </div>
         {isMas && (
@@ -222,7 +224,7 @@ export default function StoreOverview({ rows: allRows, thresholds, date, isMas, 
         </section>
       )}
 
-      <p className="text-xs text-white/70">人時売上・仕入れ原価率は準備中です。見られる店だけを集計しています。オープン前の店は合計に入れていません。</p>
+      <p className="rounded-xl border border-white/10 bg-black/85 px-3 py-2 text-xs text-white/75">人時売上・仕入れ原価率は準備中です。見られる店だけを集計しています。オープン前の店は合計に入れていません。</p>
     </div>
   );
 }

@@ -71,7 +71,7 @@ export default async function SalesImportPage({ searchParams }: { searchParams: 
                 {l.held_rows.length > 0 && (
                   <p className="mt-0.5 text-xs text-amber-300/90">知らない店名：{l.held_rows.map((h) => h.name).join("、")}（対応表で決めてください）</p>
                 )}
-                {l.note && l.status !== "success" && <p className="mt-0.5 text-xs text-white/45">{l.note}</p>}
+                {l.note && l.status !== "success" && <p className="mt-0.5 text-xs text-white/60">{l.note}</p>}
               </div>
             ))}
           </div>

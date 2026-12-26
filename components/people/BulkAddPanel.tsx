@@ -84,7 +84,7 @@ export default function BulkAddPanel({ options, onClose }: { options: PositionOp
   return (
     <div className="space-y-3">
       <p className="text-xs text-white/55">スプレッドシートの範囲をコピーして貼り付け（タブ区切り）、またはCSVを貼り付け。</p>
-      <p className="text-[11px] text-white/40">列の順番：{COLS}（1行目に「名前…」の見出しがあれば自動で飛ばします）</p>
+      <p className="text-[11px] text-white/55">列の順番：{COLS}（1行目に「名前…」の見出しがあれば自動で飛ばします）</p>
       <textarea className={`${field} h-32 font-mono text-xs`} value={text} onChange={(e) => setText(e.target.value)} placeholder={`たろう\t\t社員\tテスト店舗A\t店長\t\t\tメンバー\t2027-01-05`} />
       <div className="flex gap-2">
         <button onClick={parse} disabled={!text.trim()} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">内容を確認する</button>
@@ -107,7 +107,7 @@ export default function BulkAddPanel({ options, onClose }: { options: PositionOp
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-white/40">社員番号の重複は保存時に確認します（重複は止まります）。</p>
+          <p className="text-[11px] text-white/55">社員番号の重複は保存時に確認します（重複は止まります）。</p>
           <button onClick={run} disabled={saving || okCount === 0} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">{saving ? "追加中…" : `入る ${okCount}人を追加`}</button>
         </div>
       )}

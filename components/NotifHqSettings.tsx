@@ -48,7 +48,7 @@ export default function NotifHqSettings({ settings }: { settings: Row[] }) {
               <p className="mt-0.5 text-xs text-white/50">{r.when}</p>
             </div>
             <label className="flex shrink-0 items-center gap-2 text-sm text-white/80">
-              <span className={r.enabled ? "text-emerald-300" : "text-white/40"}>{r.enabled ? "オン" : "オフ"}</span>
+              <span className={r.enabled ? "text-emerald-300" : "text-white/55"}>{r.enabled ? "オン" : "オフ"}</span>
               <input
                 type="checkbox"
                 checked={r.enabled}

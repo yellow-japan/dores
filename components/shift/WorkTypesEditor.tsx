@@ -30,7 +30,7 @@ export default function WorkTypesEditor({ types }: { types: WorkType[] }) {
   return (
     <section className="rounded-2xl border border-white/15 bg-neutral-900/90 p-4 backdrop-blur-xl">
       <p className="text-sm font-bold text-white">仕事の種類（会社ぜんたい）</p>
-      <p className="mt-0.5 text-[11px] text-white/45">シフトの時間ごとに選ぶ種類です。「人時売上に入れる」は営業だけオンにします。</p>
+      <p className="mt-0.5 text-[11px] text-white/60">シフトの時間ごとに選ぶ種類です。「人時売上に入れる」は営業だけオンにします。</p>
       <div className="mt-2 space-y-1">
         {types.map((t) => (
           <div key={t.key} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/25 px-2 py-1.5 text-sm text-white/90">

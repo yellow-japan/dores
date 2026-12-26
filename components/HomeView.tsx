@@ -50,7 +50,7 @@ function Tile({ href, Icon, title, big, sub }: {
     <p className="mt-1 text-xl font-black text-white">{big}</p>
     {sub && <p className="text-xs text-white/55">{sub}</p>}
   </>);
-  const cls = "block h-full rounded-2xl border border-white/12 bg-black/55 p-3.5 backdrop-blur-md transition hover:bg-black/65";
+  const cls = "block h-full rounded-2xl border border-white/12 bg-black/85 p-3.5 backdrop-blur-md transition hover:bg-black/90";
   return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
@@ -74,7 +74,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
     switch (key) {
       case "calendar":
         return agenda ? (
-          <Link href="/calendar" className="block h-full rounded-2xl border border-white/12 bg-black/55 p-3.5 backdrop-blur-md transition hover:bg-black/65">
+          <Link href="/calendar" className="block h-full rounded-2xl border border-white/12 bg-black/85 p-3.5 backdrop-blur-md transition hover:bg-black/90">
             <div className="flex items-center gap-1.5 text-white/80"><IconCalendar className="h-4 w-4" /><span className="text-sm font-medium">カレンダー</span></div>
             {agenda.today.length > 0 ? (<>
               <p className="mt-1 text-xl font-black text-white">今日 {agenda.today.length}件</p>
@@ -94,7 +94,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
       case "shift":
         if (!shiftHome) return <Tile Icon={IconClock} title="シフト" big="—" sub="準備中" />;
         return (
-          <Link href="/shift" className="block h-full rounded-2xl border border-white/12 bg-black/55 p-3.5 backdrop-blur-md transition hover:bg-black/65">
+          <Link href="/shift" className="block h-full rounded-2xl border border-white/12 bg-black/85 p-3.5 backdrop-blur-md transition hover:bg-black/90">
             <div className="flex items-center justify-between text-white/80">
               <span className="flex items-center gap-1.5"><IconClock className="h-4 w-4" /><span className="text-sm font-medium">シフト</span></span>
               {shiftHome.asks > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-black">お願い{shiftHome.asks}</span>}
@@ -105,7 +105,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         );
       case "task":
         return tasks ? (
-          <Link href="/tasks" className="block h-full rounded-2xl border border-white/12 bg-black/55 p-3.5 backdrop-blur-md transition hover:bg-black/65">
+          <Link href="/tasks" className="block h-full rounded-2xl border border-white/12 bg-black/85 p-3.5 backdrop-blur-md transition hover:bg-black/90">
             <div className="flex items-center gap-1.5 text-white/80"><IconTask className="h-4 w-4" /><span className="text-sm font-medium">タスク</span></div>
             <p className="mt-1 text-xl font-black text-white">{tasks.open}件</p>
             <p className={`text-xs ${tasks.overdue > 0 ? "font-bold text-rose-300" : "text-white/55"}`}>{tasks.overdue > 0 ? `期限切れ ${tasks.overdue}` : "期限切れなし"}</p>
@@ -113,7 +113,7 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         ) : <Tile href="/tasks" Icon={IconTask} title="タスク" big="—" sub="" />;
       case "notices":
         return (
-          <section className="rounded-3xl border border-white/15 bg-black/55 p-4 backdrop-blur-xl">
+          <section className="rounded-3xl border border-white/15 bg-black/85 p-4 backdrop-blur-xl">
             <div className="flex items-center gap-2">
               <span className="grid h-9 w-9 place-items-center rounded-xl border border-white/15 bg-white/10 text-white"><IconBell className="h-5 w-5" /></span>
               <h2 className="text-base font-bold text-white">お知らせ</h2>
@@ -133,14 +133,14 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
         );
       case "dailyReport":
         return daily ? (
-          <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
-            <div className="mb-2 flex items-center gap-2"><IconReport className="h-5 w-5 text-white/80" /><h2 className="text-base font-bold text-white">今日の日報</h2><span className="ml-auto text-[11px] text-white/45">締切 25時</span></div>
+          <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
+            <div className="mb-2 flex items-center gap-2"><IconReport className="h-5 w-5 text-white/80" /><h2 className="text-base font-bold text-white">今日の日報</h2><span className="ml-auto text-[11px] text-white/60">締切 25時</span></div>
             <DailyReportForm compact date={daily.date} items={daily.items} report={daily.report} canWrite={daily.canWrite} stores={daily.stores} defaultStoreId={daily.defaultStoreId} numbers={daily.numbers} />
           </section>
         ) : null;
       case "myPeoplePower":
         return (
-          <section className="rounded-2xl border border-white/12 bg-black/55 p-4 backdrop-blur-md">
+          <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
             <div className="flex items-center gap-2"><IconTarget className="h-5 w-5 text-white/80" /><h2 className="text-base font-bold text-white">わたしの人材力</h2></div>
             <p className="mt-2 text-sm text-white/60">ランクやクエストの達成がここに出ます（準備中）。</p>
           </section>
@@ -169,22 +169,23 @@ export default function HomeView({ userName, dateStr, unreadCount, latest, show,
 
   return (
     <div className="space-y-5">
-      <section className="pt-2">
-        <p className="text-sm text-white/70">{dateStr}</p>
-        <h1 className="mt-1 text-2xl font-bold text-white drop-shadow">おかえりなさい、{userName}さん</h1>
+      {/* あいさつ：写真の上にじかに置かず、カードの上に */}
+      <section className="rounded-2xl border border-white/12 bg-black/85 px-4 py-3">
+        <p className="text-sm text-white/75">{dateStr}</p>
+        <h1 className="mt-0.5 text-2xl font-bold text-white">おかえりなさい、{userName}さん</h1>
       </section>
       {showHqPeoplePower && <HqPeoplePower />}
       {myDepts && myDepts.length > 0 && (
         <section className="flex flex-wrap gap-2">
           {myDepts.map((d) => (
-            <Link key={d.id} href={`/dept/${d.id}`} className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-white/12 bg-black/55 px-3.5 text-sm font-bold text-white transition hover:bg-black/65">
+            <Link key={d.id} href={`/dept/${d.id}`} className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-white/12 bg-black/85 px-3.5 text-sm font-bold text-white transition hover:bg-black/90">
               <IconUser className="h-4 w-4 text-white/80" />部署：{d.name} ›
             </Link>
           ))}
         </section>
       )}
       {blocks}
-      <p className="text-xs text-white/40">
+      <p className="rounded-xl border border-white/10 bg-black/85 px-3 py-2 text-xs text-white/75">
         ホームに出す部品・大きさ・並びは、DO&rsquo;reS の運営が立場ごとに決めます。ほかの機能は下の「機能」から。
       </p>
     </div>

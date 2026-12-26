@@ -78,7 +78,7 @@ export default function PositionCard({
         {current.kind === "part" && <Row k="トップドリーマー" v={current.is_top_dreamer ? "はい" : "いいえ"} />}
         {current.override && <Row k="見られる段階" v={`${OVR_LABEL[current.override.level]}${current.override.expires_on ? `（〜${current.override.expires_on}）` : ""}`} />}
         {current.daily_report_exempt && <Row k="日報" v="書かない" />}
-        <p className="pt-1 text-[11px] text-white/40">立場を変えられるのは本部だけです。</p>
+        <p className="pt-1 text-[11px] text-white/55">立場を変えられるのは本部だけです。</p>
       </dl>
     );
   }
@@ -151,7 +151,7 @@ export default function PositionCard({
               <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
               <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
             </div>
-            {leaOn && <p className="mt-1 text-[11px] text-white/40">店長は主所属の店の店長になります。</p>}
+            {leaOn && <p className="mt-1 text-[11px] text-white/55">店長は主所属の店の店長になります。</p>}
           </div>
 
           <ScopePicker title="スーパーバイザー（担当：エリア・店。空ならSVなし）"
@@ -233,7 +233,7 @@ export default function PositionCard({
               <input type="date" className={field} value={ovrExpires} onChange={(e) => setOvrExpires(e.target.value)} />
             </div>
           )}
-          <p className="text-[11px] text-white/40">役職と段階の「一番上」に合わせて見える範囲が決まります。期限が過ぎたら自動で戻ります。個人情報・応募者は広がりません。</p>
+          <p className="text-[11px] text-white/55">役職と段階の「一番上」に合わせて見える範囲が決まります。期限が過ぎたら自動で戻ります。個人情報・応募者は広がりません。</p>
         </div>
       )}
 
@@ -245,7 +245,7 @@ export default function PositionCard({
               onChange={(e) => onToggleExempt(e.target.checked)} className="h-4 w-4" />
             日報を書かない人にする（代表など）
           </label>
-          <p className="mt-1 text-[11px] text-white/40">
+          <p className="mt-1 text-[11px] text-white/55">
             提出率の分母・まだの一覧・書き忘れ通知から外れます。本人はいつでも書けます。{exemptSaving && "　保存中…"}
           </p>
         </div>
@@ -269,7 +269,7 @@ export default function PositionCard({
         className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">
         {saving ? "保存中…" : "立場を保存"}
       </button>
-      <p className="text-[11px] text-white/40">保存するとすぐに見られる範囲に効きます（本人のログインし直しは不要）。</p>
+      <p className="text-[11px] text-white/55">保存するとすぐに見られる範囲に効きます（本人のログインし直しは不要）。</p>
     </div>
   );
 }
@@ -292,7 +292,7 @@ function ScopePicker({
       <p className="mb-1.5 text-xs font-bold text-white/70">{title}</p>
       {areas.length > 0 && (
         <>
-          <p className="mb-1 text-[11px] text-white/45">エリア</p>
+          <p className="mb-1 text-[11px] text-white/60">エリア</p>
           <div className="mb-2 flex flex-wrap gap-2">
             {areas.map((a) => (
               <button key={a.id} type="button" className={seg(selAreas.includes(a.id))} onClick={() => toggle(selAreas, setAreas, a.id)}>{a.name}</button>
@@ -300,7 +300,7 @@ function ScopePicker({
           </div>
         </>
       )}
-      <p className="mb-1 text-[11px] text-white/45">店（FC含む）</p>
+      <p className="mb-1 text-[11px] text-white/60">店（FC含む）</p>
       <div className="flex flex-wrap gap-2">
         {stores.map((s) => (
           <button key={s.id} type="button" className={seg(selStores.includes(s.id))} onClick={() => toggle(selStores, setStores, s.id)}>{s.name}</button>

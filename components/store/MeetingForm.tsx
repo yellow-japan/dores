@@ -225,7 +225,7 @@ function TodoEditor({ rows, members, onChange }: { rows: Todo[]; members: Member
         </div>
       ))}
       <button type="button" onClick={() => onChange([...rows, { text: "", assignee: "", due: "" }])} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white">＋ やることを足す</button>
-      <p className="text-[11px] text-white/40">確定で保存すると、店舗タスクになります。次の回で進み具合が出ます。</p>
+      <p className="text-[11px] text-white/55">確定で保存すると、店舗タスクになります。次の回で進み具合が出ます。</p>
     </div>
   );
 }

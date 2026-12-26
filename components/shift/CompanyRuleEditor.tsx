@@ -40,7 +40,7 @@ export default function CompanyRuleEditor({ canEdit, initial }: { canEdit: boole
         <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="h-4 w-4" />
         会社ぜんたい：アルバイトの提出の時間を決める
       </label>
-      <p className="mt-1 text-[11px] text-white/45">オンにすると、全店のアルバイトは「決めた開始より前に始まり、決めた終わり以降まで」を含む時間でしか出せません（中抜け・短すぎはなし）。</p>
+      <p className="mt-1 text-[11px] text-white/60">オンにすると、全店のアルバイトは「決めた開始より前に始まり、決めた終わり以降まで」を含む時間でしか出せません（中抜け・短すぎはなし）。</p>
       {on && (
         <div className="mt-2 space-y-2 text-sm text-white">
           <div>

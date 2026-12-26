@@ -33,7 +33,7 @@ export default function DeletePersonButton({ personId, name }: { personId: strin
           <div>
             <h3 className="text-base font-bold text-white">{name}さんを削除します</h3>
             <p className="mt-2 text-sm text-white/80">登録用のリンクも使えなくなります。</p>
-            <p className="mt-1 text-[11px] text-white/45">
+            <p className="mt-1 text-[11px] text-white/60">
               日報・タスク・売上の入力・採用など、その人のデータが何も無いときだけ消せます。
               データがあるときは消せません（そのときは「退職にする」を使ってください）。
             </p>

@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { monthStart, jstDate } from "@/lib/store-page";
 import { computePl } from "@/lib/pl";
+import { fetchAllRows } from "@/lib/fetch-all";
 
 function addMonth(ms: string, n: number): string {
   const [y, m] = ms.split("-").map(Number);
@@ -9,7 +10,7 @@ function addMonth(ms: string, n: number): string {
 }
 function monthRangeEnd(ms: string): string { return addMonth(ms, 1); }
 
-type BudgetDb = { store_id: string; sales_budget: number | null; operating_profit_budget: number | null; cost_budget: number | null; labor_budget: number | null; budget_cost_rate: number | null; guests_budget: number | null; avg_spend_budget: number | null; guests_mode: string | null };
+export type BudgetDb = { store_id: string; sales_budget: number | null; operating_profit_budget: number | null; cost_budget: number | null; labor_budget: number | null; budget_cost_rate: number | null; guests_budget: number | null; avg_spend_budget: number | null; guests_mode: string | null };
 export type BudgetRow = {
   store_id: string; name: string; area_id: string | null; canEdit: boolean;
   sales: number | null; profit: number | null; guests: number | null; avgSpend: number | null; guestsMode: "by_aov" | "by_guests";
@@ -26,7 +27,23 @@ export type BudgetRow = {
 const ratePct = (amt: number | null | undefined, sales: number | null | undefined) =>
   amt != null && sales != null && sales !== 0 ? (Number(amt) / Number(sales)) * 100 : null;
 
-const SEL = "store_id, sales_budget, operating_profit_budget, cost_budget, labor_budget, budget_cost_rate, guests_budget, avg_spend_budget, guests_mode";
+// 保存してある1店の予算 → 入力表の数字（loadBudgetAdmin と保存のあとの返事で同じ形にする）
+export type BudgetSaved = Pick<BudgetRow, "store_id" | "sales" | "profit" | "guests" | "avgSpend" | "guestsMode" | "costRate" | "laborRate" | "costAmt" | "laborAmt">;
+export function budgetSavedOf(storeId: string, b: BudgetDb | undefined): BudgetSaved {
+  return {
+    store_id: storeId,
+    // numeric は文字列で来ることがあるので数にそろえる
+    sales: b?.sales_budget != null ? Number(b.sales_budget) : null, profit: b?.operating_profit_budget != null ? Number(b.operating_profit_budget) : null,
+    guests: b?.guests_budget != null ? Number(b.guests_budget) : null,
+    avgSpend: b?.avg_spend_budget != null ? Number(b.avg_spend_budget) : null,
+    guestsMode: b?.guests_mode === "by_guests" ? "by_guests" : "by_aov",
+    costRate: b?.budget_cost_rate != null ? Number(b.budget_cost_rate) * 100 : null,
+    laborRate: ratePct(b?.labor_budget, b?.sales_budget),
+    costAmt: b?.cost_budget != null ? Number(b.cost_budget) : null, laborAmt: b?.labor_budget != null ? Number(b.labor_budget) : null,
+  };
+}
+
+export const SEL = "store_id, sales_budget, operating_profit_budget, cost_budget, labor_budget, budget_cost_rate, guests_budget, avg_spend_budget, guests_mode";
 
 export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): Promise<{ rows: BudgetRow[]; areas: { id: string; name: string }[] }> {
   const ms = monthStart(month);
@@ -37,8 +54,9 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     supabase.from("areas").select("id, name").order("name"),
     supabase.from("store_budget").select(SEL).eq("month", ms),
     supabase.from("store_budget").select(SEL).eq("month", prev),
-    supabase.from("store_budget_daily").select("store_id, is_edited, is_closed, closed_by_rule").gte("business_date", ms).lt("business_date", monthRangeEnd(ms)),
-    supabase.from("store_daily_sales").select("store_id, net_sales, guests").gte("business_date", lyMs).lt("business_date", monthRangeEnd(lyMs)),
+    // 全店×1か月の日ごとの行は1000行をこえうる → 1000行ずつ全部読む（切れて数字が欠けないように）
+    fetchAllRows((f, t) => supabase.from("store_budget_daily").select("store_id, is_edited, is_closed, closed_by_rule").gte("business_date", ms).lt("business_date", monthRangeEnd(ms)).order("store_id").order("business_date").order("id").range(f, t)).then((data) => ({ data })),
+    fetchAllRows((f, t) => supabase.from("store_daily_sales").select("store_id, net_sales, guests").gte("business_date", lyMs).lt("business_date", monthRangeEnd(lyMs)).order("store_id").order("business_date").order("id").range(f, t)).then((data) => ({ data })),
     supabase.rpc("stores_i_can_edit_budget"),  // 店ごとに can_edit_budget を呼ばず1回で
   ]);
   const stores = (storesData ?? []) as { id: string; name: string; area_id: string | null; status: string }[];
@@ -66,15 +84,7 @@ export async function loadBudgetAdmin(supabase: SupabaseClient, month: string): 
     const lyS = lyByStore.has(s.id) ? lyByStore.get(s.id)! : null;
     const lyG = lyGuestsByStore.get(s.id) ?? 0;
     rows.push({
-      store_id: s.id, name: s.name, area_id: s.area_id, canEdit: editableIds.has(s.id),
-      // numeric は文字列で来ることがあるので数にそろえる
-      sales: b?.sales_budget != null ? Number(b.sales_budget) : null, profit: b?.operating_profit_budget != null ? Number(b.operating_profit_budget) : null,
-      guests: b?.guests_budget != null ? Number(b.guests_budget) : null,
-      avgSpend: b?.avg_spend_budget != null ? Number(b.avg_spend_budget) : null,
-      guestsMode: b?.guests_mode === "by_guests" ? "by_guests" : "by_aov",
-      costRate: b?.budget_cost_rate != null ? Number(b.budget_cost_rate) * 100 : null,
-      laborRate: ratePct(b?.labor_budget, b?.sales_budget),
-      costAmt: b?.cost_budget != null ? Number(b.cost_budget) : null, laborAmt: b?.labor_budget != null ? Number(b.labor_budget) : null,
+      ...budgetSavedOf(s.id, b), name: s.name, area_id: s.area_id, canEdit: editableIds.has(s.id),
       dailyStatus: !dl?.any ? "未設定" : dl.edited + dl.closed > 0 ? "手直しあり" : "設定済み",
       editedDays: dl?.edited ?? 0, closedDays: dl?.closed ?? 0, ruleClosedDays: dl?.rule ?? 0,
       lastYearSales: lyS, lastYearAvgSpend: lyS != null && lyG > 0 ? Math.round(lyS / lyG) : null,
@@ -105,13 +115,13 @@ export async function loadCompanyPva(supabase: SupabaseClient, month: string): P
   const [{ data: storesData }, { data: bud }, { data: sales }, { data: daily }, { data: sts }] = await Promise.all([
     supabase.from("stores").select("id, name, operation_type, status").eq("operation_type", "direct").order("store_code"),
     supabase.from("store_budget").select(SEL).eq("month", ms),
-    supabase.from("store_daily_sales").select("store_id, business_date, net_sales, guests").gte("business_date", ms).lt("business_date", me),
-    supabase.from("store_budget_daily").select("store_id, business_date, amount").gte("business_date", ms).lt("business_date", me),
+    fetchAllRows((f, t) => supabase.from("store_daily_sales").select("store_id, business_date, net_sales, guests").gte("business_date", ms).lt("business_date", me).order("store_id").order("business_date").order("id").range(f, t)).then((data) => ({ data })),
+    fetchAllRows((f, t) => supabase.from("store_budget_daily").select("store_id, business_date, amount").gte("business_date", ms).lt("business_date", me).order("store_id").order("business_date").order("id").range(f, t)).then((data) => ({ data })),
     supabase.from("pl_statement").select("id, store_id, status, sales_override, guests_override").eq("month", ms),
   ]);
   const statements = (sts ?? []) as { id: string; store_id: string; sales_override: number | null; guests_override: number | null }[];
   const { data: lines } = statements.length
-    ? await supabase.from("pl_line").select("statement_id, account_key, amount").in("statement_id", statements.map((x) => x.id))
+    ? { data: await fetchAllRows((f, t) => supabase.from("pl_line").select("statement_id, account_key, amount").in("statement_id", statements.map((x) => x.id)).order("statement_id").order("account_key").range(f, t)) }
     : { data: [] };
   const linesBy = new Map<string, Record<string, number | null>>();
   for (const l of (lines ?? []) as { statement_id: string; account_key: string; amount: number }[]) {
@@ -178,7 +188,7 @@ export async function loadBudgetYear(supabase: SupabaseClient, year: number): Pr
   const end = `${year + 1}-01-01`;
   const [{ data: storesData }, { data: bud }] = await Promise.all([
     supabase.from("stores").select("id, name, operation_type, status").eq("operation_type", "direct").order("store_code"),
-    supabase.from("store_budget").select(SEL + ", month").gte("month", start).lt("month", end),
+    fetchAllRows((f, t) => supabase.from("store_budget").select(SEL + ", month").gte("month", start).lt("month", end).order("store_id").order("month").order("id").range(f, t)).then((data) => ({ data })),
   ]);
   const stores = ((storesData ?? []) as { id: string; name: string; status: string }[]).filter((s) => s.status !== "closed").map((s) => ({ id: s.id, name: s.name }));
   const data: Record<string, Record<number, YearCell>> = {};

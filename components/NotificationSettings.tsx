@@ -86,7 +86,7 @@ export default function NotificationSettings({ vapidPublicKey }: { vapidPublicKe
         </button>
       )}
       {msg && <p className="text-xs text-white/70">{msg}</p>}
-      <p className="text-[11px] text-white/40">通知は全員が受け取ります（種類ごとの切り替えはありません）。夜中（0〜7時）は届きません（日報のリマインドだけ23時）。</p>
+      <p className="text-[11px] text-white/55">通知は全員が受け取ります（種類ごとの切り替えはありません）。夜中（0〜7時）は届きません（日報のリマインドだけ23時）。</p>
     </div>
   );
 }

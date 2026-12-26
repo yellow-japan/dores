@@ -84,7 +84,7 @@ export default function CalendarView({
 
       {view === "list" && (
         [...byDate.keys()].sort().length === 0
-          ? <p className="rounded-xl bg-white/10 px-3 py-3 text-sm text-white/80">この月に予定はありません。</p>
+          ? <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この月に予定はありません。</p>
           : <div className="space-y-3">
               {[...byDate.keys()].sort().map((d) => (
                 <div key={d}>
@@ -97,7 +97,7 @@ export default function CalendarView({
 
       {view === "month" && (
         <div>
-          <div className="grid grid-cols-7 text-center text-[10px] text-white/45">{WEEKDAYS.map((w) => <div key={w} className="py-1">{w}</div>)}</div>
+          <div className="grid grid-cols-7 text-center text-[10px] text-white/60">{WEEKDAYS.map((w) => <div key={w} className="py-1">{w}</div>)}</div>
           <div className="grid grid-cols-7 gap-1">
             {cells.map((d, i) => (
               <div key={i} className={`min-h-[64px] rounded-lg border p-1 ${d === today ? "border-white/40 bg-white/10" : "border-white/8 bg-black/20"} ${d ? "" : "opacity-30"}`}>
