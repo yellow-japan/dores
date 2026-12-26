@@ -1,11 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getIsMas } from "@/lib/data";
 import {
-  type PersonLite,
   listVisiblePeople, listResignedPeople, activeInviteSet, inviteProgressMap, storeSummaries, canUsePeopleTool, listRanks, loadPositionOptions,
 } from "@/lib/people";
 import { featureStates, widgetAvailable, stateOf } from "@/lib/widgets";
-import PeopleTop from "@/components/people/PeopleTop";
+import PeopleTopCompact from "@/components/people/PeopleTopCompact";
+import { compactPeople } from "@/lib/people-compact";
 
 /**
  * 人材トップ（本部・エリア長・店長の道具）。4つの入口。
@@ -75,20 +75,11 @@ export default async function PeoplePage() {
   const isArea = (areaRes.data?.length ?? 0) > 0;
   const showAnalytics = widgetAvailable(states, "peopleAnalytics") && (isMas || isArea);
 
-  // 画面に渡すのは画面で使う列だけ（以前は全列で約206KB）。見られる人・項目は同じ。
-  //   ログインのID（auth_user_id）は「登録ずみか」にしか使わないので印だけにする（IDそのものは画面に渡さない）。
-  const slim = (p: PersonLite, keepLeft: boolean): PersonLite => ({
-    id: p.id, display_name: p.display_name, employee_code: p.employee_code,
-    auth_user_id: p.auth_user_id ? "1" : null, employment_status: "", kind: p.kind,
-    store_id: p.store_id, store_name: p.store_name, area_id: p.area_id, position: p.position,
-    rank_name: p.rank_name, isTopDreamer: p.isTopDreamer, joined_on: null, left_on: keepLeft ? p.left_on : null,
-    roles: p.roles,
-  });
-
+  // 画面に渡すのは、ちぢめた形（lib/people-compact.ts：項目名と店名を1回だけ・ログインIDは印だけ）。見られる人・項目は同じ。
   return (
-    <PeopleTop
-      people={people.map((p) => slim(p, false))}
-      resigned={resigned.map((p) => slim(p, true))}
+    <PeopleTopCompact
+      people={compactPeople(people)}
+      resigned={compactPeople(resigned, true)}
       ranks={ranks}
       invited={[...inviteSet]}
       progress={progress}
