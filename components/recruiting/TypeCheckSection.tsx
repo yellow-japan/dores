@@ -38,36 +38,36 @@ export default function TypeCheckSection({ onChange }: { onChange: (a: TypeCheck
   const answered = Object.keys(picks).length;
   const rest = V4_RULES.MIN_ANSWERED - answered;
   return (
-    <div className="rounded-2xl border border-black/15 bg-white/70 p-4">
-      <p className="text-sm font-black text-black">あなたについて（{QUESTIONS.length}問）</p>
-      <p className="mt-1 text-xs text-black/60">正解はありません。それぞれの問題で、いちばん自分に近いものを<b>1つ</b>選んでください。答えにくい問題は飛ばしてかまいません。</p>
-      <p className="sticky top-0 z-10 mt-1 bg-white/80 py-1 text-xs font-bold text-black/70">{answered} / {QUESTIONS.length}</p>
+    <div className="rounded-2xl border border-line bg-surface p-4">
+      <p className="text-sm font-black text-ink">あなたについて（{QUESTIONS.length}問）</p>
+      <p className="mt-1 text-xs text-ink-sub">正解はありません。それぞれの問題で、いちばん自分に近いものを<b>1つ</b>選んでください。答えにくい問題は飛ばしてかまいません。</p>
+      <p className="sticky top-0 z-10 mt-1 bg-surface py-1 text-xs font-bold text-ink-sub">{answered} / {QUESTIONS.length}</p>
       <div className="mt-3 space-y-4">
         {shuffled.map((q, i) => {
           const sel = picks[q.id];
           const sk = !sel && skipped[q.id];
           return (
-            <div key={q.id} className={`rounded-xl border border-black/10 bg-white/80 p-3 ${sk ? "opacity-50" : ""}`}>
-              <p className="text-sm font-bold text-black">
-                {sel ? <span className="mr-1 text-emerald-600">✓</span> : sk ? <span className="mr-1 text-black/50">−</span> : null}
+            <div key={q.id} className={`rounded-xl border border-line bg-surface p-3 ${sk ? "opacity-50" : ""}`}>
+              <p className="text-sm font-bold text-ink">
+                {sel ? <span className="mr-1 text-[#4E6B2E]">✓</span> : sk ? <span className="mr-1 text-ink-sub">−</span> : null}
                 {i + 1}. {q.q}
               </p>
               <div className="mt-2 grid gap-1.5">
                 {q.options.map((o) => (
                   <button key={o.key} type="button" onClick={() => pick(q.id, o.key)} aria-pressed={sel === o.key}
-                    className={`min-h-12 rounded-lg border px-3 py-2 text-left text-sm ${sel === o.key ? "border-black bg-black text-white" : "border-black/20 bg-white text-black hover:bg-black/5"}`}>
+                    className={`min-h-12 rounded-lg border px-3 py-2 text-left text-sm ${sel === o.key ? "border-accent bg-accent text-white" : "border-line bg-white text-white hover:bg-surface-soft"}`}>
                     {o.label}
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => skip(q.id)} className="mt-1.5 text-[11px] text-black/50 underline">
+              <button type="button" onClick={() => skip(q.id)} className="mt-1.5 text-xs text-ink-sub underline">
                 {sk ? "やっぱり答える" : "この問題は飛ばす"}
               </button>
             </div>
           );
         })}
       </div>
-      {rest > 0 && <p className="mt-3 text-xs text-black/60">あと{rest}問で、面接で使える結果になります（飛ばしてもOK）。</p>}
+      {rest > 0 && <p className="mt-3 text-xs text-ink-sub">あと{rest}問で、面接で使える結果になります（飛ばしてもOK）。</p>}
     </div>
   );
 }

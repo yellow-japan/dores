@@ -78,24 +78,24 @@ function Card({
 }) {
   const opened = isOpen(id, defaultOpen);
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/12 bg-black/85 backdrop-blur-md">
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface ">
       <button
         type="button"
         onClick={() => toggle(id, defaultOpen)}
-        className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-white/5"
+        className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-[#F7E3CC]"
       >
-        <Icon className="h-5 w-5 text-white/80" />
-        <h2 className="text-base font-bold text-white">{title}</h2>
-        {badge && <span className="ml-auto text-xs text-white/55">{badge}</span>}
-        <span className={`${badge ? "ml-2" : "ml-auto"} text-white/55`}>{opened ? "－" : "＋"}</span>
+        <Icon className="h-5 w-5 text-ink" />
+        <h2 className="text-base font-bold text-ink">{title}</h2>
+        {badge && <span className="ml-auto text-xs text-ink-sub">{badge}</span>}
+        <span className={`${badge ? "ml-2" : "ml-auto"} text-ink-sub`}>{opened ? "－" : "＋"}</span>
       </button>
-      {opened && <div className="border-t border-white/10 px-4 py-3">{children}</div>}
+      {opened && <div className="border-t border-line px-4 py-3">{children}</div>}
     </section>
   );
 }
 
 const Soon = ({ feature }: { feature: string }) => (
-  <p className="text-sm text-white/55">{feature}はまもなく使えます（今は場所だけ）。</p>
+  <p className="text-sm text-ink-sub">{feature}はまもなく使えます（今は場所だけ）。</p>
 );
 
 export default function PersonView(props: Props) {
@@ -114,40 +114,40 @@ export default function PersonView(props: Props) {
 
   return (
     <div className="space-y-4">
-      <nav className="text-xs text-white/55">
+      <nav className="text-xs text-ink-sub">
         <Link href="/people" className="hover:underline">人材</Link>
         <span className="mx-1">›</span>
         {p.storeName ? <><span>{p.storeName}</span><span className="mx-1">›</span></> : null}
-        <span className="text-white/80">{p.kind === "part" ? "アルバイト" : "社員"}</span>
+        <span className="text-ink">{p.kind === "part" ? "アルバイト" : "社員"}</span>
       </nav>
 
       {/* プロフィール */}
-      <section className="rounded-2xl border border-white/15 bg-black/85 p-4 backdrop-blur-md">
+      <section className="rounded-2xl border border-line bg-surface p-4 ">
         <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-white/10 text-white"><IconUser className="h-6 w-6" /></span>
+          <span className="grid h-12 w-12 place-items-center rounded-full border border-line bg-surface-soft text-ink"><IconUser className="h-6 w-6" /></span>
           <div className="min-w-0">
-            <p className="truncate text-lg font-black text-white">{p.nickname}</p>
-            <p className="mt-0.5 text-xs text-white/60">
+            <p className="truncate text-lg font-black text-ink">{p.nickname}</p>
+            <p className="mt-0.5 text-xs text-ink-sub">
               {[p.code, p.storeName, p.tenureLabel].filter(Boolean).join(" ・ ")}
             </p>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           {p.kind === "employee" && p.positionLabel && (
-            <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-white/85">役職：{p.positionLabel}</span>
+            <span className="rounded-full border border-line bg-surface-soft px-2.5 py-1 text-ink">役職：{p.positionLabel}</span>
           )}
           {p.kind === "employee" && (
-            <span className="rounded-full border border-amber-300/30 bg-amber-300/15 px-2.5 py-1 text-amber-100">ランク：{p.rankName ?? "未設定"}</span>
+            <span className="rounded-full border border-accent/40 bg-surface-soft px-2.5 py-1 text-accent-strong">ランク：{p.rankName ?? "未設定"}</span>
           )}
           {p.kind === "part" && (
-            <span className="rounded-full border border-amber-300/30 bg-amber-300/15 px-2.5 py-1 text-amber-100">ランク：{p.rankName ?? "未設定"}</span>
+            <span className="rounded-full border border-accent/40 bg-surface-soft px-2.5 py-1 text-accent-strong">ランク：{p.rankName ?? "未設定"}</span>
           )}
-          <span className={`rounded-full px-2.5 py-1 ${p.registered ? "bg-emerald-400/20 text-emerald-200" : "bg-white/10 text-white/70"}`}>{p.registered ? "登録済み" : "未登録"}</span>
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-white/70">{p.employmentLabel}</span>
+          <span className={`rounded-full px-2.5 py-1 ${p.registered ? "bg-[#E6EDDC] text-[#4E6B2E]" : "bg-surface-soft text-ink-sub"}`}>{p.registered ? "登録済み" : "未登録"}</span>
+          <span className="rounded-full bg-surface-soft px-2.5 py-1 text-ink-sub">{p.employmentLabel}</span>
         </div>
       </section>
 
-      <p className="text-xs text-white/55">見出しを押すと たたむ／開く（開いたままかは、見る人ごとに覚えます）</p>
+      <p className="text-xs text-ink-sub">見出しを押すと たたむ／開く（開いたままかは、見る人ごとに覚えます）</p>
 
       {/* 立場（区分・役職・ランク・所属）。本部は編集、ほかは閲覧 */}
       {p.positionCard && (
@@ -173,9 +173,9 @@ export default function PersonView(props: Props) {
           <Card id="typecheck" title="タイプ" Icon={IconUser} defaultOpen={false} badge="育成の参考" isOpen={isOpen} toggle={toggle}>
             {result && !st?.hidden
               ? <TypeCheckResultCard result={result} compact dark />
-              : <p className="text-sm text-white/70">スタッフで試した診断があります。見立てを入れると見られます。</p>}
+              : <p className="text-sm text-ink-sub">スタッフで試した診断があります。見立てを入れると見られます。</p>}
             {st?.can_rate && (st.has_trial || st.my_rating) && <TypeCheckRating personId={p.personId} current={st.my_rating ?? null} hidden={!!st.hidden} />}
-            <p className="mt-2 text-xs text-white/60">タイプに良い悪いはありません。育て方・活躍の場を考えるための参考です。</p>
+            <p className="mt-2 text-xs text-ink-sub">タイプに良い悪いはありません。育て方・活躍の場を考えるための参考です。</p>
           </Card>
         );
       })()}
@@ -183,8 +183,8 @@ export default function PersonView(props: Props) {
       {/* 人材力とランク */}
       <Card id="rank" title="人材力とランク" Icon={IconTarget} defaultOpen badge={p.rankName ?? "未設定"} isOpen={isOpen} toggle={toggle}>
         <dl className="space-y-1.5 text-sm">
-          <div className="flex justify-between"><dt className="text-white/60">今のランク</dt><dd className="font-bold text-white">{p.rankName ?? "未設定"}</dd></div>
-          <div className="flex justify-between"><dt className="text-white/60">人材力（クエスト達成率）</dt><dd className="text-white/55">準備中</dd></div>
+          <div className="flex justify-between"><dt className="text-ink-sub">今のランク</dt><dd className="font-bold text-ink">{p.rankName ?? "未設定"}</dd></div>
+          <div className="flex justify-between"><dt className="text-ink-sub">人材力（クエスト達成率）</dt><dd className="text-ink-sub">準備中</dd></div>
         </dl>
       </Card>
 
@@ -203,27 +203,27 @@ export default function PersonView(props: Props) {
           {p.dailyCard ? (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
-                  <p className="text-[11px] text-white/55">純提出率</p>
-                  <p className="text-xl font-black text-amber-300">{p.dailyCard.pureRate == null ? "—" : p.dailyCard.pureRate + "%"}</p>
+                <div className="rounded-xl border border-line bg-surface-soft p-2.5 text-center">
+                  <p className="text-[11px] text-ink-sub">純提出率</p>
+                  <p className="text-xl font-black text-accent-strong">{p.dailyCard.pureRate == null ? "—" : p.dailyCard.pureRate + "%"}</p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
-                  <p className="text-[11px] text-white/55">結果の提出率</p>
-                  <p className="text-xl font-black text-emerald-300">{p.dailyCard.resultRate == null ? "—" : p.dailyCard.resultRate + "%"}</p>
+                <div className="rounded-xl border border-line bg-surface-soft p-2.5 text-center">
+                  <p className="text-[11px] text-ink-sub">結果の提出率</p>
+                  <p className="text-xl font-black text-[#4E6B2E]">{p.dailyCard.resultRate == null ? "—" : p.dailyCard.resultRate + "%"}</p>
                 </div>
               </div>
               <div>
-                <p className="mb-1 text-[11px] text-white/50">この7日の営業クオリティ</p>
+                <p className="mb-1 text-[11px] text-ink-sub">この7日の営業クオリティ</p>
                 <div className="flex items-end gap-1" style={{ height: 44 }}>
                   {p.dailyCard.last7.map((d) => (
                     <div key={d.date} className="flex flex-1 flex-col items-center justify-end" title={d.date}>
-                      <div className={`w-full rounded-sm ${d.quality == null ? "bg-white/10" : d.quality <= 2 ? "bg-rose-500/80" : d.quality === 3 ? "bg-white/30" : d.quality === 4 ? "bg-emerald-400/70" : "bg-amber-400"}`}
+                      <div className={`w-full rounded-sm ${d.quality == null ? "bg-surface-soft" : d.quality <= 2 ? "bg-[#FBE9E4]" : d.quality === 3 ? "bg-[#F7E3CC]" : d.quality === 4 ? "bg-[#E6EDDC]" : "bg-accent"}`}
                         style={{ height: d.quality == null ? 4 : d.quality * 8 }} />
                     </div>
                   ))}
                 </div>
               </div>
-              <Link href={`/report/read?person=${p.personId}`} className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">日報を読む ›</Link>
+              <Link href={`/report/read?person=${p.personId}`} className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs font-bold text-ink hover:bg-[#F7E3CC]">日報を読む ›</Link>
             </div>
           ) : <Soon feature="日報" />}
         </Card>
@@ -233,8 +233,8 @@ export default function PersonView(props: Props) {
       {p.show.storePage && (
         <Card id="store" title="担当店舗" Icon={IconStore} defaultOpen isOpen={isOpen} toggle={toggle}>
           <div className="flex flex-wrap gap-2">
-            <span className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-white/70">店舗のページへ（準備中）</span>
-            {p.show.shifts && <span className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-white/70">シフトを見る（準備中）</span>}
+            <span className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs text-ink-sub">店舗のページへ（準備中）</span>
+            {p.show.shifts && <span className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs text-ink-sub">シフトを見る（準備中）</span>}
           </div>
         </Card>
       )}
@@ -246,17 +246,17 @@ export default function PersonView(props: Props) {
           isOpen={isOpen} toggle={toggle}>
           {p.taskCard ? (
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
-                <p className="text-[11px] text-white/55">抱えている</p>
-                <p className="text-xl font-black text-white">{p.taskCard.open}</p>
+              <div className="rounded-xl border border-line bg-surface-soft p-2.5 text-center">
+                <p className="text-[11px] text-ink-sub">抱えている</p>
+                <p className="text-xl font-black text-ink">{p.taskCard.open}</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
-                <p className="text-[11px] text-white/55">期限切れ</p>
-                <p className={`text-xl font-black ${p.taskCard.overdue > 0 ? "text-rose-300" : "text-white/80"}`}>{p.taskCard.overdue}</p>
+              <div className="rounded-xl border border-line bg-surface-soft p-2.5 text-center">
+                <p className="text-[11px] text-ink-sub">期限切れ</p>
+                <p className={`text-xl font-black ${p.taskCard.overdue > 0 ? "text-danger" : "text-ink"}`}>{p.taskCard.overdue}</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center">
-                <p className="text-[11px] text-white/55">今月の完了率</p>
-                <p className="text-xl font-black text-emerald-300">{p.taskCard.rate == null ? "—" : p.taskCard.rate + "%"}</p>
+              <div className="rounded-xl border border-line bg-surface-soft p-2.5 text-center">
+                <p className="text-[11px] text-ink-sub">今月の完了率</p>
+                <p className="text-xl font-black text-[#4E6B2E]">{p.taskCard.rate == null ? "—" : p.taskCard.rate + "%"}</p>
               </div>
             </div>
           ) : <Soon feature="タスク" />}
@@ -281,13 +281,13 @@ export default function PersonView(props: Props) {
       {/* 履歴（実装） */}
       <Card id="history" title="履歴" Icon={IconHistory} defaultOpen={false} badge={`${p.history.length}件`} isOpen={isOpen} toggle={toggle}>
         {p.history.length === 0 ? (
-          <p className="text-sm text-white/55">履歴はありません。</p>
+          <p className="text-sm text-ink-sub">履歴はありません。</p>
         ) : (
           <ul className="space-y-1.5 text-sm">
             {p.history.map((h, i) => (
               <li key={i} className="flex gap-2">
-                <span className="w-24 shrink-0 text-white/60">{h.when ?? "—"}</span>
-                <span className="text-white/85">{h.text}</span>
+                <span className="w-24 shrink-0 text-ink-sub">{h.when ?? "—"}</span>
+                <span className="text-ink">{h.text}</span>
               </li>
             ))}
           </ul>
@@ -296,7 +296,7 @@ export default function PersonView(props: Props) {
 
       {/* 個人情報（本部MASだけ・開いたときにだけ取りに行く＝記録と同時に返す） */}
       {p.show.privateInfo && (
-        <Card id="private" title="個人情報" Icon={IconUser} defaultOpen={false} badge="本部（MAS）だけ" isOpen={isOpen} toggle={toggle}>
+        <Card id="private" title="個人情報" Icon={IconUser} defaultOpen={false} badge="本部だけ" isOpen={isOpen} toggle={toggle}>
           <PrivatePanel personId={p.personId} />
         </Card>
       )}
@@ -307,29 +307,29 @@ export default function PersonView(props: Props) {
           <div className="space-y-3">
             {!p.registered ? (
               <div>
-                <p className="mb-1 text-sm text-white/70">登録リンク</p>
+                <p className="mb-1 text-sm text-ink-sub">登録リンク</p>
                 <InviteActions personId={p.personId} personName={p.nickname} hasActiveInvite={p.hasActiveInvite} />
               </div>
             ) : (
-              <p className="text-sm text-white/55">この人は登録済みです。</p>
+              <p className="text-sm text-ink-sub">この人は登録済みです。</p>
             )}
-            <p className="text-xs text-white/60">区分・役職・ランク・所属（異動）は上の「立場」で設定します。アルバイトの退職は店舗ページから店長以上ができます。</p>
+            <p className="text-xs text-ink-sub">区分・役職・ランク・所属（異動）は上の「立場」で設定します。アルバイトの退職は店舗ページから店長以上ができます。</p>
             {p.isMas && p.kind === "employee" && p.employmentStatus === "active" && !p.pendingResignation && (
-              <div className="border-t border-white/10 pt-3">
-                <p className="mb-2 text-sm text-white/70">社員の退職（本部だけ）</p>
+              <div className="border-t border-line pt-3">
+                <p className="mb-2 text-sm text-ink-sub">社員の退職（本部だけ）</p>
                 <RetireStaffButton personId={p.personId} name={p.nickname} today={p.today ?? ""} warnings={p.roleWarnings ?? []} />
               </div>
             )}
             {p.isMas && !p.registered && (
-              <div className="border-t border-white/10 pt-3">
-                <p className="mb-1 text-sm text-white/70">削除（本部だけ）</p>
-                <p className="mb-2 text-[11px] text-white/60">まだログイン登録していない人だけ。データが何も無ければ消せます。</p>
+              <div className="border-t border-line pt-3">
+                <p className="mb-1 text-sm text-ink-sub">削除（本部だけ）</p>
+                <p className="mb-2 text-[11px] text-ink-sub">まだログイン登録していない人だけ。データが何も無ければ消せます。</p>
                 <DeletePersonButton personId={p.personId} name={p.nickname} />
               </div>
             )}
             {p.isMas && (p.employmentStatus === "resigned" || p.pendingResignation) && (
-              <div className="border-t border-white/10 pt-3">
-                <p className="mb-2 text-sm text-white/70">
+              <div className="border-t border-line pt-3">
+                <p className="mb-2 text-sm text-ink-sub">
                   {p.employmentStatus === "resigned" ? "この人は退職しています。" : `退職予定：${(p.pendingResignation ?? "").replaceAll("-", "/")}`}
                 </p>
                 <CancelResignButton personId={p.personId} name={p.nickname} />
@@ -365,8 +365,8 @@ function PrivatePanel({ personId }: { personId: string }) {
     return () => { alive = false; };
   }, [personId]);
 
-  if (status === "loading") return <p className="text-sm text-white/55">読み込み中…</p>;
-  if (status === "error") return <p className="text-sm text-rose-300">表示できませんでした。</p>;
+  if (status === "loading") return <p className="text-sm text-ink-sub">読み込み中…</p>;
+  if (status === "error") return <p className="text-sm text-danger">表示できませんでした。</p>;
 
   const rows: [string, string | null][] = [
     ["本名", data?.legal_name ?? null],
@@ -380,12 +380,12 @@ function PrivatePanel({ personId }: { personId: string }) {
       <dl className="space-y-1.5 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3">
-            <dt className="text-white/55">{k}</dt>
-            <dd className="text-right text-white/90">{v || <span className="text-white/35">未登録</span>}</dd>
+            <dt className="text-ink-sub">{k}</dt>
+            <dd className="text-right text-ink">{v || <span className="text-ink-sub">未登録</span>}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-[11px] text-white/55">開いたことは記録されます（記録は本部だけが見られます）。</p>
+      <p className="mt-2 text-[11px] text-ink-sub">開いたことは記録されます（記録は本部だけが見られます）。</p>
     </>
   );
 }

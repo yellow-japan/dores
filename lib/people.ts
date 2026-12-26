@@ -165,10 +165,10 @@ export async function inviteProgressMap(supabase: SupabaseClient): Promise<Invit
 // 未登録の人のバッジ：止まっているところがあれば、そちらを出す
 export function stuckBadge(pr: { step: string } | undefined): { t: string; c: string } | null {
   if (!pr) return null;
-  if (pr.step === "opened") return { t: "リンクを開いた", c: "bg-sky-400/20 text-sky-200" };
-  if (pr.step === "code_sent") return { t: "メールで止まっています", c: "bg-amber-400/20 text-amber-200" };
-  if (pr.step === "code_ok") return { t: "パスワードの画面で止まっています", c: "bg-amber-400/20 text-amber-200" };
-  if (pr.step === "failed") return { t: "最後で止まっています", c: "bg-rose-400/20 text-rose-200" };
+  if (pr.step === "opened") return { t: "リンクを開いた", c: "bg-[#E3ECF5] text-[#2F5D8A]" };
+  if (pr.step === "code_sent") return { t: "メールで止まっています", c: "bg-surface-soft text-accent-strong" };
+  if (pr.step === "code_ok") return { t: "パスワードの画面で止まっています", c: "bg-surface-soft text-accent-strong" };
+  if (pr.step === "failed") return { t: "最後で止まっています", c: "bg-[#FBE9E4] text-danger" };
   return null;
 }
 

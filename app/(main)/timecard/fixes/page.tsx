@@ -11,9 +11,9 @@ export default async function TimecardFixesPage({ searchParams }: { searchParams
   const sp = await searchParams;
   const supabase = await createClient();
   if (stateOf(await featureStates(supabase), "timecard") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">タイムカードはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">タイムカードはまだ使えません。</div>;
   }
-  if (!(await getIsMas(supabase))) return <div className="mx-auto max-w-md p-6 text-white/80">この画面は本部だけが見られます。</div>;
+  if (!(await getIsMas(supabase))) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">この画面は本部だけが見られます。</div>;
   const month = sp.m && /^\d{4}-\d{2}$/.test(sp.m) ? sp.m : jstDate().slice(0, 7);
   const [{ data }, { data: setting }] = await Promise.all([
     supabase.rpc("timecard_fix_stats", { p_month: `${month}-01` }),

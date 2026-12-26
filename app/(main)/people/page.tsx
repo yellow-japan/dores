@@ -26,8 +26,8 @@ export default async function PeoplePage() {
   if (stateOf(states0, "people") !== "available") {
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社では「人材」はまだ使えません。</p>
+        <h1 className="dores-title-cream text-xl font-black text-ink">人材</h1>
+        <p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">この会社では「人材」はまだ使えません。</p>
       </div>
     );
   }
@@ -35,8 +35,8 @@ export default async function PeoplePage() {
   if (!canUse) {
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">
+        <h1 className="dores-title-cream text-xl font-black text-ink">人材</h1>
+        <p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">
           この画面は、本部・エリア長・店長が使えます。
         </p>
       </div>
@@ -60,11 +60,11 @@ export default async function PeoplePage() {
     console.error("[people] 人材トップの読み込みに失敗:", e);
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">人材</h1>
-        <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+        <h1 className="dores-title-cream text-xl font-black text-ink">人材</h1>
+        <div className="rounded-xl border border-danger/40 bg-[#FBE9E4] px-4 py-3 text-sm text-danger">
           <p className="font-bold">読み込みに失敗しました。</p>
-          <p className="mt-1 text-rose-200/80">時間をおいて再読み込みしてください。続くときは本部にご連絡ください。</p>
-          <p className="mt-2 break-all text-[11px] text-rose-200/60">{(e as Error).message}</p>
+          <p className="mt-1 text-danger">時間をおいて再読み込みしてください。続くときは本部にご連絡ください。</p>
+          <p className="mt-2 break-all text-[11px] text-danger">{(e as Error).message}</p>
         </div>
       </div>
     );

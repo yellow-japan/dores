@@ -21,7 +21,7 @@ export default function LogoutButton() {
       onClick={signOut}
       disabled={busy}
       aria-label="ログアウト"
-      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 text-white/85 transition hover:bg-white/20 disabled:opacity-50"
+      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-surface-soft px-3 text-ink transition hover:bg-[#F7E3CC] disabled:opacity-50"
     >
       <IconLogout className="h-5 w-5" />
     </button>

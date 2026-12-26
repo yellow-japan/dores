@@ -7,7 +7,7 @@ export default async function NewMeetingPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const supabase = await createClient();
   const storeId = sp.s;
-  if (!storeId) return <div className="p-6 text-white/80">店舗が指定されていません。</div>;
+  if (!storeId) return <div className="rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店舗が指定されていません。</div>;
 
   const [{ data: store }, { data: types }, { data: asg }] = await Promise.all([
     supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
@@ -27,7 +27,7 @@ export default async function NewMeetingPage({ searchParams }: { searchParams: P
     const { data: can } = await supabase.rpc("can_write_meeting", { p_type: t.id, p_store: storeId, p_dept: null });
     if (can === true) writable.push({ id: t.id, name: t.name, code: t.code, template: Array.isArray(t.template) ? t.template : [] });
   }
-  if (writable.length === 0) return <div className="mx-auto max-w-md p-6 text-white/80">このお店で書けるミーティングの種類がありません。</div>;
+  if (writable.length === 0) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">このお店で書けるミーティングの種類がありません。</div>;
 
   return <MeetingForm storeId={storeId} storeName={store?.name ?? "店舗"} types={writable} members={members} />;
 }

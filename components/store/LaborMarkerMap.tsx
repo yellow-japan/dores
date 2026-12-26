@@ -34,27 +34,27 @@ export default function LaborMarkerMap({ stores, markers, canEdit }: { stores: {
 
   return (
     <section className="mt-5">
-      <h2 className="text-base font-bold text-white">らくしふの「印 → 店」対応（会社ぜんたい）</h2>
-      <p className="mt-1 text-xs text-white/75">らくしふのセルの［印］が他店なら、その時間はヘルプとして行き先の店に自動で入ります。「店ではない」は外すだけ（本部など）。変えられるのは本部だけ。</p>
+      <h2 className="text-base font-bold text-ink">らくしふの「印 → 店」対応（会社ぜんたい）</h2>
+      <p className="mt-1 text-xs text-ink-sub">らくしふのセルの［印］が他店なら、その時間はヘルプとして行き先の店に自動で入ります。「店ではない」は外すだけ（本部など）。変えられるのは本部だけ。</p>
 
-      <div className="mt-2 overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
+      <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-surface ">
         <table className="w-full min-w-[420px] text-sm">
-          <thead className="bg-white/12 text-xs text-white/80"><tr><th className="px-3 py-2 text-left">印</th><th className="px-2 py-2 text-left">行き先</th><th className="px-2 py-2"></th></tr></thead>
+          <thead className="bg-[#F7E3CC] text-xs text-ink"><tr><th className="px-3 py-2 text-left">印</th><th className="px-2 py-2 text-left">行き先</th><th className="px-2 py-2"></th></tr></thead>
           <tbody>
             {markers.length === 0 ? (
-              <tr><td colSpan={3} className="px-3 py-4 text-center text-white/70">まだありません。らくしふに［印］が出てきたら、取り込み画面でも登録できます。</td></tr>
+              <tr><td colSpan={3} className="px-3 py-4 text-center text-ink-sub">まだありません。らくしふに［印］が出てきたら、取り込み画面でも登録できます。</td></tr>
             ) : markers.map((m) => (
-              <tr key={m.marker_key} className="border-t border-white/12">
-                <td className="px-3 py-2 font-bold text-white">［{m.marker}］</td>
+              <tr key={m.marker_key} className="border-t border-line">
+                <td className="px-3 py-2 font-bold text-ink">［{m.marker}］</td>
                 <td className="px-2 py-2">
                   {canEdit ? (
-                    <select value={m.store_id ?? "__off"} onChange={(e) => addOrSet(m.marker, e.target.value)} className="rounded-lg border border-white/25 bg-black/85 px-2 py-1 text-xs text-white">
+                    <select value={m.store_id ?? "__off"} onChange={(e) => addOrSet(m.marker, e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink">
                       <option value="__off">店ではない（外すだけ）</option>
                       {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </select>
-                  ) : <span className="text-white/85">{nameOf(m.store_id)}</span>}
+                  ) : <span className="text-ink">{nameOf(m.store_id)}</span>}
                 </td>
-                <td className="px-2 py-2 text-right">{canEdit && <button onClick={() => remove(m)} className="rounded border border-rose-300/50 px-2 py-0.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">消す</button>}</td>
+                <td className="px-2 py-2 text-right">{canEdit && <button onClick={() => remove(m)} className="rounded border border-danger/40 px-2 py-0.5 text-xs font-bold text-danger hover:bg-[#FBE9E4]">消す</button>}</td>
               </tr>
             ))}
           </tbody>
@@ -62,20 +62,20 @@ export default function LaborMarkerMap({ stores, markers, canEdit }: { stores: {
       </div>
 
       {canEdit && (
-        <div className="mt-3 rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl">
-          <p className="text-sm font-bold text-white">印を足す／直す</p>
+        <div className="mt-3 rounded-2xl border border-line bg-surface p-3 ">
+          <p className="text-sm font-bold text-ink">印を足す／直す</p>
           <div className="mt-2 flex flex-wrap items-end gap-2">
-            <label className="text-xs text-white/80">印（らくしふの［ ］の中身）<br /><input value={newMarker} onChange={(e) => setNewMarker(e.target.value)} placeholder="例：Ye渋谷" className="mt-0.5 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" /></label>
-            <label className="text-xs text-white/80">行き先<br />
-              <select value={newStore} onChange={(e) => setNewStore(e.target.value)} className="mt-0.5 rounded-lg border border-white/25 bg-black/85 px-2 py-1 text-sm text-white">
+            <label className="text-xs text-ink">印（らくしふの［ ］の中身）<br /><input value={newMarker} onChange={(e) => setNewMarker(e.target.value)} placeholder="例：Ye渋谷" className="mt-0.5 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink" /></label>
+            <label className="text-xs text-ink">行き先<br />
+              <select value={newStore} onChange={(e) => setNewStore(e.target.value)} className="mt-0.5 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink">
                 <option value="">選ぶ…</option>
                 <option value="__off">店ではない（外すだけ）</option>
                 {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
-            <button onClick={() => addOrSet(newMarker, newStore)} disabled={busy || !newMarker.trim() || !newStore} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? "保存中…" : "登録"}</button>
+            <button onClick={() => addOrSet(newMarker, newStore)} disabled={busy || !newMarker.trim() || !newStore} className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "保存中…" : "登録"}</button>
           </div>
-          {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
+          {msg && <p className="mt-2 text-sm text-accent-strong">{msg}</p>}
         </div>
       )}
     </section>

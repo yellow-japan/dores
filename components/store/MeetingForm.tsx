@@ -105,31 +105,31 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
     router.refresh();
   }
 
-  const inputCls = "mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white";
+  const inputCls = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink";
 
   return (
     <div className="mx-auto max-w-md px-4 pb-28 pt-4">
       <StoreBg />
-      <Link href={`/store?s=${props.storeId}&tab=meeting`} className="text-sm text-white/60">‹ 店舗ページへ戻る</Link>
-      <h1 className="mt-2 text-xl font-bold text-white">ミーティングを記入 — {props.storeName}</h1>
+      <Link href={`/store?s=${props.storeId}&tab=meeting`} className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ 店舗ページへ戻る</Link>
+      <h1 className="dores-title-cream mt-2 text-xl font-bold text-ink">ミーティングを記入 — {props.storeName}</h1>
 
       {/* 営業前：昨日の引き継ぎ */}
       {type.code === "pre_shift" && handover && (
-        <div className="mt-3 rounded-2xl border border-sky-400/30 bg-sky-500/10 p-3">
-          <p className="text-xs font-bold text-sky-200">昨日の営業後からの引き継ぎ</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-white/90">{handover}</p>
+        <div className="mt-3 rounded-2xl border border-sky-400/30 bg-[#E3ECF5] p-3">
+          <p className="text-xs font-bold text-[#2F5D8A]">昨日の営業後からの引き継ぎ</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{handover}</p>
         </div>
       )}
 
       {/* 前回のやることの進み具合 */}
       {progress.length > 0 && (
-        <div className="mt-3 rounded-2xl border border-white/15 bg-white/10 p-3">
-          <p className="text-xs font-bold text-white/80">前回のやること（進み具合）</p>
+        <div className="mt-3 rounded-2xl border border-line bg-surface-soft p-3">
+          <p className="text-xs font-bold text-ink">前回のやること（進み具合）</p>
           <ul className="mt-1 space-y-1">
             {progress.map((p, i) => (
               <li key={i} className="flex items-center justify-between text-sm">
-                <span className="text-white/85">{p.title}{p.assignee ? `（${p.assignee}）` : ""}</span>
-                <span className={`shrink-0 text-xs font-bold ${p.status === "done" ? "text-emerald-300" : p.overdue ? "text-rose-300" : "text-amber-200"}`}>
+                <span className="text-ink">{p.title}{p.assignee ? `（${p.assignee}）` : ""}</span>
+                <span className={`shrink-0 text-xs font-bold ${p.status === "done" ? "text-[#4E6B2E]" : p.overdue ? "text-danger" : "text-accent-strong"}`}>
                   {p.status === "done" ? "済み" : p.overdue ? "期限切れ" : "まだ"}
                 </span>
               </li>
@@ -138,18 +138,18 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
         </div>
       )}
 
-      <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
+      <div className="mt-4 space-y-3 rounded-2xl border border-line bg-surface-soft p-4 ">
         <div className="flex items-center justify-between gap-2">
           <label className="block flex-1">
-            <span className="text-sm text-white/70">種類</span>
+            <span className="text-sm text-ink-sub">種類</span>
             <select value={typeId} onChange={(e) => { setTypeId(e.target.value); setAnswers({}); setTodos({}); setSavedId(null); }} className={inputCls}>
               {props.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </label>
-          <button onClick={recall} type="button" className="mt-5 shrink-0 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-xs text-white/80">前回を呼び出す</button>
+          <button onClick={recall} type="button" className="mt-5 shrink-0 rounded-lg border border-line bg-surface-soft px-2.5 py-2 text-xs text-ink">前回を呼び出す</button>
         </div>
         <label className="block">
-          <span className="text-sm text-white/70">日時</span>
+          <span className="text-sm text-ink-sub">日時</span>
           <input type="datetime-local" value={heldAt} onChange={(e) => setHeldAt(e.target.value)} className={inputCls} />
         </label>
 
@@ -157,10 +157,10 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
           const t = item.type ?? "long";
           if (t === "auto") {
             return (
-              <div key={item.key} className="rounded-xl border border-amber-300/25 bg-amber-300/10 p-3">
-                <p className="text-xs font-bold text-amber-100">{item.label}</p>
-                {!visible ? <p className="mt-1 text-xs text-white/50">数字を見られる立場ではありません。</p> : (
-                  <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-white/90">
+              <div key={item.key} className="rounded-xl border border-accent/40 bg-surface-soft p-3">
+                <p className="text-xs font-bold text-accent-strong">{item.label}</p>
+                {!visible ? <p className="mt-1 text-xs text-ink-sub">数字を見られる立場ではありません。</p> : (
+                  <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-ink">
                     {(item.metrics ?? []).map((mk) => (
                       <span key={mk}>{MET[mk]?.label ?? mk}：<b>{MET[mk] ? MET[mk].fmt(metrics?.[mk]) : String(metrics?.[mk] ?? "—")}</b></span>
                     ))}
@@ -171,7 +171,7 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
           }
           return (
             <label key={item.key} className="block">
-              <span className="text-sm text-white/70">{item.label}</span>
+              <span className="text-sm text-ink-sub">{item.label}</span>
               {t === "short" && <input value={answers[item.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [item.key]: e.target.value })} className={inputCls} />}
               {t === "long" && <textarea value={answers[item.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [item.key]: e.target.value })} rows={2} className={inputCls} />}
               {t === "select" && (
@@ -191,28 +191,28 @@ export default function MeetingForm(props: { storeId: string; storeName: string;
         })}
 
         <label className="block">
-          <span className="text-sm text-white/70">決まったこと（アルバイトにはここだけ見せる種類があります）</span>
+          <span className="text-sm text-ink-sub">決まったこと（アルバイトにはここだけ見せる種類があります）</span>
           <textarea value={decisions} onChange={(e) => setDecisions(e.target.value)} rows={2} className={inputCls} />
         </label>
 
         <div className="flex gap-2">
-          <button onClick={() => save("draft")} disabled={busy} className="flex-1 rounded-xl border border-white/15 bg-black/30 py-3 text-white disabled:opacity-40">下書き保存</button>
-          <button onClick={() => save("final")} disabled={busy} className="flex-1 rounded-xl bg-amber-400 py-3 font-semibold text-black disabled:opacity-40">確定して保存</button>
+          <button onClick={() => save("draft")} disabled={busy} className="flex-1 rounded-xl border border-line bg-surface py-3 text-ink disabled:opacity-40">下書き保存</button>
+          <button onClick={() => save("final")} disabled={busy} className="flex-1 rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-40">確定して保存</button>
         </div>
       </div>
 
-      {msg && <p className="mt-3 text-sm text-amber-300">{msg}</p>}
+      {msg && <p className="mt-3 text-sm text-accent-strong">{msg}</p>}
     </div>
   );
 }
 
 function TodoEditor({ rows, members, onChange }: { rows: Todo[]; members: Member[]; onChange: (r: Todo[]) => void }) {
   const set = (i: number, patch: Partial<Todo>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const cls = "rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-sm text-white";
+  const cls = "rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink";
   return (
     <div className="mt-1 space-y-2">
       {rows.map((r, i) => (
-        <div key={i} className="rounded-lg border border-white/10 bg-black/20 p-2">
+        <div key={i} className="rounded-lg border border-line bg-surface p-2">
           <input value={r.text} onChange={(e) => set(i, { text: e.target.value })} placeholder="やること" className={`${cls} w-full`} />
           <div className="mt-1 flex flex-wrap gap-1.5">
             <select value={r.assignee} onChange={(e) => set(i, { assignee: e.target.value })} className={cls}>
@@ -220,12 +220,12 @@ function TodoEditor({ rows, members, onChange }: { rows: Todo[]; members: Member
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <input type="date" value={r.due} onChange={(e) => set(i, { due: e.target.value })} className={cls} />
-            <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="rounded-lg border border-white/15 px-2 py-1 text-xs text-white/60">消す</button>
+            <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="rounded-lg border border-line px-2 py-1 text-xs text-ink-sub">消す</button>
           </div>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...rows, { text: "", assignee: "", due: "" }])} className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white">＋ やることを足す</button>
-      <p className="text-[11px] text-white/55">確定で保存すると、店舗タスクになります。次の回で進み具合が出ます。</p>
+      <button type="button" onClick={() => onChange([...rows, { text: "", assignee: "", due: "" }])} className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs font-bold text-ink">＋ やることを足す</button>
+      <p className="text-[11px] text-ink-sub">確定で保存すると、店舗タスクになります。次の回で進み具合が出ます。</p>
     </div>
   );
 }

@@ -15,10 +15,10 @@ export default async function StoreStatusPage() {
   const supabase = await createClient();
   const states = await featureStates(supabase);
   if (stateOf(states, "store_page") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">店舗ページはまだ準備中です。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店舗ページはまだ準備中です。</div>;
   }
   if (!(await getIsMas(supabase))) {
-    return <div className="mx-auto max-w-md p-6 text-white/80">店の状態を変えられるのは本部だけです。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店の状態を変えられるのは本部だけです。</div>;
   }
 
   const { data } = await supabase.rpc("stores_for_status");

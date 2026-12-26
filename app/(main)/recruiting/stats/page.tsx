@@ -16,10 +16,10 @@ export default async function RecruitStatsPage({ searchParams }: { searchParams:
   const supabase = await createClient();
   const states = await featureStates(supabase);
   if (stateOf(states, "recruiting") !== "available") {
-    return <div className="space-y-4"><h1 className={rc.h1}>採用の分析</h1><p className={rc.item + " text-sm text-black/80"}>この会社では採用はまだ使えません。</p></div>;
+    return <div className="space-y-4"><h1 className={rc.h1}>採用の分析</h1><p className={rc.item + " text-sm text-ink"}>この会社では採用はまだ使えません。</p></div>;
   }
   if (!(await isRecruiter(supabase))) {
-    return <div className="space-y-4"><Link href="/recruiting" className={rc.link}>← 採用</Link><p className={rc.item + " text-sm text-black/80"}>分析を見られるのは採用部と本部だけです。</p></div>;
+    return <div className="space-y-4"><Link href="/recruiting" className={rc.link}>← 採用</Link><p className={rc.item + " text-sm text-ink"}>分析を見られるのは採用部と本部だけです。</p></div>;
   }
 
   const { data } = await supabase.rpc("recruit_filter_options");
@@ -58,33 +58,33 @@ export default async function RecruitStatsPage({ searchParams }: { searchParams:
         <Link href="/recruiting" className={rc.link}>← 採用</Link>
         <h1 className={rc.h1}>採用の分析</h1>
       </div>
-      <p className="text-xs text-black/50">応募者の名前は分析には出しません。見られるのは採用部と本部だけです。</p>
+      <p className="text-xs text-ink-sub">応募者の名前は分析には出しません。見られるのは採用部と本部だけです。</p>
       {tcFeat && (
         <section className={rc.cardLg + " space-y-2"}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-black text-black">タイプ診断の割合（応募者 {tcTotal} 人）</h2>
+            <h2 className="text-sm font-black text-ink">タイプ診断の割合（応募者 {tcTotal} 人）</h2>
             <div className="flex gap-1">
               {(["all", "v3", "v4"] as const).map((x) => (
                 <Link key={x} href={x === "all" ? "/recruiting/stats" : `/recruiting/stats?v=${x}`}
-                  className={`rounded-full border px-2.5 py-0.5 text-xs ${ver === x ? "border-black bg-black text-white" : "border-black/20 text-black/70"}`}>
+                  className={`rounded-full border px-2.5 py-0.5 text-xs ${ver === x ? "border-accent bg-accent text-white" : "border-line text-ink-sub"}`}>
                   {x === "all" ? "合わせて" : x}
                 </Link>
               ))}
             </div>
           </div>
-          {tcTotal === 0 ? <p className="text-xs text-black/60">まだありません。</p> : (
+          {tcTotal === 0 ? <p className="text-xs text-ink-sub">まだありません。</p> : (
             <div className="space-y-1">
               {typeDist.map((d) => (
                 <div key={d.key} className="flex items-center gap-2 text-sm">
-                  <span className="w-40 shrink-0 text-black/70">{d.emoji} {d.name}</span>
-                  <div className="h-3 flex-1 rounded bg-black/10"><div className="h-3 rounded bg-black/60" style={{ width: `${Math.round((d.applied / tcTotal) * 100)}%` }} /></div>
-                  <span className="w-36 shrink-0 text-right text-xs text-black/60">応募{d.applied}・採用{d.hired}・定着{d.stayed}</span>
+                  <span className="w-40 shrink-0 text-ink-sub">{d.emoji} {d.name}</span>
+                  <div className="h-3 flex-1 rounded bg-surface"><div className="h-3 rounded bg-surface" style={{ width: `${Math.round((d.applied / tcTotal) * 100)}%` }} /></div>
+                  <span className="w-36 shrink-0 text-right text-xs text-ink-sub">応募{d.applied}・採用{d.hired}・定着{d.stayed}</span>
                 </div>
               ))}
             </div>
           )}
-          <p className="text-[11px] text-black/45">どんなタイプが来ているかを見るためのものです（合否の判断には使いません）。定着＝採用した人のうち今も在籍。月・エリア・店での絞り込みは次版。</p>
-          {isMas === true && <Link href="/recruiting/type-check" className="inline-block text-xs font-bold text-black underline">診断のたしかめ（本部）・スタッフ用の診断リンク →</Link>}
+          <p className="text-xs text-ink-sub">どんなタイプが来ているかを見るためのものです（合否の判断には使いません）。定着＝採用した人のうち今も在籍。月・エリア・店での絞り込みは次版。</p>
+          {isMas === true && <Link href="/recruiting/type-check" className="inline-block text-xs font-bold text-ink underline">診断のたしかめ（本部）・スタッフ用の診断リンク →</Link>}
         </section>
       )}
       <RecruitStats options={options} />

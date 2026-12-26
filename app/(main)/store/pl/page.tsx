@@ -8,9 +8,9 @@ export default async function PlPage({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const supabase = await createClient();
   const storeId = sp.s;
-  if (!storeId) return <div className="p-6 text-white/80">店舗が指定されていません。</div>;
+  if (!storeId) return <div className="rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店舗が指定されていません。</div>;
   const { data: can } = await supabase.rpc("can_manage_store", { p_store_id: storeId });
-  if (can !== true) return <div className="mx-auto max-w-md p-6 text-white/80">PLを入力できるのは店長以上です。</div>;
+  if (can !== true) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">PLを入力できるのは店長以上です。</div>;
 
   const month = sp.m ? monthStart(sp.m) : monthStart(jstDate());
   const { data: store } = await supabase.from("stores").select("name").eq("id", storeId).maybeSingle();

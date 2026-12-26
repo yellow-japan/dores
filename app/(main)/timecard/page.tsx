@@ -18,22 +18,22 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const supabase = await createClient();
   if (stateOf(await featureStates(supabase), "timecard") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">タイムカードはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">タイムカードはまだ使えません。</div>;
   }
   const stores = await getViewableStores(supabase);
-  if (stores.length === 0) return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+  if (stores.length === 0) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">見られる店舗がありません。</div>;
   const store = stores.find((s) => s.id === sp.s) ?? stores[0];
   const storeId = store.id;
   const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
-  if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">タイムカードを見られるのは店長以上・SV・本部だけです。</div>;
+  if (canManage !== true) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">タイムカードを見られるのは店長以上・SV・本部だけです。</div>;
 
   // 店ごとのスイッチ：この店が use_timecard オフなら、設定画面へ誘導
   const { data: sss } = await supabase.from("shift_store_setting").select("use_timecard").eq("store_id", storeId).maybeSingle();
   if ((sss?.use_timecard as boolean | undefined) !== true) {
     return (
-      <div className="mx-auto max-w-md space-y-3 p-6 text-white/80">
+      <div className="mx-auto mt-2 max-w-md space-y-3 rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
         <p>このお店（{store.name}）はまだタイムカードを使う設定になっていません。</p>
-        <Link href={`/shift/settings?s=${storeId}`} className="inline-block rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">店の設定でオンにする</Link>
+        <Link href={`/shift/settings?s=${storeId}`} className="inline-block rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white">店の設定でオンにする</Link>
       </div>
     );
   }
@@ -80,7 +80,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
     <div className="w-full px-2 pb-36 pt-3">
       {stores.length > 1 && (
         <div className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-1.5">
-          {stores.map((s) => <Link key={s.id} href={`/timecard?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-amber-400 font-bold text-black" : "border border-white/15 bg-black/25 text-white/80"}`}>{s.name}</Link>)}
+          {stores.map((s) => <Link key={s.id} href={`/timecard?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-accent font-bold text-white" : "border border-line bg-surface text-white"}`}>{s.name}</Link>)}
         </div>
       )}
       <TimecardManage storeId={storeId} storeName={store.name} date={date} today={today} monthStart={monthStart} monthClosed={!!closed}

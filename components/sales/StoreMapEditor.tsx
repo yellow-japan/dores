@@ -37,7 +37,7 @@ export default function StoreMapEditor({ maps, stores, suggestions }: {
       {suggestions.length > 0 && (
         <section className={sc.card + " space-y-2"}>
           <h2 className={sc.h2}>決めてほしい店名（{suggestions.length}）</h2>
-          <p className="text-xs text-white/55">取り込みで出てきた、まだ対応表にない店名です。どの店か選んで登録してください。</p>
+          <p className="text-xs text-ink-sub">取り込みで出てきた、まだ対応表にない店名です。どの店か選んで登録してください。</p>
           {suggestions.map((s) => <SuggestRow key={s.dinii_name} s={s} stores={stores} busy={busy} onSave={save} />)}
         </section>
       )}
@@ -60,14 +60,14 @@ export default function StoreMapEditor({ maps, stores, suggestions }: {
       {/* いまの対応表 */}
       <section className={sc.card + " space-y-2"}>
         <h2 className={sc.h2}>いまの対応表（{maps.length}）</h2>
-        {maps.length === 0 ? <p className="text-sm text-white/55">まだありません。</p> : (
+        {maps.length === 0 ? <p className="text-sm text-ink-sub">まだありません。</p> : (
           <div className="space-y-1.5">
             {maps.map((m) => (
               <div key={m.id} className={`flex items-center justify-between gap-2 ${sc.item} text-sm`}>
                 <div className="min-w-0">
-                  <span className="text-white">{m.dinii_name}</span>
-                  <span className="text-white/55"> → </span>
-                  <span className="text-white/80">{m.store_name}</span>
+                  <span className="text-ink">{m.dinii_name}</span>
+                  <span className="text-ink-sub"> → </span>
+                  <span className="text-ink">{m.store_name}</span>
                 </div>
                 <button onClick={() => remove(m.dinii_name)} disabled={busy === m.dinii_name} className={sc.btnSub}>消す</button>
               </div>
@@ -85,7 +85,7 @@ function SuggestRow({ s, stores, busy, onSave }: {
   const [store, setStore] = useState(s.candidate_store_id ?? "");
   return (
     <div className={`flex flex-wrap items-center gap-2 ${sc.item}`}>
-      <span className="min-w-[10rem] flex-1 text-sm text-white">{s.dinii_name}</span>
+      <span className="min-w-[10rem] flex-1 text-sm text-ink">{s.dinii_name}</span>
       <select value={store} onChange={(e) => setStore(e.target.value)} className={sc.field}>
         <option value="">店を選ぶ…</option>
         {stores.map((o) => <option key={o.id} value={o.id}>{o.name}{s.candidate_store_id === o.id ? "（候補）" : ""}{o.status === "preparing" ? "（オープン前）" : ""}</option>)}

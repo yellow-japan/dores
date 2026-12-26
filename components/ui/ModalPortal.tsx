@@ -44,7 +44,7 @@ export default function ModalPortal({
     >
       <div className="absolute inset-0 bg-black/60" />
       <div
-        className={`relative my-auto max-h-[calc(100dvh-2rem)] w-full ${maxWidth} overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-neutral-900 p-4`}
+        className={`relative my-auto max-h-[calc(100dvh-2rem)] w-full ${maxWidth} overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-4`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

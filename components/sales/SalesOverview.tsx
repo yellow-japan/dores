@@ -48,8 +48,8 @@ export default function SalesOverview({ date, rows, thresholds, areas }: {
   const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
   const canNext = date < addDays(today, -1);
 
-  const rateColor = (r: number | null) => (r == null ? "text-white/80" : r >= thresholds.budget_good ? "text-emerald-300" : r < thresholds.budget_bad ? "text-rose-300" : "text-white");
-  const costColor = (c: number | null, bcr: number | null) => (c == null || bcr == null ? "text-white/80" : c > bcr ? "text-rose-300" : "text-emerald-300");
+  const rateColor = (r: number | null) => (r == null ? "text-ink" : r >= thresholds.budget_good ? "text-[#4E6B2E]" : r < thresholds.budget_bad ? "text-danger" : "text-ink");
+  const costColor = (c: number | null, bcr: number | null) => (c == null || bcr == null ? "text-ink" : c > bcr ? "text-danger" : "text-[#4E6B2E]");
 
   // エリアで絞る → エリアごとにまとめる
   const shown = area === "all" ? rows : rows.filter((r) => r.area_id === area);
@@ -67,44 +67,44 @@ export default function SalesOverview({ date, rows, thresholds, areas }: {
   const onSort = (key: SortKey) => setSort((s) => (s && s.key === key ? { key, dir: (s.dir === 1 ? -1 : 1) } : { key, dir: -1 }));
   const sortMark = (key: SortKey) => (sort?.key === key ? (sort.dir === 1 ? " ▲" : " ▼") : "");
 
-  const th = "whitespace-nowrap px-2 py-1.5 text-left text-[11px] font-bold text-white/70";
+  const th = "whitespace-nowrap px-2 py-1.5 text-left text-[11px] font-bold text-ink-sub";
   const sortTh = (key: SortKey, label: string) => (
-    <th className={th}><button onClick={() => onSort(key)} className="hover:text-white">{label}{sortMark(key)}</button></th>
+    <th className={th}><button onClick={() => onSort(key)} className="hover:text-ink">{label}{sortMark(key)}</button></th>
   );
   const nameCell = "sticky left-0 z-10 whitespace-nowrap px-2 py-2 text-sm";
 
   function Row({ r, kind }: { r: OverviewRow; kind: "store" | "area" | "all" }) {
-    const bg = kind === "store" ? "bg-neutral-900" : kind === "area" ? "bg-white/[0.06]" : "bg-amber-400/15";
+    const bg = kind === "store" ? "bg-surface" : kind === "area" ? "bg-white/[0.06]" : "bg-surface-soft";
     const strong = kind !== "store";
     return (
-      <tr className={`border-b border-white/5 ${kind !== "store" ? "font-bold" : ""}`}>
-        <td className={`${nameCell} ${bg} ${strong ? "text-white" : ""}`}>
-          {kind === "store" ? <Link href={`/store?s=${r.store_id}`} className="text-white hover:underline">{r.store_name}</Link>
-            : <span className="text-white/90">{r.store_name}{kind === "area" ? "（エリア計）" : ""}</span>}
+      <tr className={`border-b border-line ${kind !== "store" ? "font-bold" : ""}`}>
+        <td className={`${nameCell} ${bg} ${strong ? "text-ink" : ""}`}>
+          {kind === "store" ? <Link href={`/store?s=${r.store_id}`} className="text-ink hover:underline">{r.store_name}</Link>
+            : <span className="text-ink">{r.store_name}{kind === "area" ? "（エリア計）" : ""}</span>}
         </td>
         {/* 前日売上（大きめ） */}
         <td className="whitespace-nowrap px-2 py-2">
-          <div className="text-base font-black text-white">{yen(r.day_sales)}</div>
-          <div className="text-[10px]"><span className={rateColor(r.day_budget_rate)}>予{pct(r.day_budget_rate)}</span> <span className="text-white/60">前年{pct(r.day_prevyear_rate)}</span></div>
+          <div className="text-base font-black text-ink">{yen(r.day_sales)}</div>
+          <div className="text-[10px]"><span className={rateColor(r.day_budget_rate)}>予{pct(r.day_budget_rate)}</span> <span className="text-ink-sub">前年{pct(r.day_prevyear_rate)}</span></div>
         </td>
         {/* 今月累計 */}
         <td className="whitespace-nowrap px-2 py-2">
-          <div className="text-sm text-white/90">{yen(r.mtd_sales)}</div>
+          <div className="text-sm text-ink">{yen(r.mtd_sales)}</div>
           <div className={`text-[10px] ${rateColor(r.mtd_budget_rate)}`}>予{pct(r.mtd_budget_rate)}</div>
         </td>
         {/* 着地予想（中ぐらい） */}
         <td className="whitespace-nowrap px-2 py-2">
-          <div className="text-sm font-bold text-amber-200">{yen(r.forecast_sales)}</div>
-          <div className="text-[10px]"><span className={rateColor(r.forecast_budget_rate)}>予{pct(r.forecast_budget_rate)}</span> <span className="text-white/60">目{pct(r.forecast_target_rate)}</span></div>
+          <div className="text-sm font-bold text-accent-strong">{yen(r.forecast_sales)}</div>
+          <div className="text-[10px]"><span className={rateColor(r.forecast_budget_rate)}>予{pct(r.forecast_budget_rate)}</span> <span className="text-ink-sub">目{pct(r.forecast_target_rate)}</span></div>
         </td>
         {/* 客数 */}
-        <td className="whitespace-nowrap px-2 py-2 text-xs text-white/80">{r.day_guests ?? "—"}<span className="text-white/35"> / {r.mtd_guests ?? "—"}</span></td>
+        <td className="whitespace-nowrap px-2 py-2 text-xs text-ink">{r.day_guests ?? "—"}<span className="text-ink-sub"> / {r.mtd_guests ?? "—"}</span></td>
         {/* 客単価 */}
-        <td className="whitespace-nowrap px-2 py-2 text-xs text-white/80">{yen(r.day_aov)}<span className="text-white/35"> / {yen(r.mtd_aov)}</span></td>
+        <td className="whitespace-nowrap px-2 py-2 text-xs text-ink">{yen(r.day_aov)}<span className="text-ink-sub"> / {yen(r.mtd_aov)}</span></td>
         {/* 人時売上 */}
-        <td className="whitespace-nowrap px-2 py-2 text-xs">{r.day_sph == null && r.mtd_sph == null ? <span className="text-white/35">準備中</span> : <span className="text-white/80">{yen(r.day_sph)}<span className="text-white/35"> / {yen(r.mtd_sph)}</span></span>}</td>
+        <td className="whitespace-nowrap px-2 py-2 text-xs">{r.day_sph == null && r.mtd_sph == null ? <span className="text-ink-sub">準備中</span> : <span className="text-ink">{yen(r.day_sph)}<span className="text-ink-sub"> / {yen(r.mtd_sph)}</span></span>}</td>
         {/* 仕入れ原価率 */}
-        <td className="whitespace-nowrap px-2 py-2 text-xs">{r.day_cost_rate == null && r.mtd_cost_rate == null ? <span className="text-white/35">準備中</span> : <span><span className={costColor(r.day_cost_rate, r.budget_cost_rate)}>{pct(r.day_cost_rate)}</span><span className="text-white/35"> / {pct(r.mtd_cost_rate)}</span></span>}</td>
+        <td className="whitespace-nowrap px-2 py-2 text-xs">{r.day_cost_rate == null && r.mtd_cost_rate == null ? <span className="text-ink-sub">準備中</span> : <span><span className={costColor(r.day_cost_rate, r.budget_cost_rate)}>{pct(r.day_cost_rate)}</span><span className="text-ink-sub"> / {pct(r.mtd_cost_rate)}</span></span>}</td>
       </tr>
     );
   }
@@ -113,28 +113,28 @@ export default function SalesOverview({ date, rows, thresholds, areas }: {
     <div className="space-y-3">
       {/* 日付・エリア */}
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => go(addDays(date, -1))} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white/80">‹ 前の日</button>
+        <button onClick={() => go(addDays(date, -1))} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">‹ 前の日</button>
         <input type="date" value={date} max={addDays(today, -1)} onChange={(e) => e.target.value && go(e.target.value)}
-          className="rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-sm text-white" />
-        <button onClick={() => canNext && go(addDays(date, 1))} disabled={!canNext} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white/80 disabled:opacity-30">次の日 ›</button>
-        <select value={area} onChange={(e) => setArea(e.target.value)} className="ml-auto rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-sm text-white">
+          className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink" />
+        <button onClick={() => canNext && go(addDays(date, 1))} disabled={!canNext} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink disabled:opacity-30">次の日 ›</button>
+        <select value={area} onChange={(e) => setArea(e.target.value)} className="ml-auto rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink">
           <option value="all">全エリア</option>
-          {areas.map((a) => <option key={a.id} value={a.id} className="bg-neutral-800">{a.name}</option>)}
+          {areas.map((a) => <option key={a.id} value={a.id} className="bg-surface-soft">{a.name}</option>)}
         </select>
       </div>
 
       {shown.length === 0 ? (
-        <p className="text-sm text-white/55">見られる店がありません。</p>
+        <p className="text-sm text-ink-sub">見られる店がありません。</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <div className="overflow-x-auto rounded-2xl border border-line">
           <table className="min-w-[760px] border-collapse">
             <thead>
-              <tr className="border-b border-white/10 bg-white/[0.03]">
-                <th className={`${nameCell} ${th} bg-neutral-900`}>店</th>
+              <tr className="border-b border-line bg-white/[0.03]">
+                <th className={`${nameCell} ${th} bg-surface`}>店</th>
                 {sortTh("day_sales", "前日売上")}
                 {sortTh("mtd_sales", "今月累計")}
                 {sortTh("forecast_sales", "着地予想")}
-                <th className={th}>客数<span className="text-white/35"> 前/累</span></th>
+                <th className={th}>客数<span className="text-ink-sub"> 前/累</span></th>
                 <th className={th}>客単価</th>
                 <th className={th}>人時売上</th>
                 {sortTh("mtd_cost_rate", "原価率")}
@@ -149,7 +149,7 @@ export default function SalesOverview({ date, rows, thresholds, areas }: {
           </table>
         </div>
       )}
-      <p className="text-[11px] text-white/55">初期は昨日。予算比100%以上=緑/95%未満=赤。原価率は予算原価率より高いと赤。人時売上・原価率はデータが入ると自動で出ます。店名を押すと店舗ページ。</p>
+      <p className="text-[11px] text-ink-sub">初期は昨日。予算比100%以上=緑/95%未満=赤。原価率は予算原価率より高いと赤。人時売上・原価率はデータが入ると自動で出ます。店名を押すと店舗ページ。</p>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
           <h1 className="mt-1 text-xl font-bold text-white">応募アンケート</h1>
           <p className="mt-1 text-sm text-white/70">面接の前に、かんたんな質問にお答えください。</p>
         </div>
-        <div className="rounded-3xl border border-amber-300/50 bg-amber-400/70 p-5 shadow-lg backdrop-blur-md">
+        <div className="rounded-[22px] border border-line bg-surface p-5 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.25)]">
           <ApplyForm token={token} />
         </div>
       </main>

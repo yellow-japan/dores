@@ -16,13 +16,13 @@ export default async function LaborSettingPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const supabase = await createClient();
   const storeId = sp.s;
-  if (!storeId) return <div className="p-6 text-white/80">店舗が指定されていません。</div>;
+  if (!storeId) return <div className="rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店舗が指定されていません。</div>;
   if (stateOf(await featureStates(supabase), "labor_sim") !== "available") {
-    return <div className="mx-auto max-w-md p-6 text-white/80">人時売上シミュレーターはまだ使えません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">人時売上シミュレーターはまだ使えません。</div>;
   }
   // 見るのは数字が見える人（店長・SV・本部）。直せるのは本部だけ。
   const { data: canSee } = await supabase.rpc("can_see_sales", { p_store_id: storeId });
-  if (canSee !== true) return <div className="mx-auto max-w-md p-6 text-white/80">この店の数字は見られません。</div>;
+  if (canSee !== true) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">この店の数字は見られません。</div>;
 
   const [{ data: store }, { data: setRow }, { data: isMas }] = await Promise.all([
     supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),

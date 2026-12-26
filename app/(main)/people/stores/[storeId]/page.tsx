@@ -20,8 +20,8 @@ export default async function StorePeoplePage({
   if (stateOf(await featureStates(supabase), "people") !== "available") {
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社では「人材」はまだ使えません。</p>
+        <h1 className="dores-title-cream text-xl font-black text-ink">人材</h1>
+        <p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">この会社では「人材」はまだ使えません。</p>
       </div>
     );
   }
@@ -30,8 +30,8 @@ export default async function StorePeoplePage({
   if (!canUse) {
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">人材</h1>
-        <p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この画面は、本部・エリア長・店長が使えます。</p>
+        <h1 className="dores-title-cream text-xl font-black text-ink">人材</h1>
+        <p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">この画面は、本部・エリア長・店長が使えます。</p>
       </div>
     );
   }
@@ -55,11 +55,11 @@ export default async function StorePeoplePage({
     console.error("[people] 店舗の一覧の読み込みに失敗:", e);
     return (
       <div className="space-y-4">
-        <h1 className="dores-title text-xl font-black text-white">{store.name}</h1>
-        <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+        <h1 className="dores-title-cream text-xl font-black text-ink">{store.name}</h1>
+        <div className="rounded-xl border border-danger/40 bg-[#FBE9E4] px-4 py-3 text-sm text-danger">
           <p className="font-bold">読み込みに失敗しました。</p>
-          <p className="mt-1 text-rose-200/80">時間をおいて再読み込みしてください。</p>
-          <p className="mt-2 break-all text-[11px] text-rose-200/60">{(e as Error).message}</p>
+          <p className="mt-1 text-danger">時間をおいて再読み込みしてください。</p>
+          <p className="mt-2 break-all text-[11px] text-danger">{(e as Error).message}</p>
         </div>
       </div>
     );
@@ -70,20 +70,20 @@ export default async function StorePeoplePage({
 
   return (
     <div className="space-y-5">
-      <nav className="text-xs text-white/55">
+      <nav className="text-xs text-ink-sub">
         <Link href="/people" className="hover:underline">人材</Link>
         <span className="mx-1">›</span>
-        <span className="text-white/80">{store.name}</span>
+        <span className="text-ink">{store.name}</span>
       </nav>
 
-      <h1 className="dores-title text-xl font-black text-white">{store.name}</h1>
+      <h1 className="dores-title-cream text-xl font-black text-ink">{store.name}</h1>
 
       {school.length > 0 && (
-        <section className="rounded-2xl border border-white/12 bg-black/85 p-4 backdrop-blur-md">
-          <h2 className="mb-2 text-sm font-bold text-white">学年の内訳</h2>
+        <section className="rounded-2xl border border-line bg-surface p-4 ">
+          <h2 className="dores-label-cream mb-2 text-sm font-bold">学年の内訳</h2>
           <div className="flex flex-wrap gap-2">
             {school.map((b) => (
-              <span key={b.school_year} className="rounded-lg border border-white/12 bg-white/10 px-3 py-1.5 text-sm text-white">
+              <span key={b.school_year} className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-sm text-ink">
                 {b.school_year} <span className="font-black">{b.cnt}</span>人
               </span>
             ))}

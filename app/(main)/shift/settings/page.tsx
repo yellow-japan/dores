@@ -18,14 +18,14 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
   const states = await featureStates(supabase);
   const shiftsOn = stateOf(states, "shifts") === "available";
   const timecardOn = stateOf(states, "timecard") === "available";
-  if (!shiftsOn && !timecardOn) return <div className="mx-auto max-w-md p-6 text-white/80">シフト・タイムカードはまだ使えません。</div>;
+  if (!shiftsOn && !timecardOn) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">シフト・タイムカードはまだ使えません。</div>;
 
   const stores = await getViewableStores(supabase);
-  if (stores.length === 0) return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+  if (stores.length === 0) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">見られる店舗がありません。</div>;
   const store = stores.find((s) => s.id === sp.s) ?? stores[0];
   const storeId = store.id;
   const { data: canManage } = await supabase.rpc("can_manage_store_staff", { p_store_id: storeId });
-  if (canManage !== true) return <div className="mx-auto max-w-md p-6 text-white/80">店の設定ができるのは店長以上・SV・本部だけです。</div>;
+  if (canManage !== true) return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店の設定ができるのは店長以上・SV・本部だけです。</div>;
 
   const [{ data: row }, { data: needRows }, { data: crRows }, isMas] = await Promise.all([
     supabase.from("shift_store_setting").select("lunch_start, lunch_end, dinner_start, dinner_end, deadline_a_day, deadline_b_day, use_shifts, use_timecard, use_updated_at, people:use_updated_by(display_name)").eq("store_id", storeId).maybeSingle(),
@@ -64,12 +64,12 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
-        <h1 className="text-xl font-bold text-white">店の設定（{store.name}）</h1>
+        <Link href="/store" className="dores-label-cream inline-flex min-h-11 items-center text-sm text-ink">‹ 店舗</Link>
+        <h1 className="dores-title-cream text-xl font-bold text-ink">店の設定（{store.name}）</h1>
       </div>
       {stores.length > 1 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {stores.map((s) => <Link key={s.id} href={`/shift/settings?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-amber-400 text-black font-bold" : "border border-white/15 bg-black/25 text-white/80"}`}>{s.name}</Link>)}
+          {stores.map((s) => <Link key={s.id} href={`/shift/settings?s=${s.id}`} className={`rounded-full px-3 py-1 text-sm ${s.id === storeId ? "bg-accent text-white font-bold" : "border border-line bg-surface text-white"}`}>{s.name}</Link>)}
         </div>
       )}
       <div className="mt-3"><CompanyRuleEditor canEdit={isMas} initial={companyRule} /></div>
@@ -77,20 +77,20 @@ export default async function ShiftSettingsPage({ searchParams }: { searchParams
       <div className="mt-4"><StoreShiftSettings key={storeId} storeId={storeId} shiftsOn={shiftsOn} timecardOn={timecardOn} initial={settings} useLastChanged={useLastChanged} /></div>
 
       {/* スタッフの登録 */}
-      <section className="mt-4 rounded-2xl border border-white/12 bg-black/25 p-4">
-        <h2 className="text-base font-bold text-white">スタッフの登録</h2>
-        <p className="mt-0.5 text-sm text-white/85">DO&rsquo;reS に登録 {ppl.length - notReg.length}/{ppl.length}人</p>
-        <p className="mt-0.5 text-[11px] text-white/60">登録していない人には、シフトの画面も通知も届きません。</p>
+      <section className="mt-4 rounded-2xl border border-line bg-surface p-4">
+        <h2 className="text-base font-bold text-ink">スタッフの登録</h2>
+        <p className="mt-0.5 text-sm text-ink">DO&rsquo;reS に登録 {ppl.length - notReg.length}/{ppl.length}人</p>
+        <p className="mt-0.5 text-[11px] text-ink-sub">登録していない人には、シフトの画面も通知も届きません。</p>
         {notReg.length > 0 ? (
           <ul className="mt-2 space-y-1">
             {notReg.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-1 border-t border-white/8 pt-1">
-                <span className="text-sm text-white/85">{p.display_name}<span className="ml-1 text-[10px] text-white/60">{kindOfCode(p.employee_code ?? "") === "part" ? "バイト" : "社員"}</span></span>
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-1 border-t border-line pt-1">
+                <span className="text-sm text-ink">{p.display_name}<span className="ml-1 text-[10px] text-ink-sub">{kindOfCode(p.employee_code ?? "") === "part" ? "バイト" : "社員"}</span></span>
                 <InviteActions personId={p.id} personName={p.display_name} hasActiveInvite={invSet.has(p.id)} />
               </li>
             ))}
           </ul>
-        ) : <p className="mt-2 text-sm text-emerald-300">全員が登録ずみです。</p>}
+        ) : <p className="mt-2 text-sm text-[#4E6B2E]">全員が登録ずみです。</p>}
       </section>
     </div>
   );

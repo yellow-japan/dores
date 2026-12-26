@@ -20,8 +20,8 @@ export default function TransferCancelBadge({ reservationId, label, canCancel, p
   }
 
   const cls = plain
-    ? "text-[11px] text-sky-300 underline underline-offset-2 hover:text-sky-200"
-    : "rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-200";
+    ? "text-[11px] text-[#2F5D8A] underline underline-offset-2 hover:text-[#2F5D8A]"
+    : "rounded-full border border-sky-400/30 bg-[#E3ECF5] px-2 py-0.5 text-[10px] font-bold text-[#2F5D8A]";
 
   if (!canCancel) return <span className={cls}>{label}</span>;
   if (!confirming) return <button onClick={() => setConfirming(true)} className={cls}>{label}</button>;

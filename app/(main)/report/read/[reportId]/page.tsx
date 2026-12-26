@@ -58,7 +58,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
 
       {/* コメント・既読 */}
       <section className="rounded-2xl border border-line bg-surface p-4 ">
-        <h2 className="dores-label-cream mb-2 text-sm font-bold text-ink">コメント</h2>
+        <h2 className="dores-label-cream-cream mb-2 text-sm font-bold text-ink">コメント</h2>
         {me && tid && (
           <ReportComments reportId={detail.id} currentPersonId={me.id} currentTenantId={tid as string} isAuthor={isAuthor} />
         )}

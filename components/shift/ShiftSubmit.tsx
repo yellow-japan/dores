@@ -79,10 +79,10 @@ export default function ShiftSubmit(props: {
     setBusy(""); if (r.ok) { setEditing(null); router.refresh(); } else setMsg(r.error ?? "入れられませんでした");
   }
   const SUBMIT_LABEL: Record<string, { text: string; cls: string }> = {
-    submitted: { text: "提出済み", cls: "bg-emerald-400/20 text-emerald-200" },
-    none: { text: "入れる日なしで提出済み", cls: "bg-emerald-400/20 text-emerald-200" },
-    draft: { text: "途中（まだ提出していません）", cls: "bg-amber-400/20 text-amber-100" },
-    todo: { text: "まだ提出していません", cls: "bg-white/10 text-white/70" },
+    submitted: { text: "提出済み", cls: "bg-[#E6EDDC] text-[#4E6B2E]" },
+    none: { text: "入れる日なしで提出済み", cls: "bg-[#E6EDDC] text-[#4E6B2E]" },
+    draft: { text: "途中（まだ提出していません）", cls: "bg-surface-soft text-accent-strong" },
+    todo: { text: "まだ提出していません", cls: "bg-surface-soft text-ink-sub" },
   };
   async function copyPrev() {
     setBusy("copy"); setMsg("");
@@ -101,8 +101,8 @@ export default function ShiftSubmit(props: {
     if (r.n > 0) { router.refresh(); setMsg(`${r.n}日に ${bStart}〜${bEnd} を入れました${fail}`); } else setMsg(`入れられませんでした${fail}`);
   }
 
-  const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl";
-  const seg = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-amber-400 text-black font-bold" : "border border-white/15 bg-black/25 text-white/80"}`;
+  const panel = "rounded-2xl border border-line bg-surface p-3 ";
+  const seg = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-accent text-white font-bold" : "border border-line bg-surface text-white"}`;
   return (
     <div className="mt-3 space-y-4">
       <div className="flex gap-1.5">
@@ -112,14 +112,14 @@ export default function ShiftSubmit(props: {
 
       {tab === "store" ? (
         <section className={panel}>
-          <p className="text-sm font-bold text-white">お店のシフト（公開ぶん）</p>
-          {props.storeDays.length === 0 ? <p className="mt-1 text-xs text-white/55">公開されたシフトはまだありません。</p> : (
+          <p className="text-sm font-bold text-ink">お店のシフト（公開ぶん）</p>
+          {props.storeDays.length === 0 ? <p className="mt-1 text-xs text-ink-sub">公開されたシフトはまだありません。</p> : (
             <div className="mt-2 space-y-2">
               {props.storeDays.map((d) => (
-                <div key={d.date} className="rounded-lg border border-white/10 bg-black/25 px-3 py-2">
-                  <p className="text-sm font-bold text-white">{md(d.date)}</p>
-                  <ul className="mt-0.5 space-y-0.5 text-sm text-white/85">
-                    {d.rows.map((r, i) => <li key={i}>{r.name}　{r.segs.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" / ")}{r.work !== "store" && <span className="ml-1 text-xs text-violet-200">{({ meeting: "MTG", recruit: "採用", conference: "会議" } as Record<string, string>)[r.work] ?? ""}</span>}{r.byRequest && <span className="ml-1 text-xs text-amber-200">お願い</span>}</li>)}
+                <div key={d.date} className="rounded-lg border border-line bg-surface px-3 py-2">
+                  <p className="text-sm font-bold text-ink">{md(d.date)}</p>
+                  <ul className="mt-0.5 space-y-0.5 text-sm text-ink">
+                    {d.rows.map((r, i) => <li key={i}>{r.name}　{r.segs.map((s) => `${hhmm(s.start)}〜${hhmm(s.end)}`).join(" / ")}{r.work !== "store" && <span className="ml-1 text-xs text-violet-200">{({ meeting: "MTG", recruit: "採用", conference: "会議" } as Record<string, string>)[r.work] ?? ""}</span>}{r.byRequest && <span className="ml-1 text-xs text-accent-strong">お願い</span>}</li>)}
                   </ul>
                 </div>
               ))}
@@ -130,26 +130,26 @@ export default function ShiftSubmit(props: {
 
       {/* 店長からの出勤のお願い */}
       {props.asks.map((a) => (
-        <div key={a.id} className="rounded-2xl border border-amber-300/50 bg-amber-400/15 p-3">
-          <p className="text-sm font-bold text-amber-100">店長から出勤のお願い</p>
-          <p className="mt-0.5 text-sm text-white">{md(a.date)} {a.start != null && a.end != null ? `${hhmm(a.start)}〜${hhmm(a.end)}` : ""}</p>
-          {a.message && <p className="mt-0.5 text-xs text-white/75">{a.message}</p>}
+        <div key={a.id} className="rounded-2xl border border-accent/40 bg-surface-soft p-3">
+          <p className="text-sm font-bold text-accent-strong">店長から出勤のお願い</p>
+          <p className="mt-0.5 text-sm text-ink">{md(a.date)} {a.start != null && a.end != null ? `${hhmm(a.start)}〜${hhmm(a.end)}` : ""}</p>
+          {a.message && <p className="mt-0.5 text-xs text-ink-sub">{a.message}</p>}
           <div className="mt-2 flex gap-2">
-            <button onClick={() => reply(a.id, true)} disabled={busy === a.id} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">出られる</button>
-            <button onClick={() => reply(a.id, false)} disabled={busy === a.id} className="rounded-lg border border-white/25 px-3 py-1.5 text-sm text-white">今回はむずかしい</button>
+            <button onClick={() => reply(a.id, true)} disabled={busy === a.id} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white">出られる</button>
+            <button onClick={() => reply(a.id, false)} disabled={busy === a.id} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink">今回はむずかしい</button>
           </div>
         </div>
       ))}
 
       {/* この時間だけでも募集 */}
       {props.wants.length > 0 && !props.isEmployee && (
-        <section className="rounded-2xl border border-sky-300/40 bg-sky-400/10 p-3">
-          <p className="text-sm font-bold text-sky-100">募集中（お店からのお願い）</p>
+        <section className="rounded-2xl border border-sky-300/40 bg-[#E3ECF5] p-3">
+          <p className="text-sm font-bold text-[#2F5D8A]">募集中（お店からのお願い）</p>
           <div className="mt-1 space-y-1.5">
             {props.wants.map((w) => (
-              <div key={w.id} className="flex items-center justify-between gap-2 text-sm text-white">
-                <span>{md(w.date)} {hhmm(w.start)}〜{hhmm(w.end)}（{w.count}人）{w.message && <span className="text-xs text-white/70">／{w.message}</span>}</span>
-                <button onClick={() => applyWant(w.id)} disabled={busy === w.id} className="shrink-0 rounded-lg bg-sky-400 px-3 py-1 text-sm font-bold text-black">入れます</button>
+              <div key={w.id} className="flex items-center justify-between gap-2 text-sm text-ink">
+                <span>{md(w.date)} {hhmm(w.start)}〜{hhmm(w.end)}（{w.count}人）{w.message && <span className="text-xs text-ink-sub">／{w.message}</span>}</span>
+                <button onClick={() => applyWant(w.id)} disabled={busy === w.id} className="shrink-0 rounded-lg bg-sky-400 px-3 py-1 text-sm font-bold text-ink">入れます</button>
               </div>
             ))}
           </div>
@@ -159,12 +159,12 @@ export default function ShiftSubmit(props: {
       {/* 次の出勤（確定）＋ヘルプで行く日 */}
       {props.confirmed.length > 0 && (
         <section className={panel}>
-          <p className="text-sm font-bold text-white">次の出勤（確定）</p>
-          <ul className="mt-1 space-y-0.5 text-sm text-white/85">
+          <p className="text-sm font-bold text-ink">次の出勤（確定）</p>
+          <ul className="mt-1 space-y-0.5 text-sm text-ink">
             {props.confirmed.slice(0, 8).map((c) => (
               <li key={c.date}>{md(c.date)}　{c.parts.map((p, i) => (
                 <span key={i} className={p.help ? "text-teal-200" : ""}>{i > 0 && " ／ "}{p.help ? `→${p.storeName} ${hhmm(p.start)}〜${hhmm(p.end)}（ヘルプ）` : `${p.label} ${hhmm(p.start)}〜${hhmm(p.end)}`}{!p.help && c.parts.slice(i + 1).find((q) => !q.help)?.storeName !== p.storeName && `（${p.storeName}）`}</span>
-              ))}{c.byRequest && <span className="ml-1 text-xs text-amber-200">お店のお願いで短い時間です</span>}</li>
+              ))}{c.byRequest && <span className="ml-1 text-xs text-accent-strong">お店のお願いで短い時間です</span>}</li>
             ))}
           </ul>
         </section>
@@ -173,15 +173,15 @@ export default function ShiftSubmit(props: {
       {/* 提出 */}
       <section className={panel}>
         <div className="flex items-center justify-between">
-          <p className="text-sm font-bold text-white">{props.isEmployee ? "休み希望を出す" : "シフトの提出"}<span className="ml-1 font-normal text-white/70">{halfLabelFull(props.periodStart, props.periodEnd)}</span></p>
-          <p className="text-xs text-white/70">締切 {md(props.deadline)}{past ? "（終了）" : `・あと${remain}日`}</p>
+          <p className="text-sm font-bold text-ink">{props.isEmployee ? "休み希望を出す" : "シフトの提出"}<span className="ml-1 font-normal text-ink-sub">{halfLabelFull(props.periodStart, props.periodEnd)}</span></p>
+          <p className="text-xs text-ink-sub">締切 {md(props.deadline)}{past ? "（終了）" : `・あと${remain}日`}</p>
         </div>
         <div className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${(SUBMIT_LABEL[props.submitStatus] ?? SUBMIT_LABEL.todo).cls}`}>{(SUBMIT_LABEL[props.submitStatus] ?? SUBMIT_LABEL.todo).text}</div>
         {!props.isEmployee && (
-          <p className="mt-1 text-sm font-bold text-white">提出先：<span className="text-amber-200">{submitStores.map((s) => s.name).join(" ／ ")}</span></p>
+          <p className="mt-1 text-sm font-bold text-ink">提出先：<span className="text-accent-strong">{submitStores.map((s) => s.name).join(" ／ ")}</span></p>
         )}
         {props.transferBand && (
-          <div className="mt-2 rounded-lg border border-amber-300/50 bg-amber-400/15 px-3 py-2 text-xs text-amber-100">
+          <div className="mt-2 rounded-lg border border-accent/40 bg-surface-soft px-3 py-2 text-xs text-accent-strong">
             {props.transferBand.splitDate
               ? <> {md(props.transferBand.splitDate)} から <b>{props.transferBand.toName}</b> に移ります。この半月は、それより前は今の店、{md(props.transferBand.splitDate)} からは {props.transferBand.toName} に提出します。</>
               : <> {md(props.transferBand.on)} から <b>{props.transferBand.toName}</b> に移ります。この半月は {props.transferBand.toName} に提出します。</>}
@@ -189,11 +189,11 @@ export default function ShiftSubmit(props: {
         )}
         {props.isEmployee ? (
           <>
-            <p className="mt-1 text-xs text-white/70">休みたい日を1日えらんでください（この半月で1日）。もう一度押すと取り消し。</p>
+            <p className="mt-1 text-xs text-ink-sub">休みたい日を1日えらんでください（この半月で1日）。もう一度押すと取り消し。</p>
             <div className="mt-2 grid grid-cols-7 gap-1">
               {props.days.map((d) => (
                 <button key={d.date} onClick={() => !past && dayOff(d.date)} disabled={past || busy === d.date}
-                  className={`rounded-lg border px-1 py-2 text-center text-xs ${d.dayOff ? "border-amber-300 bg-amber-400/25 text-amber-100 font-bold" : "border-white/15 bg-black/25 text-white/80"} ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : ""}`}>
+                  className={`rounded-lg border px-1 py-2 text-center text-xs ${d.dayOff ? "border-accent/40 bg-surface-soft text-accent-strong font-bold" : "border-line bg-surface text-ink"} ${d.dow === 0 ? "text-danger" : d.dow === 6 ? "text-[#2F5D8A]" : ""}`}>
                   {Number(d.date.slice(8, 10))}
                 </button>
               ))}
@@ -201,31 +201,31 @@ export default function ShiftSubmit(props: {
           </>
         ) : (
           <>
-            <p className="mt-1 text-xs text-white/70">入れる日だけ、入れる時間を入れてください。正解はありません。「人数オーバー」は先に出た希望でお店の必要人数をこえた時間帯です（そのまま出せます）。</p>
-            {props.partRule && <p className="mt-1 text-xs text-amber-200/90">このお店では、{props.partRule.starts.map((s) => hhmm(s)).join(" か ")} から {hhmm(props.partRule.end)} まで を含む時間で出してください。</p>}
+            <p className="mt-1 text-xs text-ink-sub">入れる日だけ、入れる時間を入れてください。正解はありません。「人数オーバー」は先に出た希望でお店の必要人数をこえた時間帯です（そのまま出せます）。</p>
+            {props.partRule && <p className="mt-1 text-xs text-accent-strong">このお店では、{props.partRule.starts.map((s) => hhmm(s)).join(" か ")} から {hhmm(props.partRule.end)} まで を含む時間で出してください。</p>}
             {!past && !props.partRule && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button onClick={copyPrev} disabled={busy === "copy"} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">前回の希望をコピー</button>
-                <button onClick={() => setBulkOpen((v) => !v)} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">同じ時間をまとめて入れる</button>
+                <button onClick={copyPrev} disabled={busy === "copy"} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink">前回の希望をコピー</button>
+                <button onClick={() => setBulkOpen((v) => !v)} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink">同じ時間をまとめて入れる</button>
               </div>
             )}
             {!past && props.partRule && (
-              <div className="mt-2"><button onClick={copyPrev} disabled={busy === "copy"} className="rounded-lg border border-white/25 px-2.5 py-1 text-xs text-white/85">前回の希望をコピー</button></div>
+              <div className="mt-2"><button onClick={copyPrev} disabled={busy === "copy"} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink">前回の希望をコピー</button></div>
             )}
             {bulkOpen && !past && (
-              <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-white/15 bg-black/25 px-3 py-2">
-                <span className="text-xs text-white/70">入れていない日ぜんぶに</span>
-                <input type="time" value={bStart} onChange={(e) => setBStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
-                <span className="text-white/60">〜</span>
-                <input type="time" value={bEnd} onChange={(e) => setBEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
-                <button onClick={bulkFill} disabled={busy === "bulk"} className="rounded bg-amber-400 px-2 py-0.5 text-sm font-bold text-black">入れる</button>
+              <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2">
+                <span className="text-xs text-ink-sub">入れていない日ぜんぶに</span>
+                <input type="time" value={bStart} onChange={(e) => setBStart(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-sm text-ink" />
+                <span className="text-ink-sub">〜</span>
+                <input type="time" value={bEnd} onChange={(e) => setBEnd(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-sm text-ink" />
+                <button onClick={bulkFill} disabled={busy === "bulk"} className="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white">入れる</button>
               </div>
             )}
             <div className="mt-2 space-y-1.5">
               {props.days.map((d) => (
-                <div key={d.date} className="rounded-lg border border-white/12 bg-black/25 px-3 py-2">
+                <div key={d.date} className="rounded-lg border border-line bg-surface px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-sm ${d.dow === 0 ? "text-rose-300" : d.dow === 6 ? "text-sky-300" : "text-white"}`}>{md(d.date)}{d.store && <span className="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">{d.store.name}</span>}</span>
+                    <span className={`text-sm ${d.dow === 0 ? "text-danger" : d.dow === 6 ? "text-[#2F5D8A]" : "text-ink"}`}>{md(d.date)}{d.store && <span className="ml-1 rounded bg-[#E3ECF5] px-1.5 py-0.5 text-[10px] font-bold text-[#2F5D8A]">{d.store.name}</span>}</span>
                     <span className="flex gap-1">
                       {d.lunchOver && <span className="rounded bg-orange-500/25 px-1.5 py-0.5 text-[11px] text-orange-200">ランチ人数オーバー</span>}
                       {d.dinnerOver && <span className="rounded bg-orange-500/25 px-1.5 py-0.5 text-[11px] text-orange-200">ディナー人数オーバー</span>}
@@ -234,11 +234,11 @@ export default function ShiftSubmit(props: {
                   {d.req ? (
                     <div className="mt-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-emerald-200">{hhmm(d.req.start)}〜{hhmm(d.req.end)}</span>
-                        {!past && <button onClick={() => delReq(d.date)} disabled={busy === d.date} className="text-xs text-rose-300">消す</button>}
+                        <span className="text-sm font-bold text-[#4E6B2E]">{hhmm(d.req.start)}〜{hhmm(d.req.end)}</span>
+                        {!past && <button onClick={() => delReq(d.date)} disabled={busy === d.date} className="text-xs text-danger">消す</button>}
                       </div>
                       {(d.lunchOver || d.dinnerOver) && (
-                        <label className="mt-1 flex items-center gap-1 text-xs text-white/80">
+                        <label className="mt-1 flex items-center gap-1 text-xs text-ink">
                           <input type="checkbox" checked={d.req.helpOk} disabled={past} onChange={(e) => toggleHelp(d.date, e.target.checked, d.req!.helpStores)} />
                           ヘルプ可能（ほかの店でも入れる）
                         </label>
@@ -248,42 +248,42 @@ export default function ShiftSubmit(props: {
                           {props.otherStores.map((st) => {
                             const on = d.req!.helpStores.includes(st.id);
                             return <button key={st.id} disabled={past} onClick={() => toggleHelp(d.date, true, on ? d.req!.helpStores.filter((x) => x !== st.id) : [...d.req!.helpStores, st.id])}
-                              className={`rounded border px-2 py-0.5 text-xs ${on ? "border-emerald-300 bg-emerald-400/20 text-emerald-100" : "border-white/20 text-white/70"}`}>{st.name}</button>;
+                              className={`rounded border px-2 py-0.5 text-xs ${on ? "border-[#4E6B2E]/40 bg-[#E6EDDC] text-[#4E6B2E]" : "border-line text-ink-sub"}`}>{st.name}</button>;
                           })}
                         </div>
                       )}
                     </div>
-                  ) : past ? <p className="mt-1 text-xs text-white/55">締切終了</p> : props.partRule ? (
+                  ) : past ? <p className="mt-1 text-xs text-ink-sub">締切終了</p> : props.partRule ? (
                     editing === d.date ? (
                       <div className="mt-1 flex flex-wrap items-center gap-1">
-                        <input type="time" value={start} max={toT(maxStart)} onChange={(e) => setStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
-                        <span className="text-white/60">〜</span>
-                        <input type="time" value={end} min={toT(props.partRule.end)} onChange={(e) => setEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
-                        <button onClick={() => saveReq(d.date)} disabled={busy === d.date || !ruleOk(toMin(start), toMin(end))} className="rounded bg-amber-400 px-2 py-0.5 text-sm font-bold text-black disabled:opacity-40">入れる</button>
-                        <button onClick={() => setEditing(null)} className="text-xs text-white/60">やめる</button>
-                        {!ruleOk(toMin(start), toMin(end)) && <span className="text-[11px] text-rose-300">{hhmm(maxStart)}までに始まり・{hhmm(props.partRule.end)}以降まで</span>}
+                        <input type="time" value={start} max={toT(maxStart)} onChange={(e) => setStart(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-sm text-ink" />
+                        <span className="text-ink-sub">〜</span>
+                        <input type="time" value={end} min={toT(props.partRule.end)} onChange={(e) => setEnd(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-sm text-ink" />
+                        <button onClick={() => saveReq(d.date)} disabled={busy === d.date || !ruleOk(toMin(start), toMin(end))} className="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white disabled:opacity-40">入れる</button>
+                        <button onClick={() => setEditing(null)} className="text-xs text-ink-sub">やめる</button>
+                        {!ruleOk(toMin(start), toMin(end)) && <span className="text-[11px] text-danger">{hhmm(maxStart)}までに始まり・{hhmm(props.partRule.end)}以降まで</span>}
                       </div>
                     ) : (
                       <div className="mt-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {props.partRule.starts.map((s) => (
                             <button key={s} onClick={() => saveRuleReq(d.date, s)} disabled={busy === d.date}
-                              className="rounded-lg border border-amber-300/50 bg-amber-400/10 px-2.5 py-1 text-sm text-amber-100">{hhmm(s)}〜{hhmm(props.partRule!.end)}</button>
+                              className="rounded-lg border border-accent/40 bg-surface-soft px-2.5 py-1 text-sm text-accent-strong">{hhmm(s)}〜{hhmm(props.partRule!.end)}</button>
                           ))}
                         </div>
-                        <button onClick={() => { setEditing(d.date); setStart("09:00"); setEnd(toT(Math.max(props.partRule!.end, 1410))); }} className="mt-1 text-xs text-white/60">ほかの時間で出す（9:00〜23:30 など）</button>
+                        <button onClick={() => { setEditing(d.date); setStart("09:00"); setEnd(toT(Math.max(props.partRule!.end, 1410))); }} className="mt-1 text-xs text-ink-sub">ほかの時間で出す（9:00〜23:30 など）</button>
                       </div>
                     )
                   ) : editing === d.date ? (
                     <div className="mt-1 flex items-center gap-1">
-                      <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
-                      <span className="text-white/60">〜</span>
-                      <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-sm text-white" />
-                      <button onClick={() => saveReq(d.date, d.req?.helpOk ?? false, d.req?.helpStores ?? [])} disabled={busy === d.date} className="rounded bg-amber-400 px-2 py-0.5 text-sm font-bold text-black">入れる</button>
-                      <button onClick={() => setEditing(null)} className="text-xs text-white/60">やめる</button>
+                      <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-sm text-ink" />
+                      <span className="text-ink-sub">〜</span>
+                      <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-sm text-ink" />
+                      <button onClick={() => saveReq(d.date, d.req?.helpOk ?? false, d.req?.helpStores ?? [])} disabled={busy === d.date} className="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white">入れる</button>
+                      <button onClick={() => setEditing(null)} className="text-xs text-ink-sub">やめる</button>
                     </div>
                   ) : (
-                    <button onClick={() => { setEditing(d.date); setStart(toT(props.days.find((x) => x.req)?.req?.start ?? 1020)); setEnd(toT(props.days.find((x) => x.req)?.req?.end ?? 1320)); }} className="mt-1 text-sm text-amber-300">＋ 入れる時間を入れる</button>
+                    <button onClick={() => { setEditing(d.date); setStart(toT(props.days.find((x) => x.req)?.req?.start ?? 1020)); setEnd(toT(props.days.find((x) => x.req)?.req?.end ?? 1320)); }} className="mt-1 text-sm text-accent-strong">＋ 入れる時間を入れる</button>
                   )}
                 </div>
               ))}
@@ -291,17 +291,17 @@ export default function ShiftSubmit(props: {
           </>
         )}
         {!past && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-            <button onClick={submit} disabled={busy === "submit"} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black disabled:opacity-50">
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <button onClick={submit} disabled={busy === "submit"} className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white disabled:opacity-50">
               {props.submitStatus === "submitted" || props.submitStatus === "none" ? "もう一度提出する" : "提出する"}
             </button>
             {!props.isEmployee && props.submitStatus !== "none" && (
-              <button onClick={submitNone} disabled={busy === "none"} className="rounded-xl border border-white/25 px-3 py-2 text-sm text-white/85">今回は入れる日なし</button>
+              <button onClick={submitNone} disabled={busy === "none"} className="rounded-xl border border-line px-3 py-2 text-sm text-ink">今回は入れる日なし</button>
             )}
-            <span className="text-[11px] text-white/60">直したら、もう一度「提出する」を押してください。</span>
+            <span className="text-[11px] text-ink-sub">直したら、もう一度「提出する」を押してください。</span>
           </div>
         )}
-        {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
+        {msg && <p className="mt-2 text-sm text-accent-strong">{msg}</p>}
       </section>
       </>)}
     </div>

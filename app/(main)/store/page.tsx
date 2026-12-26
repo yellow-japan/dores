@@ -29,10 +29,10 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const storeAvailable = stateOf(states, "store_page") === "available";
   // 準備中でも「数字が見える人（本部・SV・店長）」はプレビューで入れる。見られる店が無い人は準備中のまま。
   if (!storeAvailable && stores.length === 0) {
-    return <div className="mx-auto max-w-md p-6 text-white/80">店舗ページはまだ準備中です。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">店舗ページはまだ準備中です。</div>;
   }
   if (stores.length === 0) {
-    return <div className="mx-auto max-w-md p-6 text-white/80">見られる店舗がありません。</div>;
+    return <div className="mx-auto mt-2 max-w-md rounded-[18px] border border-line bg-surface p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)]">見られる店舗がありません。</div>;
   }
   const preview = !storeAvailable; // プレビュー中（数字が見える人だけここに来られる）。全部品を出す。
   const avail = (key: string) => componentAvailable(states, catalog, key) || preview;

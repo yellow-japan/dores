@@ -21,20 +21,20 @@ export default function TypeCheckTrialForm({ token, storeName, answered }: { tok
   if (sent) {
     return (
       <div className="mx-auto max-w-md px-4 pt-8 text-center">
-        <p className="text-lg font-bold text-white">ありがとうございました</p>
-        <p className="mt-2 text-sm text-white/70">答えを受け取りました。この画面は閉じてかまいません。</p>
+        <p className="text-lg font-bold text-ink">ありがとうございました</p>
+        <p className="mt-2 text-sm text-ink-sub">答えを受け取りました。この画面は閉じてかまいません。</p>
       </div>
     );
   }
   return (
     <div className="mx-auto max-w-xl px-4 pb-28 pt-4">
-      <h1 className="text-xl font-bold text-white">タイプ診断（試し）</h1>
-      <p className="mt-1 text-sm text-white/70">{storeName} のスタッフのみなさんに、新しい診断を試してもらっています。良い悪いはなく、評価にも使いません。目安4〜5分です。</p>
-      {answered > 0 && <p className="mt-1 text-xs text-amber-300">前にも答えています。もう一度答えると、新しい答えで記録します。</p>}
+      <h1 className="dores-title-cream text-xl font-bold text-ink">タイプ診断（試し）</h1>
+      <p className="mt-1 text-sm text-ink-sub">{storeName} のスタッフのみなさんに、新しい診断を試してもらっています。良い悪いはなく、評価にも使いません。目安4〜5分です。</p>
+      {answered > 0 && <p className="mt-1 text-xs text-accent-strong">前にも答えています。もう一度答えると、新しい答えで記録します。</p>}
       <div className="mt-4"><TypeCheckSection onChange={setTc} /></div>
-      {err && <p className="mt-3 text-sm text-rose-300">{err}</p>}
+      {err && <p className="mt-3 text-sm text-danger">{err}</p>}
       <button type="button" onClick={send} disabled={busy || !tc || tc.answered === 0}
-        className="mt-4 w-full rounded-xl bg-amber-400 py-3 font-semibold text-black disabled:opacity-50">
+        className="mt-4 w-full rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-50">
         {busy ? "送信中…" : "送る"}
       </button>
     </div>

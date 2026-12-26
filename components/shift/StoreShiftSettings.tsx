@@ -17,11 +17,11 @@ function NumStepper({ value, onChange }: { value: string; onChange: (v: string) 
   const bump = (d: number) => onChange(String(Math.max(0, num(value) + d)));
   return (
     <span className="inline-flex items-center gap-1">
-      <button type="button" onClick={() => bump(-1)} className="h-11 w-11 shrink-0 rounded-lg border border-white/20 bg-white/10 text-lg text-white">−</button>
+      <button type="button" onClick={() => bump(-1)} className="h-11 w-11 shrink-0 rounded-lg border border-line bg-surface-soft text-lg text-ink">−</button>
       <input inputMode="numeric" pattern="[0-9]*" value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ""))}
-        className="h-11 w-16 rounded-lg border border-white/25 bg-black/40 text-center text-base text-white" />
-      <button type="button" onClick={() => bump(1)} className="h-11 w-11 shrink-0 rounded-lg border border-white/20 bg-white/10 text-lg text-white">＋</button>
+        className="h-11 w-16 rounded-lg border border-line bg-surface text-center text-base text-ink" />
+      <button type="button" onClick={() => bump(1)} className="h-11 w-11 shrink-0 rounded-lg border border-line bg-surface-soft text-lg text-ink">＋</button>
     </span>
   );
 }
@@ -68,29 +68,29 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
     setMsg({ ok: true, text: "保存しました" }); router.refresh();
   }
 
-  const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-4 backdrop-blur-xl";
-  const field = "rounded-lg border border-white/25 bg-black/40 px-2 py-1 text-white";
+  const panel = "rounded-2xl border border-line bg-surface p-4 ";
+  const field = "rounded-lg border border-line bg-surface px-2 py-1 text-ink";
 
   return (
     <div className="mt-3 space-y-4">
       {/* スイッチ */}
       <section className={panel}>
-        <p className="text-sm font-bold text-white">この店で使う機能</p>
-        <label className="mt-2 flex items-center gap-2 text-sm text-white/90">
+        <p className="text-sm font-bold text-ink">この店で使う機能</p>
+        <label className="mt-2 flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" disabled={!shiftsOn} checked={useShifts} onChange={(e) => toggleUse("shifts", e.target.checked)} className="h-4 w-4" />
-          この店でシフト機能を使う{!shiftsOn && <span className="text-xs text-white/60">（会社でまだ使えません）</span>}
+          この店でシフト機能を使う{!shiftsOn && <span className="text-xs text-ink-sub">（会社でまだ使えません）</span>}
         </label>
-        <label className="mt-1 flex items-center gap-2 text-sm text-white/90">
+        <label className="mt-1 flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" disabled={!timecardOn} checked={useTimecard} onChange={(e) => toggleUse("timecard", e.target.checked)} className="h-4 w-4" />
-          この店でタイムカードを使う{!timecardOn && <span className="text-xs text-white/60">（会社でまだ使えません）</span>}
+          この店でタイムカードを使う{!timecardOn && <span className="text-xs text-ink-sub">（会社でまだ使えません）</span>}
         </label>
-        <p className="mt-1 text-[11px] text-white/60">スイッチは押すとすぐ切り替わります（下の「保存」は時間帯・締切・必要人数ぶん）。{useLastChanged}</p>
+        <p className="mt-1 text-[11px] text-ink-sub">スイッチは押すとすぐ切り替わります（下の「保存」は時間帯・締切・必要人数ぶん）。{useLastChanged}</p>
       </section>
 
       {/* 時間帯 */}
       <section className={panel}>
-        <p className="text-sm font-bold text-white">時間帯</p>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-white">
+        <p className="text-sm font-bold text-ink">時間帯</p>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-ink">
           <label>ランチ <input type="time" value={toT(lunchStart)} onChange={(e) => setLunchStart(toMin(e.target.value))} className={field} /> 〜 <input type="time" value={toT(lunchEnd)} onChange={(e) => setLunchEnd(toMin(e.target.value))} className={field} /></label>
           <label>ディナー <input type="time" value={toT(dinnerStart)} onChange={(e) => setDinnerStart(toMin(e.target.value))} className={field} /> 〜 <input type="time" value={toT(dinnerEnd)} onChange={(e) => setDinnerEnd(toMin(e.target.value))} className={field} /></label>
         </div>
@@ -98,8 +98,8 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
 
       {/* 締切 */}
       <section className={panel}>
-        <p className="text-sm font-bold text-white">提出の締切</p>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-white">
+        <p className="text-sm font-bold text-ink">提出の締切</p>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-ink">
           <label className="flex items-center gap-1">1〜15日分：前月の <NumStepper value={da} onChange={setDa} /> 日</label>
           <label className="flex items-center gap-1">16〜末日分：当月の <NumStepper value={db} onChange={setDb} /> 日</label>
         </div>
@@ -107,21 +107,21 @@ export default function StoreShiftSettings({ storeId, shiftsOn, timecardOn, init
 
       {/* 必要人数 */}
       <section className={panel}>
-        <p className="text-sm font-bold text-white">必要人数</p>
-        <div className="mt-2 grid grid-cols-[auto_auto_auto] items-center gap-x-4 gap-y-2 text-sm text-white">
-          <span></span><span className="text-center text-white/60">ランチ</span><span className="text-center text-white/60">ディナー</span>
-          <span className="text-white/80">平日</span>
+        <p className="text-sm font-bold text-ink">必要人数</p>
+        <div className="mt-2 grid grid-cols-[auto_auto_auto] items-center gap-x-4 gap-y-2 text-sm text-ink">
+          <span></span><span className="text-center text-ink-sub">ランチ</span><span className="text-center text-ink-sub">ディナー</span>
+          <span className="text-ink">平日</span>
           <NumStepper value={nWL} onChange={setNWL} />
           <NumStepper value={nWD} onChange={setNWD} />
-          <span className="text-white/80">土日祝</span>
+          <span className="text-ink">土日祝</span>
           <NumStepper value={nHL} onChange={setNHL} />
           <NumStepper value={nHD} onChange={setNHD} />
         </div>
-        <p className="mt-1 text-[11px] text-white/60">この人数をこえた時間帯は、希望のときに「人数オーバー」と出ます（止めません）。</p>
+        <p className="mt-1 text-[11px] text-ink-sub">この人数をこえた時間帯は、希望のときに「人数オーバー」と出ます（止めません）。</p>
       </section>
 
-      {msg && <p className={`text-sm ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}
-      <button onClick={save} disabled={busy} className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-black text-black disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
+      {msg && <p className={`text-sm ${msg.ok ? "text-[#4E6B2E]" : "text-danger"}`}>{msg.text}</p>}
+      <button onClick={save} disabled={busy} className="rounded-xl bg-accent px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "保存中…" : "保存する"}</button>
     </div>
   );
 }

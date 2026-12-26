@@ -69,11 +69,11 @@ export default function InviteActions({
         <button
           onClick={issue}
           disabled={busy}
-          className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-300 disabled:opacity-60"
+          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-strong disabled:opacity-60"
         >
           {busy ? "作成中…" : hasActiveInvite ? "リンクを作り直す" : "登録リンクを出す"}
         </button>
-        {err && <span className="text-xs text-rose-300">{err}</span>}
+        {err && <span className="text-xs text-danger">{err}</span>}
       </div>
     );
   }
@@ -85,7 +85,7 @@ export default function InviteActions({
           href={`https://line.me/R/msg/text/?${encodeURIComponent(lineText)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-lg bg-[#06C755] px-3 py-1.5 text-xs font-bold text-white"
+          className="rounded-lg bg-[#06C755] px-3 py-1.5 text-xs font-bold text-ink"
         >
           LINEで送る
         </a>
@@ -99,13 +99,13 @@ export default function InviteActions({
               setErr("コピーできませんでした。");
             }
           }}
-          className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+          className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs font-bold text-ink"
         >
           {copied ? "コピーしました" : "リンクをコピー"}
         </button>
         <button
           onClick={() => setShowQr((v) => !v)}
-          className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+          className="rounded-lg border border-line bg-surface-soft px-3 py-1.5 text-xs font-bold text-ink"
         >
           {showQr ? "QRを隠す" : "QRを表示"}
         </button>
@@ -116,8 +116,8 @@ export default function InviteActions({
           <img src={qr} alt="登録用QRコード" width={160} height={160} />
         </div>
       )}
-      <p className="text-[11px] text-white/50">このリンクは1回だけ・14日で期限切れです。</p>
-      {err && <p className="text-xs text-rose-300">{err}</p>}
+      <p className="text-[11px] text-ink-sub">このリンクは1回だけ・14日で期限切れです。</p>
+      {err && <p className="text-xs text-danger">{err}</p>}
     </div>
   );
 }

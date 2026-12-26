@@ -238,19 +238,19 @@ export default function BudgetAdminView(props: {
   const togglePick = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const toggleAll = () => setPicked(allPicked ? new Set() : new Set(shown.filter((r) => r.canEdit).map((r) => r.store_id)));
 
-  const inp = "w-full rounded-md border bg-black/30 px-1.5 py-1 text-right text-sm tabular-nums text-white disabled:opacity-50";
+  const inp = "w-full rounded-md border bg-surface px-1.5 py-1 text-right text-sm tabular-nums text-ink disabled:opacity-50";
   // 欄の枠の色：「保存していない変更」と同じ比べ方（数で比べる・lib/budget-compare.ts）で、変わった欄だけオレンジ
   const FIELD: Partial<Record<keyof Row, string>> = { sales: "sales", costPct: "cost", laborPct: "labor", profit: "profit", guests: "guests", avgSpend: "avgSpend" };
   const changedFields = new Map(changed.map((c) => [c.store_id, new Set(c.fields)]));
   const ring = (id: string, k: keyof Row, base?: string) => {
     const v = vals[id];
-    if ((k === "costPct" || k === "laborPct") && pctBad(v[k])) return "border-rose-500 text-rose-300";
+    if ((k === "costPct" || k === "laborPct") && pctBad(v[k])) return "border-danger/40 text-danger";
     if (base) return base;
     const f = FIELD[k];
-    return f && changedFields.get(id)?.has(f) ? "border-amber-400/70" : "border-white/15";
+    return f && changedFields.get(id)?.has(f) ? "border-accent/40" : "border-line";
   };
   // 店の列（固定）・見出し（固定）の背景：下の数字が透けない色
-  const stickyBg = "bg-[#1d1d1b]";
+  const stickyBg = "bg-surface";
 
   return (
     // ページ全体の最大幅（768px）をこえて、パソコンでは画面の幅いっぱいまで使う（シフトの半月の表と同じ）
@@ -258,13 +258,13 @@ export default function BudgetAdminView(props: {
     <div className="relative ml-[calc(50%-50vw)] w-screen max-w-[100vw] px-4 pb-44 pt-4">
      <div className="mx-auto max-w-[1600px]">
       <StoreBg />
-      <h1 className="text-xl font-bold text-white">予算管理（本部）</h1>
+      <h1 className="dores-title-cream text-xl font-bold text-ink">予算管理（本部）</h1>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, -1)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">◀</button>
+        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, -1)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">◀</button>
         {(() => {
           const y = Number(props.month.slice(0, 4)), mo = Number(props.month.slice(5, 7));
-          const sel = "rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white";
+          const sel = "rounded-lg border border-line bg-surface px-2 py-1.5 text-ink";
           const goYm = (yy: number, mm: number) => go(`/budget?m=${yy}-${String(mm).padStart(2, "0")}-01`);
           const years = Array.from({ length: 6 }, (_, i) => y - 2 + i);
           return (
@@ -278,8 +278,8 @@ export default function BudgetAdminView(props: {
             </>
           );
         })()}
-        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, 1)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</button>
-        <button onClick={() => go(`/budget?m=${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7)}-01`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white/85">今月</button>
+        <button onClick={() => go(`/budget?m=${shiftMonth(props.month, 1)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">▶</button>
+        <button onClick={() => go(`/budget?m=${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7)}-01`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">今月</button>
         <div className="ml-2 flex gap-1">
           <Tab on={view === "input"} onClick={() => setView("input")}>予算入力</Tab>
           <Tab on={view === "daily"} onClick={() => setView("daily")}>日割り</Tab>
@@ -298,33 +298,33 @@ export default function BudgetAdminView(props: {
       {view === "input" && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
+            <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-ink">
               <option value="all">全エリア</option>
               {areaOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
-            <button onClick={copyPrev} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">前月コピー</button>
+            <button onClick={copyPrev} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">前月コピー</button>
             <div className="flex items-center gap-1">
-              <button onClick={draftLastYear} className="rounded-lg border border-white/15 bg-black/25 px-3 py-1.5 text-sm text-white/85">前年実績 ×</button>
-              <input value={pctInput} onChange={(e) => setPctInput(e.target.value)} className="w-14 rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-right text-white" />
-              <span className="text-sm text-white/80">%</span>
+              <button onClick={draftLastYear} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">前年実績 ×</button>
+              <input value={pctInput} onChange={(e) => setPctInput(e.target.value)} className="w-14 rounded-lg border border-line bg-surface px-2 py-1.5 text-right text-ink" />
+              <span className="text-sm text-ink">%</span>
             </div>
-            <span className="text-xs text-white/60">{picked.size > 0 ? `チェックした${picked.size}店に入れます` : "チェックが無ければ表の全店に入れます"}</span>
+            <span className="text-xs text-ink-sub">{picked.size > 0 ? `チェックした${picked.size}店に入れます` : "チェックが無ければ表の全店に入れます"}</span>
           </div>
-          <p className="mt-2 text-xs text-amber-300/80">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。<b>客単価を入れると客数が自動</b>・<b>客数を入れると客単価が自動</b>（黄色枠＝手で入れた方）。Enter で下の店へ・Tab で右の欄へ。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
+          <p className="mt-2 text-xs text-accent-strong">※ 原価・人件費は売上に対する％で入れます（金額は自動計算）。<b>客単価を入れると客数が自動</b>・<b>客数を入れると客単価が自動</b>（黄色枠＝手で入れた方）。Enter で下の店へ・Tab で右の欄へ。予算を直すとYリーグの予算達成率・原価率（今の期）にも影響します。</p>
 
           {/* 表の箱：下の帯とドックに隠れない高さ（帯の分を引く） */}
-          <div className="mt-3 max-h-[calc(100dvh-360px)] min-h-[300px] overflow-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
+          <div className="mt-3 max-h-[calc(100dvh-360px)] min-h-[300px] overflow-auto rounded-2xl border border-line bg-surface ">
             <table ref={tableRef} className="w-full min-w-[960px] table-fixed border-separate border-spacing-0 text-sm min-[1100px]:min-w-0">
               <colgroup>
                 <col className="w-8" /><col className="w-[230px]" /><col className="w-[124px]" /><col className="w-[110px]" /><col className="w-[70px]" /><col className="w-[70px]" />
                 <col className="w-[124px]" /><col className="w-[86px]" /><col className="w-[86px]" />
               </colgroup>
               <thead>
-                <tr className="text-xs text-white/75">
+                <tr className="text-xs text-ink-sub">
                   <th className={`sticky left-0 top-0 z-30 ${stickyBg} px-1 py-2`}><input type="checkbox" checked={allPicked} onChange={toggleAll} aria-label="全部えらぶ" /></th>
                   <th className={`sticky left-8 top-0 z-30 ${stickyBg} px-2 py-2 text-left`}>店（📅＝日割り）</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>売上予算</th>
-                  <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right font-normal text-white/55`}>前年／前月</th>
+                  <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right font-normal text-ink-sub`}>前年／前月</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>原価率%</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>人件費率%</th>
                   <th className={`sticky top-0 z-20 ${stickyBg} px-1.5 py-2 text-right`}>営業利益予算</th>
@@ -344,56 +344,56 @@ export default function BudgetAdminView(props: {
                   const b = dailyBadge(r);
                   return (
                     <tr key={r.store_id}>
-                      <td className={`sticky left-0 z-10 ${stickyBg} border-t border-white/10 px-1 py-1 text-center`}>
+                      <td className={`sticky left-0 z-10 ${stickyBg} border-t border-line px-1 py-1 text-center`}>
                         {r.canEdit && <input type="checkbox" checked={picked.has(r.store_id)} onChange={() => togglePick(r.store_id)} aria-label={`${r.name}をえらぶ`} />}
                       </td>
-                      <td className={`sticky left-8 z-10 ${stickyBg} border-t border-white/10 px-2 py-1`}>
+                      <td className={`sticky left-8 z-10 ${stickyBg} border-t border-line px-2 py-1`}>
                         <div className="flex items-center gap-1.5">
-                          <span className="min-w-0 flex-1 truncate font-medium text-white" title={r.name}>{r.name}</span>
+                          <span className="min-w-0 flex-1 truncate font-medium text-ink" title={r.name}>{r.name}</span>
                           <span className={`shrink-0 rounded-full border px-1.5 text-[10px] ${b.c}`} title={b.long}>{b.t}</span>
                           {props.storeBudgetAvailable && (
                             <button type="button" onClick={() => openDaily(r.store_id)} title="日割りを開く" aria-label={`${r.name}の日割り`}
-                              className="shrink-0 rounded-md border border-white/15 px-1 text-sm leading-6 hover:bg-white/10">📅</button>
+                              className="shrink-0 rounded-md border border-line px-1 text-sm leading-6 hover:bg-[#F7E3CC]">📅</button>
                           )}
                         </div>
                       </td>
-                      <td className="border-t border-white/10 px-1.5 py-1">{cell("sales", "numeric", (x) => setCalc(r.store_id, "sales", x))}</td>
-                      <td className="truncate border-t border-white/10 px-1.5 py-1 text-right text-[11px] text-white/50">{man(r.lastYearSales)}／{man(r.prevSales)}</td>
-                      <td className="border-t border-white/10 px-1.5 py-1">{cell("costPct", "decimal", (x) => setV(r.store_id, "costPct", x))}</td>
-                      <td className="border-t border-white/10 px-1.5 py-1">{cell("laborPct", "decimal", (x) => setV(r.store_id, "laborPct", x))}</td>
-                      <td className="border-t border-white/10 px-1.5 py-1">{cell("profit", "numeric", (x) => setV(r.store_id, "profit", x))}</td>
-                      <td className="border-t border-white/10 px-1.5 py-1">{cell("avgSpend", "numeric", (x) => setCalc(r.store_id, "avgSpend", x), v.mode === "by_aov" ? "border-amber-400/50" : "border-white/15")}</td>
-                      <td className="border-t border-white/10 px-1.5 py-1">{cell("guests", "numeric", (x) => setCalc(r.store_id, "guests", x), v.mode === "by_guests" ? "border-amber-400/50" : "border-white/15")}</td>
+                      <td className="border-t border-line px-1.5 py-1">{cell("sales", "numeric", (x) => setCalc(r.store_id, "sales", x))}</td>
+                      <td className="truncate border-t border-line px-1.5 py-1 text-right text-[11px] text-ink-sub">{man(r.lastYearSales)}／{man(r.prevSales)}</td>
+                      <td className="border-t border-line px-1.5 py-1">{cell("costPct", "decimal", (x) => setV(r.store_id, "costPct", x))}</td>
+                      <td className="border-t border-line px-1.5 py-1">{cell("laborPct", "decimal", (x) => setV(r.store_id, "laborPct", x))}</td>
+                      <td className="border-t border-line px-1.5 py-1">{cell("profit", "numeric", (x) => setV(r.store_id, "profit", x))}</td>
+                      <td className="border-t border-line px-1.5 py-1">{cell("avgSpend", "numeric", (x) => setCalc(r.store_id, "avgSpend", x), v.mode === "by_aov" ? "border-accent/40" : "border-line")}</td>
+                      <td className="border-t border-line px-1.5 py-1">{cell("guests", "numeric", (x) => setCalc(r.store_id, "guests", x), v.mode === "by_guests" ? "border-accent/40" : "border-line")}</td>
                     </tr>
                   );
                 })}
-                {shown.length === 0 && <tr><td colSpan={9} className="px-3 py-4 text-center text-white/70">店がありません</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={9} className="px-3 py-4 text-center text-ink-sub">店がありません</td></tr>}
               </tbody>
               {shown.length > 0 && (
                 <tfoot>
-                  <tr className="text-xs font-bold text-white">
-                    <td className={`sticky bottom-0 left-0 z-30 ${stickyBg} border-t border-white/25 px-1 py-2`} />
-                    <td className={`sticky bottom-0 left-8 z-30 ${stickyBg} border-t border-white/25 px-2 py-2`}>{areaFilter === "all" ? "全店合計" : "エリア合計"}</td>
-                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right tabular-nums`}>{yen(totals.sales)}</td>
-                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2`} />
-                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right`}>{totals.cost == null ? "—" : totals.cost.toFixed(1)}</td>
-                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right`}>{totals.labor == null ? "—" : totals.labor.toFixed(1)}</td>
-                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-right tabular-nums`}>{yen(totals.profit)}</td>
-                    <td colSpan={2} className={`sticky bottom-0 z-20 ${stickyBg} border-t border-white/25 px-1.5 py-2 text-[10px] font-normal text-white/50`}>率は売上で重みづけした平均</td>
+                  <tr className="text-xs font-bold text-ink">
+                    <td className={`sticky bottom-0 left-0 z-30 ${stickyBg} border-t border-line px-1 py-2`} />
+                    <td className={`sticky bottom-0 left-8 z-30 ${stickyBg} border-t border-line px-2 py-2`}>{areaFilter === "all" ? "全店合計" : "エリア合計"}</td>
+                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-line px-1.5 py-2 text-right tabular-nums`}>{yen(totals.sales)}</td>
+                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-line px-1.5 py-2`} />
+                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-line px-1.5 py-2 text-right`}>{totals.cost == null ? "—" : totals.cost.toFixed(1)}</td>
+                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-line px-1.5 py-2 text-right`}>{totals.labor == null ? "—" : totals.labor.toFixed(1)}</td>
+                    <td className={`sticky bottom-0 z-20 ${stickyBg} border-t border-line px-1.5 py-2 text-right tabular-nums`}>{yen(totals.profit)}</td>
+                    <td colSpan={2} className={`sticky bottom-0 z-20 ${stickyBg} border-t border-line px-1.5 py-2 text-[10px] font-normal text-ink-sub`}>率は売上で重みづけした平均</td>
                   </tr>
                 </tfoot>
               )}
             </table>
           </div>
 
-          <button onClick={() => setShowLog((v) => !v)} className="mt-4 text-sm text-white/80 underline">{showLog ? "変更の記録を閉じる" : "変更の記録を見る"}</button>
+          <button onClick={() => setShowLog((v) => !v)} className="mt-4 text-sm text-ink underline">{showLog ? "変更の記録を閉じる" : "変更の記録を見る"}</button>
           {showLog && (
-            <div className="mt-2 space-y-1 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md text-xs text-white/75">
-              {props.log.length === 0 ? <p className="text-white/70">記録はまだありません</p> : props.log.map((l, i) => (
+            <div className="mt-2 space-y-1 rounded-2xl border border-line bg-surface-soft p-3 text-xs text-ink-sub">
+              {props.log.length === 0 ? <p className="text-ink-sub">記録はまだありません</p> : props.log.map((l, i) => (
                 <div key={i} className="flex flex-wrap gap-x-2">
-                  <span className="text-white/70">{l.changed_at.slice(0, 10)}</span><span className="text-white">{l.storeName}</span>
-                  <span className="text-white/80">{l.month.slice(0, 7)}</span><span>{l.field}</span>
-                  <span className="text-white/75">{yen(l.old_value)}→{yen(l.new_value)}</span>
+                  <span className="text-ink-sub">{l.changed_at.slice(0, 10)}</span><span className="text-ink">{l.storeName}</span>
+                  <span className="text-ink">{l.month.slice(0, 7)}</span><span>{l.field}</span>
+                  <span className="text-ink-sub">{yen(l.old_value)}→{yen(l.new_value)}</span>
                 </div>
               ))}
             </div>
@@ -401,14 +401,14 @@ export default function BudgetAdminView(props: {
 
           {/* まとめて保存の帯（画面の下・ドックの上に固定） */}
           <div className="fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-30 px-4">
-            <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-neutral-900/95 px-3 py-2 shadow-lg backdrop-blur-xl">
-              <span className={`text-sm ${dirty ? "text-amber-300" : "text-white/60"}`}>{dirty ? `保存していない変更：${changed.length}店` : "変更なし"}</span>
-              <label className="flex items-center gap-1 text-xs text-white/80">
+            <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 shadow-lg ">
+              <span className={`text-sm ${dirty ? "text-accent-strong" : "text-ink-sub"}`}>{dirty ? `保存していない変更：${changed.length}店` : "変更なし"}</span>
+              <label className="flex items-center gap-1 text-xs text-ink">
                 <input type="checkbox" checked={fullRebuild} onChange={(e) => setFullRebuild(e.target.checked)} />日割りを全部作り直す
               </label>
-              {fullRebuild && <span className="text-xs text-rose-300">{wipe.stores > 0 ? `${wipe.stores}店で 手直し${wipe.edited}日・休み${wipe.closed}日 が消えます` : "消える手直し・休みはありません"}</span>}
-              {msg && <span className="text-xs text-amber-300">{msg}</span>}
-              <button onClick={saveAll} disabled={busy || !dirty || badPct} className="ml-auto rounded-xl bg-amber-400 px-4 py-2 font-semibold text-black disabled:opacity-50">{busy ? "保存中…" : "まとめて保存"}</button>
+              {fullRebuild && <span className="text-xs text-danger">{wipe.stores > 0 ? `${wipe.stores}店で 手直し${wipe.edited}日・休み${wipe.closed}日 が消えます` : "消える手直し・休みはありません"}</span>}
+              {msg && <span className="text-xs text-accent-strong">{msg}</span>}
+              <button onClick={saveAll} disabled={busy || !dirty || badPct} className="ml-auto rounded-xl bg-accent px-4 py-2 font-semibold text-white disabled:opacity-50">{busy ? "保存中…" : "まとめて保存"}</button>
             </div>
           </div>
 
@@ -423,10 +423,10 @@ type View = "input" | "daily" | "year" | "pva";
 
 // 日割りの札（自動／手直し○日／休み○日／定休○日／未入力）
 function dailyBadge(r: BudgetRow) {
-  if (r.sales == null || r.dailyStatus === "未設定") return { t: "未入力", c: "border-white/20 text-white/55", long: "月の予算が入っていません" };
+  if (r.sales == null || r.dailyStatus === "未設定") return { t: "未入力", c: "border-line text-ink-sub", long: "月の予算が入っていません" };
   const parts = [r.editedDays ? `手直し${r.editedDays}日` : "", r.closedDays ? `休み${r.closedDays}日` : "", r.ruleClosedDays ? `定休${r.ruleClosedDays}日` : ""].filter(Boolean);
-  if (r.editedDays + r.closedDays === 0) return { t: r.ruleClosedDays ? `自動・定休${r.ruleClosedDays}` : "自動", c: "border-emerald-400/40 text-emerald-300", long: parts.join("・") || "自動の割り振り" };
-  return { t: [r.editedDays ? `手${r.editedDays}` : "", r.closedDays ? `休${r.closedDays}` : "", r.ruleClosedDays ? `定${r.ruleClosedDays}` : ""].filter(Boolean).join("・"), c: "border-amber-400/50 text-amber-300", long: parts.join("・") };
+  if (r.editedDays + r.closedDays === 0) return { t: r.ruleClosedDays ? `自動・定休${r.ruleClosedDays}` : "自動", c: "border-[#4E6B2E]/40 text-[#4E6B2E]", long: parts.join("・") || "自動の割り振り" };
+  return { t: [r.editedDays ? `手${r.editedDays}` : "", r.closedDays ? `休${r.closedDays}` : "", r.ruleClosedDays ? `定${r.ruleClosedDays}` : ""].filter(Boolean).join("・"), c: "border-accent/40 text-accent-strong", long: parts.join("・") };
 }
 
 // 日割りタブ：左に店の一覧、右にその店のカレンダー。店を押す／↑↓キーで店を移る。スマホは一覧 → カレンダー（戻る）。
@@ -460,52 +460,52 @@ function DailyTab(props: {
     return () => window.removeEventListener("keydown", onKey);
   }, [rows, selId, props]);
 
-  if (!props.available) return <p className="mt-4 text-sm text-white/70">この会社では、予算の日割りはまだ使えません。</p>;
+  if (!props.available) return <p className="mt-4 text-sm text-ink-sub">この会社では、予算の日割りはまだ使えません。</p>;
   return (
     <div className="mt-3 grid gap-3 md:grid-cols-[280px_1fr]">
       <div className={`${mobileCal ? "hidden md:block" : ""}`}>
-        <select value={props.areaFilter} onChange={(e) => props.setAreaFilter(e.target.value)} className="mb-2 w-full rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
+        <select value={props.areaFilter} onChange={(e) => props.setAreaFilter(e.target.value)} className="mb-2 w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-ink">
           <option value="all">全エリア</option>
           {props.areaOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <div className="max-h-[calc(100dvh-320px)] overflow-y-auto rounded-2xl border border-white/15 bg-neutral-900/90">
-          {rows.length === 0 && <p className="px-3 py-4 text-sm text-white/60">店がありません</p>}
+        <div className="max-h-[calc(100dvh-320px)] overflow-y-auto rounded-2xl border border-line bg-surface">
+          {rows.length === 0 && <p className="px-3 py-4 text-sm text-ink-sub">店がありません</p>}
           {rows.map((r) => {
             const b = dailyBadge(r);
             const on = r.store_id === selId;
             return (
               <button key={r.store_id} type="button" onClick={() => { props.onSelect(r.store_id); setMobileCal(true); }}
-                className={`flex w-full items-center gap-2 border-b border-white/5 px-3 py-2 text-left last:border-b-0 ${on ? "bg-amber-400/15" : "hover:bg-white/5"}`}>
+                className={`flex w-full items-center gap-2 border-b border-line px-3 py-2 text-left last:border-b-0 ${on ? "bg-surface-soft" : "hover:bg-[#F7E3CC]"}`}>
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-sm ${on ? "font-bold text-white" : "text-white/85"}`}>{r.name}</span>
-                  <span className="block text-[11px] text-white/50">{r.sales != null ? `月の予算 ${yen(r.sales)}` : "月の予算なし"}</span>
+                  <span className={`block truncate text-sm ${on ? "font-bold text-ink" : "text-ink"}`}>{r.name}</span>
+                  <span className="block text-[11px] text-ink-sub">{r.sales != null ? `月の予算 ${yen(r.sales)}` : "月の予算なし"}</span>
                 </span>
                 <span className={`shrink-0 rounded-full border px-1.5 text-[10px] ${b.c}`} title={b.long}>{b.t}</span>
               </button>
             );
           })}
         </div>
-        <p className="mt-1 hidden text-[11px] text-white/60 md:block">↑↓キーで前の店・次の店</p>
+        <p className="mt-1 hidden text-[11px] text-ink-sub md:block">↑↓キーで前の店・次の店</p>
       </div>
 
       <div className={`${mobileCal ? "" : "hidden md:block"}`}>
-        <button type="button" onClick={() => setMobileCal(false)} className="mb-2 text-sm text-white/70 md:hidden">‹ 店の一覧へ</button>
-        {!sel ? <p className="text-sm text-white/60">店を選んでください。</p> : (
-          <div className="rounded-2xl border border-white/15 bg-white/[0.06] p-3">
+        <button type="button" onClick={() => setMobileCal(false)} className="dores-label-cream mb-2 inline-flex min-h-11 items-center text-sm text-ink md:hidden">‹ 店の一覧へ</button>
+        {!sel ? <p className="text-sm text-ink-sub">店を選んでください。</p> : (
+          <div className="rounded-2xl border border-line bg-white/[0.06] p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-white">{sel.name}</h2>
-              <span className="text-xs text-white/60">定休日：{data ? rulesSummary(data.closed.rules) : "…"}</span>
-              <button type="button" onClick={() => setEditClosed(true)} className="rounded-lg border border-white/15 px-2 py-0.5 text-xs text-white/80">変える</button>
-              <Link href={`/store/budget?s=${sel.store_id}&m=${props.month}`} className="ml-auto text-[11px] text-white/50 underline">日割りのページで開く</Link>
+              <h2 className="text-base font-bold text-ink">{sel.name}</h2>
+              <span className="text-xs text-ink-sub">定休日：{data ? rulesSummary(data.closed.rules) : "…"}</span>
+              <button type="button" onClick={() => setEditClosed(true)} className="rounded-lg border border-line px-2 py-0.5 text-xs text-ink">変える</button>
+              <Link href={`/store/budget?s=${sel.store_id}&m=${props.month}`} className="ml-auto text-[11px] text-ink-sub underline">日割りのページで開く</Link>
             </div>
             {sel.sales == null ? (
-              <div className="mt-4 rounded-xl bg-black/25 p-4 text-sm text-white/75">
+              <div className="mt-4 rounded-xl bg-surface p-4 text-sm text-ink-sub">
                 <p>先に予算入力で月の予算を入れてください。</p>
-                <button type="button" onClick={props.onGoInput} className="mt-2 rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-black">予算入力へ</button>
+                <button type="button" onClick={props.onGoInput} className="mt-2 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white">予算入力へ</button>
               </div>
             ) : data
               ? <DailyCalendar kind="budget" storeId={sel.store_id} month={props.month} monthAmount={data.monthAmount} days={data.days} onChanged={load} hideNav />
-              : <p className="mt-4 text-sm text-white/60">読み込み中…</p>}
+              : <p className="mt-4 text-sm text-ink-sub">読み込み中…</p>}
           </div>
         )}
       </div>
@@ -513,8 +513,8 @@ function DailyTab(props: {
       {editClosed && sel && data && (
         <ModalPortal onClose={() => setEditClosed(false)} maxWidth="max-w-xl">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-base font-bold text-white">定休日 — {sel.name}</h3>
-            <button onClick={() => setEditClosed(false)} className="rounded-lg border border-white/15 px-3 py-1 text-sm text-white/80">閉じる</button>
+            <h3 className="text-base font-bold text-ink">定休日 — {sel.name}</h3>
+            <button onClick={() => setEditClosed(false)} className="rounded-lg border border-line px-3 py-1 text-sm text-ink">閉じる</button>
           </div>
           <ClosedDaysEditor storeId={sel.store_id} data={data.closed} onChanged={load} />
         </ModalPortal>
@@ -539,38 +539,38 @@ function YearView({ yearData, month, go }: { yearData: BudgetYear; month: string
   return (
     <div className="mt-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => go(`/budget?m=${shiftMonth(month, -12)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">◀</button>
-        <span className="font-bold text-white">{yearData.year}年</span>
-        <button onClick={() => go(`/budget?m=${shiftMonth(month, 12)}`)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-white">▶</button>
-        <select value={metric} onChange={(e) => setMetric(e.target.value as "sales")} className="rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-white">
+        <button onClick={() => go(`/budget?m=${shiftMonth(month, -12)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">◀</button>
+        <span className="font-bold text-ink">{yearData.year}年</span>
+        <button onClick={() => go(`/budget?m=${shiftMonth(month, 12)}`)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-ink">▶</button>
+        <select value={metric} onChange={(e) => setMetric(e.target.value as "sales")} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-ink">
           {(["sales", "cost", "labor", "profit"] as const).map((k) => <option key={k} value={k}>{labels[k]}</option>)}
         </select>
-        <span className="text-xs text-white/75">縦＝店舗・横＝月。セルを押すとその月の入力へ。</span>
+        <span className="text-xs text-ink-sub">縦＝店舗・横＝月。セルを押すとその月の入力へ。</span>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
+      <div className="overflow-x-auto rounded-2xl border border-line bg-surface ">
         <table className="min-w-[900px] text-sm">
           <thead>
-            <tr className="bg-white/[0.06] text-xs text-white/80">
+            <tr className="bg-white/[0.06] text-xs text-ink">
               <th className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 text-left">店 ＼ 月</th>
-              {months.map((m) => <th key={m} className="cursor-pointer px-2 py-2 text-right hover:text-white" onClick={() => jump(m)}>{m}月</th>)}
+              {months.map((m) => <th key={m} className="cursor-pointer px-2 py-2 text-right hover:text-ink" onClick={() => jump(m)}>{m}月</th>)}
               <th className="px-3 py-2 text-right">年計</th>
             </tr>
           </thead>
           <tbody>
             {yearData.stores.map((st) => (
-              <tr key={st.id} className="border-t border-white/8">
-                <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-medium text-white">{st.name}</td>
+              <tr key={st.id} className="border-t border-line">
+                <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-medium text-ink">{st.name}</td>
                 {months.map((m) => {
                   const v = yearData.data[st.id]?.[m]?.[metric] ?? null;
-                  return <td key={m} className={`cursor-pointer px-2 py-2 text-right ${v == null ? "text-white/65" : "text-white/85"} hover:bg-white/10`} onClick={() => jump(m)}>{v == null ? "—" : yen(v)}</td>;
+                  return <td key={m} className={`cursor-pointer px-2 py-2 text-right ${v == null ? "text-ink-sub" : "text-ink"} hover:bg-[#F7E3CC]`} onClick={() => jump(m)}>{v == null ? "—" : yen(v)}</td>;
                 })}
-                <td className="px-3 py-2 text-right font-bold text-white">{yen(storeTotal(st.id))}</td>
+                <td className="px-3 py-2 text-right font-bold text-ink">{yen(storeTotal(st.id))}</td>
               </tr>
             ))}
-            <tr className="border-t border-white/15 bg-white/[0.04]">
-              <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-bold text-white">全店合計</td>
-              {months.map((m) => <td key={m} className="px-2 py-2 text-right text-white/85">{yen(monthTotal(m))}</td>)}
-              <td className="px-3 py-2 text-right font-bold text-amber-300">{yen(yearData.stores.reduce((s, st) => s + storeTotal(st.id), 0))}</td>
+            <tr className="border-t border-line bg-white/[0.04]">
+              <td className="sticky left-0 z-10 bg-[#2a2a1e] px-3 py-2 font-bold text-ink">全店合計</td>
+              {months.map((m) => <td key={m} className="px-2 py-2 text-right text-ink">{yen(monthTotal(m))}</td>)}
+              <td className="px-3 py-2 text-right font-bold text-accent-strong">{yen(yearData.stores.reduce((s, st) => s + storeTotal(st.id), 0))}</td>
             </tr>
           </tbody>
         </table>
@@ -594,21 +594,21 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
   ];
   return (
     <div className="mt-3 space-y-4">
-      <p className="text-xs text-white/75">{month.slice(0, 7)} の会社全体（直営の合計）。実績：売上＝ダイニー、原価・人件費・利益＝PL（未入力の店は実績に入りません）。<b>売上の達成率は「実績がある日までの日割り予算」</b>とくらべます（日割りを直すと変わる・月が終わると月の予算と同じ）。原価・人件費・利益は月の予算とくらべます。</p>
-      <div className="overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
+      <p className="text-xs text-ink-sub">{month.slice(0, 7)} の会社全体（直営の合計）。実績：売上＝ダイニー、原価・人件費・利益＝PL（未入力の店は実績に入りません）。<b>売上の達成率は「実績がある日までの日割り予算」</b>とくらべます（日割りを直すと変わる・月が終わると月の予算と同じ）。原価・人件費・利益は月の予算とくらべます。</p>
+      <div className="overflow-x-auto rounded-2xl border border-line bg-surface ">
         <table className="w-full min-w-[600px] text-sm">
-          <thead><tr className="bg-white/15 text-xs text-white/75"><th className="px-3 py-2 text-left">項目</th><th className="px-2 py-2 text-right">月の予算</th><th className="px-2 py-2 text-right">日割り予算（実績日まで）</th><th className="px-2 py-2 text-right">実績</th><th className="px-2 py-2 text-right">差</th><th className="px-2 py-2 text-right">達成率</th></tr></thead>
+          <thead><tr className="bg-[#F7E3CC] text-xs text-ink-sub"><th className="px-3 py-2 text-left">項目</th><th className="px-2 py-2 text-right">月の予算</th><th className="px-2 py-2 text-right">日割り予算（実績日まで）</th><th className="px-2 py-2 text-right">実績</th><th className="px-2 py-2 text-right">差</th><th className="px-2 py-2 text-right">達成率</th></tr></thead>
           <tbody>
             {items.map((it) => {
               const d = diff(it.p), rr = rate(it.p);
-              const good = rr == null ? "" : it.lowerBetter ? (rr <= 1 ? "text-emerald-300" : "text-amber-300") : (rr >= 1 ? "text-emerald-300" : "text-amber-300");
+              const good = rr == null ? "" : it.lowerBetter ? (rr <= 1 ? "text-[#4E6B2E]" : "text-accent-strong") : (rr >= 1 ? "text-[#4E6B2E]" : "text-accent-strong");
               return (
-                <tr key={it.label} className="border-t border-white/8">
-                  <td className="px-3 py-2 font-medium text-white">{it.label}</td>
-                  <td className="px-2 py-2 text-right text-white/80">{yen(it.p.budget)}</td>
-                  <td className="px-2 py-2 text-right text-white/80">{it.p.budgetToDate !== undefined ? yen(it.p.budgetToDate) : "—"}</td>
-                  <td className="px-2 py-2 text-right text-white">{yen(it.p.actual)}</td>
-                  <td className={`px-2 py-2 text-right ${d == null ? "text-white/70" : d >= 0 ? "text-emerald-300" : "text-amber-300"}`}>{d == null ? "—" : (d >= 0 ? "+" : "") + yen(d)}</td>
+                <tr key={it.label} className="border-t border-line">
+                  <td className="px-3 py-2 font-medium text-ink">{it.label}</td>
+                  <td className="px-2 py-2 text-right text-ink">{yen(it.p.budget)}</td>
+                  <td className="px-2 py-2 text-right text-ink">{it.p.budgetToDate !== undefined ? yen(it.p.budgetToDate) : "—"}</td>
+                  <td className="px-2 py-2 text-right text-ink">{yen(it.p.actual)}</td>
+                  <td className={`px-2 py-2 text-right ${d == null ? "text-ink-sub" : d >= 0 ? "text-[#4E6B2E]" : "text-accent-strong"}`}>{d == null ? "—" : (d >= 0 ? "+" : "") + yen(d)}</td>
                   <td className={`px-2 py-2 text-right font-bold ${good}`}>{pct(rr)}</td>
                 </tr>
               );
@@ -618,21 +618,21 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
       </div>
 
       <div>
-        <h2 className="dores-label mb-2 text-sm font-bold text-white/90">店別（売上・営業利益の予実）</h2>
-        <div className="overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
+        <h2 className="dores-label-cream mb-2 text-sm font-bold text-ink">店別（売上・営業利益の予実）</h2>
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface ">
           <table className="w-full min-w-[760px] text-sm">
-            <thead><tr className="bg-white/15 text-xs text-white/75"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上 月の予算</th><th className="px-2 py-2 text-right">日割り予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
+            <thead><tr className="bg-[#F7E3CC] text-xs text-ink-sub"><th className="px-3 py-2 text-left">店</th><th className="px-2 py-2 text-right">売上 月の予算</th><th className="px-2 py-2 text-right">日割り予算</th><th className="px-2 py-2 text-right">売上実績</th><th className="px-2 py-2 text-right">達成</th><th className="px-2 py-2 text-right">利益予算</th><th className="px-2 py-2 text-right">利益実績</th><th className="px-2 py-2 text-right">達成</th></tr></thead>
             <tbody>
               {pva.stores.map((s) => (
-                <tr key={s.store_id} className="border-t border-white/8">
-                  <td className="px-3 py-2 font-medium text-white">{s.name}{!s.hasPl && <span className="ml-1 text-xs text-white/70">PL無</span>}</td>
-                  <td className="px-2 py-2 text-right text-white/70">{yen(s.sales.budget)}</td>
-                  <td className="px-2 py-2 text-right text-white/70">{yen(s.sales.budgetToDate)}{s.throughDate && <span className="ml-1 text-[10px] text-white/60">〜{s.throughDate.slice(5).replace("-", "/")}</span>}</td>
-                  <td className="px-2 py-2 text-right text-white">{yen(s.sales.actual)}</td>
-                  <td className={`px-2 py-2 text-right ${rate(s.sales) == null ? "text-white/70" : rate(s.sales)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.sales))}</td>
-                  <td className="px-2 py-2 text-right text-white/70">{yen(s.profit.budget)}</td>
-                  <td className="px-2 py-2 text-right text-white">{yen(s.profit.actual)}</td>
-                  <td className={`px-2 py-2 text-right ${rate(s.profit) == null ? "text-white/70" : rate(s.profit)! >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pct(rate(s.profit))}</td>
+                <tr key={s.store_id} className="border-t border-line">
+                  <td className="px-3 py-2 font-medium text-ink">{s.name}{!s.hasPl && <span className="ml-1 text-xs text-ink-sub">PL無</span>}</td>
+                  <td className="px-2 py-2 text-right text-ink-sub">{yen(s.sales.budget)}</td>
+                  <td className="px-2 py-2 text-right text-ink-sub">{yen(s.sales.budgetToDate)}{s.throughDate && <span className="ml-1 text-[10px] text-ink-sub">〜{s.throughDate.slice(5).replace("-", "/")}</span>}</td>
+                  <td className="px-2 py-2 text-right text-ink">{yen(s.sales.actual)}</td>
+                  <td className={`px-2 py-2 text-right ${rate(s.sales) == null ? "text-ink-sub" : rate(s.sales)! >= 1 ? "text-[#4E6B2E]" : "text-accent-strong"}`}>{pct(rate(s.sales))}</td>
+                  <td className="px-2 py-2 text-right text-ink-sub">{yen(s.profit.budget)}</td>
+                  <td className="px-2 py-2 text-right text-ink">{yen(s.profit.actual)}</td>
+                  <td className={`px-2 py-2 text-right ${rate(s.profit) == null ? "text-ink-sub" : rate(s.profit)! >= 1 ? "text-[#4E6B2E]" : "text-accent-strong"}`}>{pct(rate(s.profit))}</td>
                 </tr>
               ))}
             </tbody>
@@ -644,5 +644,5 @@ function CompanyPvaView({ pva, month }: { pva: CompanyPva; month: string }) {
 }
 
 function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-full px-4 py-1.5 text-sm ${on ? "bg-amber-400 text-black" : "border border-white/15 bg-black/25 text-white/80"}`}>{children}</button>;
+  return <button onClick={onClick} className={`rounded-full px-4 py-1.5 text-sm ${on ? "bg-accent text-white" : "border border-line bg-surface text-white"}`}>{children}</button>;
 }

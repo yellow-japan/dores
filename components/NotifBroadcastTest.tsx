@@ -37,67 +37,67 @@ export default function NotifBroadcastTest({ stores, people }: { stores: Store[]
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-white/60">テストの通知を、選んだ相手に送れます。アルバイトは対象になりません。</p>
+      <p className="text-sm text-ink-sub">テストの通知を、選んだ相手に送れます。アルバイトは対象になりません。</p>
 
       {/* 相手の選び方 */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <label className={`${radio} ${kind === "all" ? "border-white/40 bg-white/10 text-white" : "border-white/12 text-white/70"}`}>
+        <label className={`${radio} ${kind === "all" ? "border-line bg-surface-soft text-ink" : "border-line text-ink-sub"}`}>
           <input type="radio" name="tgt" checked={kind === "all"} onChange={() => setKind("all")} /> 全員
         </label>
-        <label className={`${radio} ${kind === "store" ? "border-white/40 bg-white/10 text-white" : "border-white/12 text-white/70"}`}>
+        <label className={`${radio} ${kind === "store" ? "border-line bg-surface-soft text-ink" : "border-line text-ink-sub"}`}>
           <input type="radio" name="tgt" checked={kind === "store"} onChange={() => setKind("store")} /> 店ごと
         </label>
-        <label className={`${radio} ${kind === "people" ? "border-white/40 bg-white/10 text-white" : "border-white/12 text-white/70"}`}>
+        <label className={`${radio} ${kind === "people" ? "border-line bg-surface-soft text-ink" : "border-line text-ink-sub"}`}>
           <input type="radio" name="tgt" checked={kind === "people"} onChange={() => setKind("people")} /> 人を選ぶ
         </label>
       </div>
 
       {/* 店ごと */}
       {kind === "store" && (
-        <select value={storeId} onChange={(e) => setStoreId(e.target.value)} className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
+        <select value={storeId} onChange={(e) => setStoreId(e.target.value)} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
           {stores.length === 0 && <option value="">店舗がありません</option>}
-          {stores.map((s) => <option key={s.id} value={s.id} className="bg-neutral-800">{s.name}</option>)}
+          {stores.map((s) => <option key={s.id} value={s.id} className="bg-surface-soft">{s.name}</option>)}
         </select>
       )}
 
       {/* 人を選ぶ */}
       {kind === "people" && (
-        <div className="max-h-60 space-y-1 overflow-y-auto rounded-xl border border-white/10 p-2">
-          {people.length === 0 && <p className="px-2 py-1 text-sm text-white/50">対象の人がいません。</p>}
+        <div className="max-h-60 space-y-1 overflow-y-auto rounded-xl border border-line p-2">
+          {people.length === 0 && <p className="px-2 py-1 text-sm text-ink-sub">対象の人がいません。</p>}
           {people.map((p) => (
-            <label key={p.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-white/85 hover:bg-white/5">
+            <label key={p.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-[#F7E3CC]">
               <input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} className="h-4 w-4" />
               {p.name}
             </label>
           ))}
-          {people.length > 0 && <p className="px-2 pt-1 text-[11px] text-white/55">選択中：{picked.size}人</p>}
+          {people.length > 0 && <p className="px-2 pt-1 text-[11px] text-ink-sub">選択中：{picked.size}人</p>}
         </div>
       )}
 
       <button
         onClick={send}
         disabled={busy || !canSend || !canSendPeople}
-        className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50"
+        className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white hover:bg-accent-strong disabled:opacity-50"
       >
         {busy ? "送信中…" : "テスト通知を送る"}
       </button>
 
-      {err && <p className="text-sm text-rose-300">{err}</p>}
+      {err && <p className="text-sm text-danger">{err}</p>}
 
       {/* 結果 */}
       {result && (
-        <div className="space-y-2 rounded-xl border border-white/12 bg-black/25 p-3 text-sm">
+        <div className="space-y-2 rounded-xl border border-line bg-surface p-3 text-sm">
           <div className="flex flex-wrap gap-x-5 gap-y-1">
-            <span className="text-emerald-300">届けた：<b>{result.delivered}</b>人</span>
-            <span className="text-white/70">送れなかった：<b>{result.failed}</b>人</span>
-            <span className="text-white/50">対象：{result.total}人</span>
+            <span className="text-[#4E6B2E]">届けた：<b>{result.delivered}</b>人</span>
+            <span className="text-ink-sub">送れなかった：<b>{result.failed}</b>人</span>
+            <span className="text-ink-sub">対象：{result.total}人</span>
           </div>
           <div>
-            <p className="text-white/70">通知を許可していない人（{result.notAllowed.length}人）</p>
+            <p className="text-ink-sub">通知を許可していない人（{result.notAllowed.length}人）</p>
             {result.notAllowed.length === 0 ? (
-              <p className="mt-0.5 text-white/60">なし（全員が許可済み）</p>
+              <p className="mt-0.5 text-ink-sub">なし（全員が許可済み）</p>
             ) : (
-              <p className="mt-0.5 text-white/80">{result.notAllowed.join("、")}</p>
+              <p className="mt-0.5 text-ink">{result.notAllowed.join("、")}</p>
             )}
           </div>
         </div>

@@ -50,7 +50,7 @@ export default async function TypeCheckValidationPage() {
             return <p key={k} className="text-xs text-black/75">{TYPES[k].emoji} {TYPES[k].name}：{pct(t.total ? t.match / t.total : null)}（{t.match} / {t.total}）</p>;
           })}
         </div>
-        <p className="text-[11px] text-black/45">店長の見立てが、診断のメインタイプに入っていれば「合った」。タイプ別は診断のメインで分けています。判定できない人は数えません。</p>
+        <p className="text-xs text-black/45">店長の見立てが、診断のメインタイプに入っていれば「合った」。タイプ別は診断のメインで分けています。判定できない人は数えません。</p>
       </section>
 
       <section className={rc.cardLg + " space-y-2"}>
@@ -65,7 +65,7 @@ export default async function TypeCheckValidationPage() {
             </tr></thead>
             <tbody>
               {v.questions.map((q) => (
-                <tr key={q.id} className="border-t border-black/10">
+                <tr key={q.id} className="border-t border-line">
                   <td className="px-1 py-1">{q.id} {q.q}</td>
                   {ORDER.map((k) => <td key={k} className="px-1 py-1 text-center">{q.n ? q.picked[k] : "—"}</td>)}
                   <td className={`px-1 py-1 text-center ${q.skewed ? "font-bold text-rose-700" : ""}`}>{pct(q.topShare)}{q.skewed && " ⚠"}</td>
@@ -76,13 +76,13 @@ export default async function TypeCheckValidationPage() {
             </tbody>
           </table>
         </div>
-        <p className="text-[11px] text-black/45">タイプの列は、その答えが選ばれた数。</p>
+        <p className="text-xs text-black/45">タイプの列は、その答えが選ばれた数。</p>
       </section>
 
       <section className={rc.cardLg + " space-y-1"}>
         <h2 className={rc.h2}>④ 2回答えた人で、メインが同じだった割合</h2>
         <p className="text-sm text-black"><b>{pct(v.retest.rate)}</b>（{v.retest.same} / {v.retest.people} 人）</p>
-        <p className="text-[11px] text-black/45">応募のときと試しのとき、または試しを2回（1〜2週あけて）。最後の2回を比べています（判定できない回は除く）。</p>
+        <p className="text-xs text-black/45">応募のときと試しのとき、または試しを2回（1〜2週あけて）。最後の2回を比べています（判定できない回は除く）。</p>
       </section>
 
       <section className={rc.cardLg + " space-y-1"}>
@@ -94,7 +94,7 @@ export default async function TypeCheckValidationPage() {
             </p>
           ))}
         </div>
-        <p className="text-[11px] text-black/45">今のしきい値：判定は {V4_RULES.MIN_ANSWERED} 問以上・バランスはいちばん多いタイプの割合 {Math.round(V4_RULES.BALANCE_RATIO * 100)}% 以下・速すぎは1問 {V4_RULES.SPEED_PER_Q} 秒未満・同じ位置ばかりは {Math.round(V4_RULES.PATTERN_SHARE * 100)}% 以上。試した結果を見て v4.1 で直します。</p>
+        <p className="text-xs text-black/45">今のしきい値：判定は {V4_RULES.MIN_ANSWERED} 問以上・バランスはいちばん多いタイプの割合 {Math.round(V4_RULES.BALANCE_RATIO * 100)}% 以下・速すぎは1問 {V4_RULES.SPEED_PER_Q} 秒未満・同じ位置ばかりは {Math.round(V4_RULES.PATTERN_SHARE * 100)}% 以上。試した結果を見て v4.1 で直します。</p>
       </section>
     </div>
   );

@@ -78,7 +78,7 @@ export default function PositionCard({
         {current.kind === "part" && <Row k="トップドリーマー" v={current.is_top_dreamer ? "はい" : "いいえ"} />}
         {current.override && <Row k="見られる段階" v={`${OVR_LABEL[current.override.level]}${current.override.expires_on ? `（〜${current.override.expires_on}）` : ""}`} />}
         {current.daily_report_exempt && <Row k="日報" v="書かない" />}
-        <p className="pt-1 text-[11px] text-white/55">立場を変えられるのは本部だけです。</p>
+        <p className="pt-1 text-[11px] text-ink-sub">立場を変えられるのは本部だけです。</p>
       </dl>
     );
   }
@@ -128,14 +128,14 @@ export default function PositionCard({
   }
 
   const seg = (active: boolean) =>
-    `rounded-lg border px-3 py-1.5 text-sm ${active ? "border-white/50 bg-white/20 text-white" : "border-white/15 bg-white/5 text-white/70 hover:text-white"}`;
-  const field = "w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-white/40";
+    `rounded-lg border px-3 py-1.5 text-sm ${active ? "border-line bg-[#F7E3CC] text-ink" : "border-line bg-surface-soft text-ink-sub hover:text-ink"}`;
+  const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-line";
 
   return (
     <div className="space-y-4">
       {/* 区分 */}
       <div>
-        <p className="mb-1 text-xs text-white/55">区分</p>
+        <p className="mb-1 text-xs text-ink-sub">区分</p>
         <div className="flex gap-2">
           <button type="button" className={seg(kind === "employee")} onClick={() => setKind("employee")}>社員</button>
           <button type="button" className={seg(kind === "part")} onClick={() => setKind("part")}>アルバイト</button>
@@ -146,12 +146,12 @@ export default function PositionCard({
       {kind === "employee" && (
         <div className="space-y-3">
           <div>
-            <p className="mb-1 text-xs text-white/55">役職（いくつでも）</p>
+            <p className="mb-1 text-xs text-ink-sub">役職（いくつでも）</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={seg(leaOn)} onClick={() => setLeaOn((v) => !v)}>店長</button>
               <button type="button" className={seg(masOn)} onClick={() => setMasOn((v) => !v)}>本部</button>
             </div>
-            {leaOn && <p className="mt-1 text-[11px] text-white/55">店長は主所属の店の店長になります。</p>}
+            {leaOn && <p className="mt-1 text-[11px] text-ink-sub">店長は主所属の店の店長になります。</p>}
           </div>
 
           <ScopePicker title="スーパーバイザー（担当：エリア・店。空ならSVなし）"
@@ -165,17 +165,17 @@ export default function PositionCard({
 
       {/* ランク */}
       <div>
-        <p className="mb-1 text-xs text-white/55">ランク（{kind === "part" ? "アルバイト" : "社員"}用）</p>
+        <p className="mb-1 text-xs text-ink-sub">ランク（{kind === "part" ? "アルバイト" : "社員"}用）</p>
         <select className={field} value={rankId} onChange={(e) => setRankId(e.target.value)}>
           <option value="">未設定（変えない）</option>
           {rankChoices.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
-        {rankChoices.length === 0 && <p className="mt-1 text-[11px] text-amber-200/80">この区分のランクはまだ登録されていません。</p>}
+        {rankChoices.length === 0 && <p className="mt-1 text-[11px] text-accent-strong">この区分のランクはまだ登録されていません。</p>}
       </div>
 
       {/* 主所属 */}
       <div>
-        <p className="mb-1 text-xs text-white/55">主所属の店</p>
+        <p className="mb-1 text-xs text-ink-sub">主所属の店</p>
         <select className={field} value={primary} onChange={(e) => setPrimary(e.target.value)}>
           <option value="">選んでください</option>
           {options.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -184,7 +184,7 @@ export default function PositionCard({
 
       {/* 兼務 */}
       <div>
-        <p className="mb-1 text-xs text-white/55">兼務の店（いくつでも）</p>
+        <p className="mb-1 text-xs text-ink-sub">兼務の店（いくつでも）</p>
         <div className="flex flex-wrap gap-2">
           {options.stores.filter((s) => s.id !== primary).map((s) => (
             <button key={s.id} type="button" className={seg(concurrent.includes(s.id))} onClick={() => toggleIn(concurrent, setConcurrent, s.id)}>{s.name}</button>
@@ -194,7 +194,7 @@ export default function PositionCard({
 
       {/* トップドリーマー（アルバイトだけ） */}
       {kind === "part" && (
-        <label className="flex items-center gap-2 text-sm text-white/85">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={topDreamer} onChange={(e) => setTopDreamer(e.target.checked)} className="h-4 w-4" />
           トップドリーマーにする（自店の売上を見せる）
         </label>
@@ -202,14 +202,14 @@ export default function PositionCard({
 
       {/* 見られる段階（役職と別に、人ごとに広げる・期限つき） */}
       {kind === "employee" && (
-        <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3">
-          <p className="text-xs font-bold text-white/70">見られる段階（役職と別・期限つき）</p>
+        <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
+          <p className="text-xs font-bold text-ink-sub">見られる段階（役職と別・期限つき）</p>
           <select className={field} value={ovrLevel} onChange={(e) => { setOvrLevel(e.target.value as typeof ovrLevel); setOvrScopes([]); }}>
             {(["none", "LEA", "AREA", "MAS"] as const).map((l) => <option key={l} value={l}>{OVR_LABEL[l]}</option>)}
           </select>
           {ovrLevel === "LEA" && (
             <div>
-              <p className="mb-1 text-xs text-white/55">見られる店（いくつでも）</p>
+              <p className="mb-1 text-xs text-ink-sub">見られる店（いくつでも）</p>
               <div className="flex flex-wrap gap-2">
                 {options.stores.map((s) => (
                   <button key={s.id} type="button" className={seg(ovrScopes.includes(s.id))} onClick={() => toggleIn(ovrScopes, setOvrScopes, s.id)}>{s.name}</button>
@@ -219,7 +219,7 @@ export default function PositionCard({
           )}
           {ovrLevel === "AREA" && (
             <div>
-              <p className="mb-1 text-xs text-white/55">見られるエリア（いくつでも）</p>
+              <p className="mb-1 text-xs text-ink-sub">見られるエリア（いくつでも）</p>
               <div className="flex flex-wrap gap-2">
                 {options.areas.map((a) => (
                   <button key={a.id} type="button" className={seg(ovrScopes.includes(a.id))} onClick={() => toggleIn(ovrScopes, setOvrScopes, a.id)}>{a.name}</button>
@@ -229,23 +229,23 @@ export default function PositionCard({
           )}
           {ovrLevel !== "none" && (
             <div>
-              <p className="mb-1 text-xs text-white/55">いつまで（空＝無期限）</p>
+              <p className="mb-1 text-xs text-ink-sub">いつまで（空＝無期限）</p>
               <input type="date" className={field} value={ovrExpires} onChange={(e) => setOvrExpires(e.target.value)} />
             </div>
           )}
-          <p className="text-[11px] text-white/55">役職と段階の「一番上」に合わせて見える範囲が決まります。期限が過ぎたら自動で戻ります。個人情報・応募者は広がりません。</p>
+          <p className="text-[11px] text-ink-sub">役職と段階の「一番上」に合わせて見える範囲が決まります。期限が過ぎたら自動で戻ります。個人情報・応募者は広がりません。</p>
         </div>
       )}
 
       {/* 日報を書かない（立場の保存とは別で、押したらすぐ効く） */}
       {kind === "employee" && (
-        <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-          <label className="flex items-center gap-2 text-sm text-white/85">
+        <div className="rounded-xl border border-line bg-surface p-3">
+          <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={exempt} disabled={exemptSaving}
               onChange={(e) => onToggleExempt(e.target.checked)} className="h-4 w-4" />
             日報を書かない人にする（代表など）
           </label>
-          <p className="mt-1 text-[11px] text-white/55">
+          <p className="mt-1 text-[11px] text-ink-sub">
             提出率の分母・まだの一覧・書き忘れ通知から外れます。本人はいつでも書けます。{exemptSaving && "　保存中…"}
           </p>
         </div>
@@ -254,22 +254,22 @@ export default function PositionCard({
       {/* いつから・理由 */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <p className="mb-1 text-xs text-white/55">いつから</p>
+          <p className="mb-1 text-xs text-ink-sub">いつから</p>
           <input type="date" className={field} value={effectiveOn} onChange={(e) => setEffectiveOn(e.target.value)} />
         </div>
         <div>
-          <p className="mb-1 text-xs text-white/55">理由（記録に残ります・任意）</p>
+          <p className="mb-1 text-xs text-ink-sub">理由（記録に残ります・任意）</p>
           <input type="text" className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例：昇格・異動・応援" />
         </div>
       </div>
 
-      {msg && <p className={`text-sm ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}
+      {msg && <p className={`text-sm ${msg.ok ? "text-[#4E6B2E]" : "text-danger"}`}>{msg.text}</p>}
 
       <button type="button" onClick={onSave} disabled={saving}
-        className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black hover:bg-amber-300 disabled:opacity-50">
+        className="rounded-xl bg-accent px-4 py-2 text-sm font-black text-white hover:bg-accent-strong disabled:opacity-50">
         {saving ? "保存中…" : "立場を保存"}
       </button>
-      <p className="text-[11px] text-white/55">保存するとすぐに見られる範囲に効きます（本人のログインし直しは不要）。</p>
+      <p className="text-[11px] text-ink-sub">保存するとすぐに見られる範囲に効きます（本人のログインし直しは不要）。</p>
     </div>
   );
 }
@@ -288,11 +288,11 @@ function ScopePicker({
   const toggle = (arr: string[], set: (v: string[]) => void, id: string) =>
     set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
   return (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-2.5">
-      <p className="mb-1.5 text-xs font-bold text-white/70">{title}</p>
+    <div className="rounded-xl border border-line bg-surface p-2.5">
+      <p className="mb-1.5 text-xs font-bold text-ink-sub">{title}</p>
       {areas.length > 0 && (
         <>
-          <p className="mb-1 text-[11px] text-white/60">エリア</p>
+          <p className="mb-1 text-[11px] text-ink-sub">エリア</p>
           <div className="mb-2 flex flex-wrap gap-2">
             {areas.map((a) => (
               <button key={a.id} type="button" className={seg(selAreas.includes(a.id))} onClick={() => toggle(selAreas, setAreas, a.id)}>{a.name}</button>
@@ -300,7 +300,7 @@ function ScopePicker({
           </div>
         </>
       )}
-      <p className="mb-1 text-[11px] text-white/60">店（FC含む）</p>
+      <p className="mb-1 text-[11px] text-ink-sub">店（FC含む）</p>
       <div className="flex flex-wrap gap-2">
         {stores.map((s) => (
           <button key={s.id} type="button" className={seg(selStores.includes(s.id))} onClick={() => toggle(selStores, setStores, s.id)}>{s.name}</button>
@@ -313,8 +313,8 @@ function ScopePicker({
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-white/55">{k}</dt>
-      <dd className="text-right font-medium text-white/90">{v}</dd>
+      <dt className="text-ink-sub">{k}</dt>
+      <dd className="text-right font-medium text-ink">{v}</dd>
     </div>
   );
 }

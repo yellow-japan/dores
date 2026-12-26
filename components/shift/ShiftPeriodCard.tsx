@@ -40,29 +40,29 @@ export default function ShiftPeriodCard(props: {
     if (r.ok) router.refresh(); else setMsg(r.error ?? "");
   }
 
-  const panel = "rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl";
-  const btn = "rounded-lg border border-white/20 bg-black/25 px-3 py-1.5 text-sm text-white/85";
+  const panel = "rounded-2xl border border-line bg-surface p-3 ";
+  const btn = "rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink";
   return (
     <section className={panel}>
-      <p className="text-sm font-bold text-white">今の半月</p>
+      <p className="text-sm font-bold text-ink">今の半月</p>
       {p ? (
         <>
-          <p className="mt-1 text-sm text-white">{md(p.start)}〜{md(p.end)}・{statusLabel}
-            {p.deadline && <>・締切 {md(p.deadline)}{remain != null && !published && <span className={remain <= 1 ? "text-rose-300" : "text-white/70"}>（あと{Math.max(0, remain)}日）</span>}</>}
+          <p className="mt-1 text-sm text-ink">{md(p.start)}〜{md(p.end)}・{statusLabel}
+            {p.deadline && <>・締切 {md(p.deadline)}{remain != null && !published && <span className={remain <= 1 ? "text-danger" : "text-ink-sub"}>（あと{Math.max(0, remain)}日）</span>}</>}
             ・提出 <b>{props.submitted}</b>/{props.members}人</p>
           {!published && (
             editing ? (
-              <div className="mt-2 flex flex-wrap items-center gap-1 text-sm text-white">
-                締切を <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded border border-white/25 bg-black/45 px-1 py-0.5 text-white" /> に
-                <button onClick={saveDeadline} disabled={busy} className="rounded bg-amber-400 px-2 py-0.5 font-bold text-black">変える</button>
-                <button onClick={() => setEditing(false)} className="text-xs text-white/60">やめる</button>
+              <div className="mt-2 flex flex-wrap items-center gap-1 text-sm text-ink">
+                締切を <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded border border-line bg-surface px-1 py-0.5 text-ink" /> に
+                <button onClick={saveDeadline} disabled={busy} className="rounded bg-accent px-2 py-0.5 font-bold text-white">変える</button>
+                <button onClick={() => setEditing(false)} className="text-xs text-ink-sub">やめる</button>
               </div>
             ) : (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <button onClick={() => setEditing(true)} className={btn}>締切を変える</button>
                 <Link href={`/shift/manage?s=${props.storeId}`} className={btn}>希望の確認へ</Link>
                 <Link href={`/shift/build?s=${props.storeId}`} className={btn}>シフトを作る（半月の表）</Link>
-                <button onClick={publish} disabled={busy} className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-bold text-black">公開する</button>
+                <button onClick={publish} disabled={busy} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white">公開する</button>
               </div>
             )
           )}
@@ -76,11 +76,11 @@ export default function ShiftPeriodCard(props: {
         </>
       ) : (
         <div className="mt-1">
-          <p className="text-sm text-white/70">まだ半月がありません。</p>
+          <p className="text-sm text-ink-sub">まだ半月がありません。</p>
           <button onClick={makeNext} disabled={busy} className={`mt-2 ${btn}`}>この半月をつくる</button>
         </div>
       )}
-      {msg && <p className="mt-1 text-xs text-rose-300">{msg}</p>}
+      {msg && <p className="mt-1 text-xs text-danger">{msg}</p>}
     </section>
   );
 }

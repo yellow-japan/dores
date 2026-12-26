@@ -46,7 +46,7 @@ function CheckList({
   if (opts.length === 0) return null;
   return (
     <div>
-      <p className="mb-1 text-xs font-bold text-white/70">{title}</p>
+      <p className="mb-1 text-xs font-bold text-ink-sub">{title}</p>
       <div className="flex flex-wrap gap-1.5">
         {opts.map((o) => {
           const on = selected.includes(o.id);
@@ -58,8 +58,8 @@ function CheckList({
               className={[
                 "min-h-[36px] rounded-full border px-3 text-xs font-medium transition",
                 on
-                  ? "border-amber-300 bg-amber-400 text-black"
-                  : "border-white/20 bg-white/10 text-white/85 hover:bg-white/20",
+                  ? "border-accent/40 bg-accent text-white"
+                  : "border-line bg-surface-soft text-ink hover:bg-[#F7E3CC]",
               ].join(" ")}
             >
               {o.name}
@@ -149,21 +149,21 @@ export default function NoticeForm({ mode, meId, options, initial }: Props) {
   }
 
   const field =
-    "min-h-[48px] w-full rounded-xl border border-white/20 bg-white/10 px-4 text-base text-white placeholder-white/40 outline-none backdrop-blur-md focus:border-white/50";
+    "min-h-[48px] w-full rounded-xl border border-line bg-surface-soft px-4 text-base text-ink placeholder:text-ink-sub/70 outline-none focus:border-line";
 
   return (
     <div className="space-y-4 pt-2">
-      <h1 className="text-xl font-bold text-white drop-shadow">
+      <h1 className="dores-title-cream text-xl font-bold text-ink ">
         {mode === "create" ? "お知らせを作成" : "お知らせを編集"}
       </h1>
 
-      <div className="space-y-4 rounded-3xl border border-white/15 bg-black/85 p-4 backdrop-blur-xl">
+      <div className="space-y-4 rounded-3xl border border-line bg-surface p-4 ">
         <label className="block">
-          <span className="mb-1 block text-xs font-bold text-white/80">タイトル</span>
+          <span className="mb-1 block text-xs font-bold text-ink">タイトル</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold text-white/80">本文</span>
+          <span className="mb-1 block text-xs font-bold text-ink">本文</span>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -178,20 +178,20 @@ export default function NoticeForm({ mode, meId, options, initial }: Props) {
             onChange={(e) => setImportant(e.target.checked)}
             className="h-5 w-5 accent-rose-500"
           />
-          <span className="text-sm font-medium text-white/90">重要なお知らせにする</span>
+          <span className="text-sm font-medium text-ink">重要なお知らせにする</span>
         </label>
       </div>
 
-      <div className="space-y-3 rounded-3xl border border-white/15 bg-black/85 p-4 backdrop-blur-xl">
-        <p className="text-sm font-bold text-white">対象（組み合わせ可）</p>
+      <div className="space-y-3 rounded-3xl border border-line bg-surface p-4 ">
+        <p className="text-sm font-bold text-ink">対象（組み合わせ可）</p>
         <label className="flex min-h-[44px] w-fit cursor-pointer items-center gap-2">
           <input
             type="checkbox"
             checked={t.all}
             onChange={(e) => setT((p) => ({ ...p, all: e.target.checked }))}
-            className="h-5 w-5 accent-amber-400"
+            className="h-5 w-5 accent-[#DB6010]"
           />
-          <span className="text-sm font-bold text-white/90">全員</span>
+          <span className="text-sm font-bold text-ink">全員</span>
         </label>
         <CheckList title="ランク" opts={options.ranks} selected={t.rankIds} onToggle={toggle("rankIds")} />
         <CheckList title="店舗" opts={options.stores} selected={t.storeIds} onToggle={toggle("storeIds")} />
@@ -199,14 +199,14 @@ export default function NoticeForm({ mode, meId, options, initial }: Props) {
         <CheckList title="個人" opts={options.people} selected={t.personIds} onToggle={toggle("personIds")} />
       </div>
 
-      {err && <p className="text-sm text-rose-300">{err}</p>}
+      {err && <p className="text-sm text-danger">{err}</p>}
 
       <div className="flex flex-wrap gap-2 pb-2">
         <button
           type="button"
           disabled={busy}
           onClick={() => save("draft")}
-          className="min-h-[48px] flex-1 rounded-xl border border-white/20 bg-white/10 text-sm font-bold text-white transition hover:bg-white/20 disabled:opacity-60"
+          className="min-h-[48px] flex-1 rounded-xl border border-line bg-surface-soft text-sm font-bold text-ink transition hover:bg-[#F7E3CC] disabled:opacity-60"
         >
           下書き保存
         </button>
@@ -214,7 +214,7 @@ export default function NoticeForm({ mode, meId, options, initial }: Props) {
           type="button"
           disabled={busy}
           onClick={() => save("published")}
-          className="min-h-[48px] flex-1 rounded-xl bg-amber-400 text-sm font-black text-black transition hover:bg-amber-300 disabled:opacity-60"
+          className="min-h-[48px] flex-1 rounded-xl bg-accent text-sm font-black text-white transition hover:bg-accent-strong disabled:opacity-60"
         >
           公開する
         </button>
@@ -223,7 +223,7 @@ export default function NoticeForm({ mode, meId, options, initial }: Props) {
             type="button"
             disabled={busy}
             onClick={() => save("closed")}
-            className="min-h-[48px] rounded-xl border border-white/20 bg-white/5 px-4 text-sm font-bold text-white/80 transition hover:bg-white/15 disabled:opacity-60"
+            className="min-h-[48px] rounded-xl border border-line bg-surface-soft px-4 text-sm font-bold text-ink transition hover:bg-[#F7E3CC] disabled:opacity-60"
           >
             終了にする
           </button>

@@ -11,7 +11,7 @@ const ymLabel = (m: string) => `${Number(m.slice(0, 4))}/${Number(m.slice(5, 7))
 
 // 金額（マイナスは ▲ 赤）
 function Amt({ n, unit = "" }: { n: number | null; unit?: string }) {
-  if (n == null) return <span className="text-neutral-400">—</span>;
+  if (n == null) return <span className="text-ink-sub">—</span>;
   if (n < 0) return <span className="text-red-600">▲{nf(-n)}{unit}</span>;
   return <span>{nf(n)}{unit}</span>;
 }
@@ -23,14 +23,14 @@ function pctText(r: number | null) {
 }
 function Pct({ r, paren }: { r: number | null; paren?: boolean }) {
   const t = pctText(r);
-  if (!t) return <span className="text-neutral-400">—</span>;
-  return <span className={t.neg ? "text-red-600" : "text-neutral-500"}>{paren ? `(${t.s})` : t.s}</span>;
+  if (!t) return <span className="text-ink-sub">—</span>;
+  return <span className={t.neg ? "text-red-600" : "text-ink-sub"}>{paren ? `(${t.s})` : t.s}</span>;
 }
 // 差（＋は黒／−は ▲ 赤）。単位つき。
 function Diff({ n, unit }: { n: number | null; unit: string }) {
-  if (n == null) return <span className="text-neutral-400">—</span>;
+  if (n == null) return <span className="text-ink-sub">—</span>;
   if (n < 0) return <span className="text-red-600">▲{nf(-n)}{unit}</span>;
-  return <span className="text-neutral-600">+{nf(n)}{unit}</span>;
+  return <span className="text-ink-sub">+{nf(n)}{unit}</span>;
 }
 
 export default function PlStatement({ data, accounts, storeName, month, navPath = "/store/pl/view", navQuery = "", canExport, backHref }: {
@@ -75,7 +75,7 @@ export default function PlStatement({ data, accounts, storeName, month, navPath 
     const a = accounts[key]; if (!a || !a.in_pl) return null;
     return (
       <tr key={key} className={band ? "bg-neutral-100 font-bold" : ""}>
-        <td className={`sticky left-0 z-10 whitespace-nowrap px-3 py-1.5 text-left ${band ? "bg-neutral-100" : "bg-white"} ${indent ? "pl-6 text-neutral-600" : ""}`}>{a.name}</td>
+        <td className={`sticky left-0 z-10 whitespace-nowrap px-3 py-1.5 text-left ${band ? "bg-neutral-100" : "bg-white"} ${indent ? "pl-6 text-ink-sub" : ""}`}>{a.name}</td>
         {cols.map(({ col }, i) => {
           const amt = col.computed[key] ?? null;
           const isSales = key === "sales";
@@ -96,32 +96,32 @@ export default function PlStatement({ data, accounts, storeName, month, navPath 
     <div className="mx-auto w-full max-w-4xl px-4 pb-28 pt-4">
       {/* ツールバー（画像には入らない） */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {backHref && <Link href={backHref} className="text-sm text-white/80">‹ もどる</Link>}
-        <h1 className="text-xl font-bold text-white">損益計算書</h1>
-        <Link href={navHref(monthShiftLabel(month, -1))} className="rounded-lg border border-white/20 bg-black/30 px-3 py-1 text-white">◀</Link>
-        <span className="font-bold text-white">{ymLabel(month)}</span>
-        <Link href={navHref(monthShiftLabel(month, 1))} className="rounded-lg border border-white/20 bg-black/30 px-3 py-1 text-white">▶</Link>
-        <span className="text-sm text-white/80">{storeName}</span>
+        {backHref && <Link href={backHref} className="text-sm text-ink">‹ もどる</Link>}
+        <h1 className="dores-title-cream text-xl font-bold text-ink">損益計算書</h1>
+        <Link href={navHref(monthShiftLabel(month, -1))} className="rounded-lg border border-line bg-surface px-3 py-1 text-ink">◀</Link>
+        <span className="font-bold text-ink">{ymLabel(month)}</span>
+        <Link href={navHref(monthShiftLabel(month, 1))} className="rounded-lg border border-line bg-surface px-3 py-1 text-ink">▶</Link>
+        <span className="text-sm text-ink">{storeName}</span>
         {canExport && (
           <span className="ml-auto flex gap-2">
-            <button onClick={onImage} disabled={!!busy} className="rounded-lg bg-white/15 px-3 py-1.5 text-sm font-bold text-white hover:bg-white/25 disabled:opacity-50">{busy === "image" ? "作成中…" : "画像にする"}</button>
-            <button onClick={onPrint} disabled={!!busy} className="rounded-lg bg-white/15 px-3 py-1.5 text-sm font-bold text-white hover:bg-white/25 disabled:opacity-50">{busy === "print" ? "作成中…" : "印刷／PDF"}</button>
+            <button onClick={onImage} disabled={!!busy} className="rounded-lg bg-[#F7E3CC] px-3 py-1.5 text-sm font-bold text-ink hover:bg-[#F7E3CC] disabled:opacity-50">{busy === "image" ? "作成中…" : "画像にする"}</button>
+            <button onClick={onPrint} disabled={!!busy} className="rounded-lg bg-[#F7E3CC] px-3 py-1.5 text-sm font-bold text-ink hover:bg-[#F7E3CC] disabled:opacity-50">{busy === "print" ? "作成中…" : "印刷／PDF"}</button>
           </span>
         )}
       </div>
 
       {/* 白地の帳票（この中だけ画像・印刷になる） */}
-      <div ref={ref} className="overflow-x-auto rounded-lg bg-white p-4 text-black shadow-lg">
+      <div ref={ref} className="overflow-x-auto rounded-lg bg-white p-4 text-ink shadow-lg">
         <div className="mb-2 flex items-baseline justify-between">
-          <div><div className="text-lg font-bold">損益計算書</div><div className="text-sm text-neutral-600">{storeName}</div></div>
-          <div className="text-right text-sm text-neutral-600">{Number(month.slice(0, 4))}年{Number(month.slice(5, 7))}月</div>
+          <div><div className="text-lg font-bold">損益計算書</div><div className="text-sm text-ink-sub">{storeName}</div></div>
+          <div className="text-right text-sm text-ink-sub">{Number(month.slice(0, 4))}年{Number(month.slice(5, 7))}月</div>
         </div>
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
-            <tr className="border-b-2 border-neutral-300 text-xs text-neutral-600">
+            <tr className="border-b-2 border-neutral-300 text-xs text-ink-sub">
               <th className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left">科目</th>
               {cols.map(({ label, col, cur }, i) => (
-                <th key={i} colSpan={2} className={`px-3 py-1.5 text-right ${cur ? "font-bold text-black" : ""}`}>{label}<div className="font-normal text-neutral-400">{ymLabel(col.month)}</div></th>
+                <th key={i} colSpan={2} className={`px-3 py-1.5 text-right ${cur ? "font-bold text-ink" : ""}`}>{label}<div className="font-normal text-ink-sub">{ymLabel(col.month)}</div></th>
               ))}
             </tr>
           </thead>
@@ -131,7 +131,7 @@ export default function PlStatement({ data, accounts, storeName, month, navPath 
         </table>
 
         {/* 下の表：指標＋乖離 */}
-        <div className="mt-4 text-xs font-bold text-neutral-600">指標</div>
+        <div className="mt-4 text-xs font-bold text-ink-sub">指標</div>
         <table className="mt-1 w-full min-w-[640px] border-collapse text-sm">
           <tbody>
             {PL_BOTTOM_ORDER.map((key) => {
@@ -144,12 +144,12 @@ export default function PlStatement({ data, accounts, storeName, month, navPath 
                     const unit = key === "guests" ? "名" : key === "labor_hours" ? "h" : key === "avg_spend" || key === "sales_per_hour" || key === "fl_cost" || key === "food_inventory" || key === "drink_inventory" ? "円" : "";
                     // 右セル：客数/客単価=前年同月差（前年列は—）、在庫=独自%、FLコスト=売上比、その他は空
                     let right: React.ReactNode = "";
-                    if (key === "guests") right = col === data.prevYear ? <span className="text-neutral-400">—</span> : <Diff n={col.guestsDiff} unit="名" />;
-                    else if (key === "avg_spend") right = col === data.prevYear ? <span className="text-neutral-400">—</span> : <Diff n={col.avgSpendDiff} unit="円" />;
+                    if (key === "guests") right = col === data.prevYear ? <span className="text-ink-sub">—</span> : <Diff n={col.guestsDiff} unit="名" />;
+                    else if (key === "avg_spend") right = col === data.prevYear ? <span className="text-ink-sub">—</span> : <Diff n={col.avgSpendDiff} unit="円" />;
                     else if (key === "food_inventory") right = <Pct r={col.computed.food_cost_rate ?? null} />;
                     else if (key === "drink_inventory") right = <Pct r={col.computed.drink_cost_rate ?? null} />;
                     else if (key === "fl_cost") right = <Pct r={rateOfSales(amt, col.sales)} />;
-                    else if (key === "labor_hours") right = <span className="text-neutral-400">{col === data.cur ? laborSrcLabel(col.laborSource) : ""}</span>;
+                    else if (key === "labor_hours") right = <span className="text-ink-sub">{col === data.cur ? laborSrcLabel(col.laborSource) : ""}</span>;
                     return (
                       <Fragment key={i}>
                         <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums"><Amt n={amt} unit={unit} /></td>
@@ -161,23 +161,23 @@ export default function PlStatement({ data, accounts, storeName, month, navPath 
               );
             })}
             {/* 乖離（シフト予定 vs 打刻実績） */}
-            <tr className="border-t border-neutral-200"><td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left text-neutral-600">シフト時間（予定）</td>
+            <tr className="border-t border-neutral-200"><td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left text-ink-sub">シフト時間（予定）</td>
               {cols.map(({ col }, i) => <Fragment key={i}><td className="px-3 py-1.5 text-right tabular-nums"><Amt n={col.planHours} unit="h" /></td><td /></Fragment>)}
             </tr>
-            <tr><td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left text-neutral-600">実労働時間（打刻）</td>
+            <tr><td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left text-ink-sub">実労働時間（打刻）</td>
               {cols.map(({ col }, i) => <Fragment key={i}><td className="px-3 py-1.5 text-right tabular-nums"><Amt n={col.actualHours} unit="h" /></td><td /></Fragment>)}
             </tr>
-            <tr><td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left text-neutral-600">差（実績−予定）</td>
+            <tr><td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left text-ink-sub">差（実績−予定）</td>
               {cols.map(({ col }, i) => {
                 const d = col.actualHours != null && col.planHours != null ? Math.round((col.actualHours - col.planHours) * 10) / 10 : null;
                 const r = d != null && col.planHours ? d / col.planHours : null;
-                return <Fragment key={i}><td className="px-3 py-1.5 text-right tabular-nums">{col.actualHours == null ? <span className="text-neutral-400">—</span> : <span className={d != null && d > 0 ? "text-red-600" : ""}>{d != null && d > 0 ? "+" : ""}{d}h</span>}</td>
-                  <td className="px-2 py-1.5 text-right text-xs tabular-nums">{r == null ? "" : <span className={r > 0 ? "text-red-600" : "text-neutral-500"}>{r > 0 ? "+" : ""}{Math.round(r * 1000) / 10}%</span>}</td></Fragment>;
+                return <Fragment key={i}><td className="px-3 py-1.5 text-right tabular-nums">{col.actualHours == null ? <span className="text-ink-sub">—</span> : <span className={d != null && d > 0 ? "text-red-600" : ""}>{d != null && d > 0 ? "+" : ""}{d}h</span>}</td>
+                  <td className="px-2 py-1.5 text-right text-xs tabular-nums">{r == null ? "" : <span className={r > 0 ? "text-red-600" : "text-ink-sub"}>{r > 0 ? "+" : ""}{Math.round(r * 1000) / 10}%</span>}</td></Fragment>;
               })}
             </tr>
           </tbody>
         </table>
-        {data.cur.status === "draft" && <p className="mt-2 text-xs font-bold text-amber-600">速報（下書き）</p>}
+        {data.cur.status === "draft" && <p className="mt-2 text-xs font-bold text-accent-strong">速報（下書き）</p>}
       </div>
     </div>
   );

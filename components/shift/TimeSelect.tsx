@@ -9,11 +9,11 @@ export default function TimeSelect({ value, onChange, min = 360, max = 1740 }: {
   opts.sort((a, b) => a - b);
   return (
     <span className="inline-flex items-center gap-0.5">
-      <button type="button" onClick={() => onChange(Math.max(min, value - 30))} className="h-10 w-8 shrink-0 rounded-lg border border-white/20 bg-white/10 text-white">−</button>
-      <select value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-10 rounded-lg border border-white/25 bg-black/45 px-1 text-base text-white">
+      <button type="button" onClick={() => onChange(Math.max(min, value - 30))} className="h-10 w-8 shrink-0 rounded-lg border border-line bg-surface-soft text-ink">−</button>
+      <select value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-10 rounded-lg border border-line bg-surface px-1 text-base text-ink">
         {opts.map((m) => <option key={m} value={m}>{tlabel(m)}</option>)}
       </select>
-      <button type="button" onClick={() => onChange(Math.min(max, value + 30))} className="h-10 w-8 shrink-0 rounded-lg border border-white/20 bg-white/10 text-white">＋</button>
+      <button type="button" onClick={() => onChange(Math.min(max, value + 30))} className="h-10 w-8 shrink-0 rounded-lg border border-line bg-surface-soft text-ink">＋</button>
     </span>
   );
 }

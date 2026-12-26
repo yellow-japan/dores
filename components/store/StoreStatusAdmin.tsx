@@ -45,43 +45,43 @@ export default function StoreStatusAdmin({ initial, today }: { initial: StoreSta
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Link href="/store" className="text-sm text-white/70 hover:text-white">← 全店一覧</Link>
-        <h1 className="dores-title text-xl font-black text-white">店の状態・オープン日</h1>
+        <Link href="/store" className="text-sm text-ink-sub hover:text-ink">← 全店一覧</Link>
+        <h1 className="dores-title-cream text-xl font-black text-ink">店の状態・オープン日</h1>
       </div>
-      <p className="rounded-xl border border-white/10 bg-black/85 px-3 py-2 text-xs text-white/75">準備中（オープン前）の店は全店一覧の合計に入りません。営業中にすると一覧に出ます。変えられるのは本部だけです。</p>
-      {err && <p className="rounded-lg bg-rose-600/90 px-3 py-2 text-sm text-white">{err}</p>}
+      <p className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink-sub">準備中（オープン前）の店は全店一覧の合計に入りません。営業中にすると一覧に出ます。変えられるのは本部だけです。</p>
+      {err && <p className="rounded-lg bg-[#FBE9E4] px-3 py-2 text-sm text-ink">{err}</p>}
 
       {areas.map((an) => (
         <section key={an} className="space-y-2">
-          <h2 className="dores-label text-xs font-bold text-white/85">{an}</h2>
+          <h2 className="dores-label-cream text-xs font-bold text-ink">{an}</h2>
           <div className="space-y-2">
             {rows.filter((r) => (r.area_name ?? "エリア未設定") === an).map((r) => {
               const overdue = r.status === "preparing" && r.opened_on && r.opened_on < today;
               return (
-                <div key={r.store_id} className="rounded-xl border border-white/10 bg-black/25 p-3">
+                <div key={r.store_id} className="rounded-xl border border-line bg-surface p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-white">{r.store_name}</span>
-                    <span className="text-[11px] text-white/60">今：{label(r.status)}</span>
+                    <span className="font-bold text-ink">{r.store_name}</span>
+                    <span className="text-[11px] text-ink-sub">今：{label(r.status)}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <select value={r.status} onChange={(e) => setLocal(r.store_id, { status: e.target.value })}
-                      className="rounded-lg border border-white/15 bg-black/30 px-2.5 py-1.5 text-sm text-white">
-                      {STATUS.map((s) => <option key={s.value} value={s.value} className="bg-neutral-800">{s.label}</option>)}
+                      className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink">
+                      {STATUS.map((s) => <option key={s.value} value={s.value} className="bg-surface-soft">{s.label}</option>)}
                     </select>
-                    <label className="flex items-center gap-1 text-xs text-white/60">オープン予定日
+                    <label className="flex items-center gap-1 text-xs text-ink-sub">オープン予定日
                       <input type="date" value={r.opened_on ?? ""} onChange={(e) => setLocal(r.store_id, { opened_on: e.target.value })}
-                        className="rounded-lg border border-white/15 bg-black/30 px-2 py-1 text-sm text-white" />
+                        className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink" />
                     </label>
                     <button onClick={() => save(r)} disabled={busyId === r.store_id}
-                      className="rounded-lg bg-black px-3 py-1.5 text-sm font-black text-white hover:bg-black/85 disabled:opacity-50">
+                      className="rounded-lg bg-black px-3 py-1.5 text-sm font-black text-ink hover:bg-surface-soft disabled:opacity-50">
                       {busyId === r.store_id ? "保存中…" : savedId === r.store_id ? "保存した" : "保存"}
                     </button>
                   </div>
                   {overdue && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2">
-                      <span className="text-xs text-amber-100">オープン日（{r.opened_on?.replaceAll("-", "/")}）を過ぎています。営業中にしますか？</span>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-accent/40 bg-surface-soft px-3 py-2">
+                      <span className="text-xs text-accent-strong">オープン日（{r.opened_on?.replaceAll("-", "/")}）を過ぎています。営業中にしますか？</span>
                       <button onClick={() => save({ ...r, status: "open" })} disabled={busyId === r.store_id}
-                        className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-black text-black hover:bg-amber-300 disabled:opacity-50">営業中にする</button>
+                        className="rounded-lg bg-accent px-3 py-1 text-xs font-black text-white hover:bg-accent-strong disabled:opacity-50">営業中にする</button>
                     </div>
                   )}
                 </div>

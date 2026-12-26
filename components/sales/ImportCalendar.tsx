@@ -15,7 +15,7 @@ export default function ImportCalendar({ ym, days, today }: { ym: string; days: 
 
   return (
     <div>
-      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] text-white/60">
+      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] text-ink-sub">
         {WEEK.map((w) => <div key={w}>{w}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
@@ -26,16 +26,16 @@ export default function ImportCalendar({ ym, days, today }: { ym: string; days: 
           const missing = past && !got;
           return (
             <div key={i} className={`flex h-10 flex-col items-center justify-center rounded-lg border text-xs ${
-              got ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-100"
-                  : missing ? "border-rose-400/30 bg-rose-500/10 text-rose-200"
-                  : "border-white/10 bg-white/5 text-white/50"}`}>
+              got ? "border-[#4E6B2E]/40 bg-[#E6EDDC] text-[#4E6B2E]"
+                  : missing ? "border-danger/40 bg-[#FBE9E4] text-danger"
+                  : "border-line bg-surface-soft text-ink-sub"}`}>
               <span>{c.day}</span>
               <span className="text-[10px]">{got ? "●" : missing ? "未" : ""}</span>
             </div>
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] text-white/60"><span className="text-emerald-300">●</span> 取り込めた日　<span className="text-rose-200">未</span> まだの日（過去）</p>
+      <p className="mt-2 text-[11px] text-ink-sub"><span className="text-[#4E6B2E]">●</span> 取り込めた日　<span className="text-danger">未</span> まだの日（過去）</p>
     </div>
   );
 }

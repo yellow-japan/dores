@@ -47,12 +47,12 @@ export default function LaborWageHistory({ storeId, wages, canEdit, today }: { s
 
   return (
     <section className="mt-5">
-      <h2 className="text-base font-bold text-white">アルバイトの平均時給（履歴）</h2>
-      <p className="mt-1 text-xs text-white/75">開始日から有効です。計算は「その日に有効な時給」を使います（過去の日の数字は変わりません）。変えられるのは本部だけ。</p>
+      <h2 className="text-base font-bold text-ink">アルバイトの平均時給（履歴）</h2>
+      <p className="mt-1 text-xs text-ink-sub">開始日から有効です。計算は「その日に有効な時給」を使います（過去の日の数字は変わりません）。変えられるのは本部だけ。</p>
 
-      <div className="mt-2 overflow-x-auto rounded-2xl border border-white/15 bg-neutral-900/90 backdrop-blur-xl">
+      <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-surface ">
         <table className="w-full min-w-[520px] text-sm">
-          <thead className="bg-white/12 text-xs text-white/80">
+          <thead className="bg-[#F7E3CC] text-xs text-ink">
             <tr>
               <th className="px-3 py-2 text-left">開始日</th><th className="px-2 py-2 text-right">平日</th><th className="px-2 py-2 text-right">土日祝</th>
               <th className="px-2 py-2 text-left">登録した人</th><th className="px-2 py-2 text-left">日時</th><th className="px-2 py-2"></th>
@@ -60,19 +60,19 @@ export default function LaborWageHistory({ storeId, wages, canEdit, today }: { s
           </thead>
           <tbody>
             {sorted.length === 0 ? (
-              <tr><td colSpan={6} className="px-3 py-4 text-center text-white/70">まだ時給の履歴がありません。下で追加してください。</td></tr>
+              <tr><td colSpan={6} className="px-3 py-4 text-center text-ink-sub">まだ時給の履歴がありません。下で追加してください。</td></tr>
             ) : sorted.map((w) => {
               const future = w.effective_from > today;
               return (
-                <tr key={w.effective_from} className={`border-t border-white/12 ${future ? "bg-amber-400/10" : ""}`}>
-                  <td className="px-3 py-2 font-bold text-white">{ymd(w.effective_from)}{future && <span className="ml-1 text-xs font-normal text-amber-200">（未来）</span>}</td>
-                  <td className="px-2 py-2 text-right text-white">{yen(w.part_wage_weekday)}</td>
-                  <td className="px-2 py-2 text-right text-white">{yen(w.part_wage_weekend)}</td>
-                  <td className="px-2 py-2 text-white/80">{w.registrant ?? "—"}</td>
-                  <td className="px-2 py-2 text-white/75">{dt(w.updated_at)}</td>
+                <tr key={w.effective_from} className={`border-t border-line ${future ? "bg-surface-soft" : ""}`}>
+                  <td className="px-3 py-2 font-bold text-ink">{ymd(w.effective_from)}{future && <span className="ml-1 text-xs font-normal text-accent-strong">（未来）</span>}</td>
+                  <td className="px-2 py-2 text-right text-ink">{yen(w.part_wage_weekday)}</td>
+                  <td className="px-2 py-2 text-right text-ink">{yen(w.part_wage_weekend)}</td>
+                  <td className="px-2 py-2 text-ink">{w.registrant ?? "—"}</td>
+                  <td className="px-2 py-2 text-ink-sub">{dt(w.updated_at)}</td>
                   <td className="px-2 py-2 text-right">
-                    {canEdit && <button onClick={() => edit(w)} className="rounded border border-white/25 px-2 py-0.5 text-xs text-white hover:bg-white/15">直す</button>}
-                    {canEdit && future && <button onClick={() => remove(w)} className="ml-1 rounded border border-rose-300/50 px-2 py-0.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">消す</button>}
+                    {canEdit && <button onClick={() => edit(w)} className="rounded border border-line px-2 py-0.5 text-xs text-ink hover:bg-[#F7E3CC]">直す</button>}
+                    {canEdit && future && <button onClick={() => remove(w)} className="ml-1 rounded border border-danger/40 px-2 py-0.5 text-xs font-bold text-danger hover:bg-[#FBE9E4]">消す</button>}
                   </td>
                 </tr>
               );
@@ -82,17 +82,17 @@ export default function LaborWageHistory({ storeId, wages, canEdit, today }: { s
       </div>
 
       {canEdit && (
-        <div className="mt-3 rounded-2xl border border-white/15 bg-neutral-900/90 p-3 backdrop-blur-xl">
-          <p className="text-sm font-bold text-white">時給を足す／直す</p>
-          <p className="mt-0.5 text-xs text-white/75">同じ開始日を入れると上書きになります（直した記録は残ります）。</p>
+        <div className="mt-3 rounded-2xl border border-line bg-surface p-3 ">
+          <p className="text-sm font-bold text-ink">時給を足す／直す</p>
+          <p className="mt-0.5 text-xs text-ink-sub">同じ開始日を入れると上書きになります（直した記録は残ります）。</p>
           <div className="mt-2 flex flex-wrap items-end gap-2">
-            <label className="text-xs text-white/80">開始日<br /><input type="date" value={eff} onChange={(e) => setEff(e.target.value)} className="mt-0.5 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-sm text-white" /></label>
-            <label className="text-xs text-white/80">平日(円)<br /><input inputMode="numeric" value={wd} onChange={(e) => setWd(e.target.value)} placeholder="1350" className="mt-0.5 w-24 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-right text-sm text-white" /></label>
-            <label className="text-xs text-white/80">土日祝(円)<br /><input inputMode="numeric" value={we} onChange={(e) => setWe(e.target.value)} placeholder="1450" className="mt-0.5 w-24 rounded-lg border border-white/25 bg-black/45 px-2 py-1 text-right text-sm text-white" /></label>
-            <label className="flex items-center gap-1 text-sm text-white/85"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />全店に適用</label>
-            <button onClick={add} disabled={busy} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? "登録中…" : all ? "全店に登録" : "この店に登録"}</button>
+            <label className="text-xs text-ink">開始日<br /><input type="date" value={eff} onChange={(e) => setEff(e.target.value)} className="mt-0.5 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink" /></label>
+            <label className="text-xs text-ink">平日(円)<br /><input inputMode="numeric" value={wd} onChange={(e) => setWd(e.target.value)} placeholder="1350" className="mt-0.5 w-24 rounded-lg border border-line bg-surface px-2 py-1 text-right text-sm text-ink" /></label>
+            <label className="text-xs text-ink">土日祝(円)<br /><input inputMode="numeric" value={we} onChange={(e) => setWe(e.target.value)} placeholder="1450" className="mt-0.5 w-24 rounded-lg border border-line bg-surface px-2 py-1 text-right text-sm text-ink" /></label>
+            <label className="flex items-center gap-1 text-sm text-ink"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />全店に適用</label>
+            <button onClick={add} disabled={busy} className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "登録中…" : all ? "全店に登録" : "この店に登録"}</button>
           </div>
-          {msg && <p className="mt-2 text-sm text-amber-300">{msg}</p>}
+          {msg && <p className="mt-2 text-sm text-accent-strong">{msg}</p>}
         </div>
       )}
     </section>

@@ -13,8 +13,8 @@ type SortKey = "order" | "sales" | "costRate" | "laborRate" | "flRate" | "op";
 const nf = (n: number) => Math.round(n).toLocaleString();
 const ymLabel = (m: string) => `${Number(m.slice(0, 4))}/${Number(m.slice(5, 7))}`;
 const monthShift = (ms: string, n: number) => { const d = new Date(ms + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
-function Amt({ n }: { n: number | null }) { if (n == null) return <span className="text-neutral-400">—</span>; return n < 0 ? <span className="text-red-600">▲{nf(-n)}</span> : <span>{nf(n)}</span>; }
-function Rate({ r, paren }: { r: number | null; paren?: boolean }) { if (r == null) return <span className="text-neutral-400">—</span>; const p = Math.round(r * 1000) / 10; const s = (p < 0 ? `▲${Math.abs(p)}` : `${p}`) + "%"; return <span className={p < 0 ? "text-red-600" : "text-neutral-600"}>{paren ? `(${s})` : s}</span>; }
+function Amt({ n }: { n: number | null }) { if (n == null) return <span className="text-ink-sub">—</span>; return n < 0 ? <span className="text-red-600">▲{nf(-n)}</span> : <span>{nf(n)}</span>; }
+function Rate({ r, paren }: { r: number | null; paren?: boolean }) { if (r == null) return <span className="text-ink-sub">—</span>; const p = Math.round(r * 1000) / 10; const s = (p < 0 ? `▲${Math.abs(p)}` : `${p}`) + "%"; return <span className={p < 0 ? "text-red-600" : "text-ink-sub"}>{paren ? `(${s})` : s}</span>; }
 const statusLabel = (s: string | null) => (s === "confirmed" ? "確定" : s === "draft" ? "速報" : "未入力");
 
 export default function PlAllStores({ rows, month, isMas, fc }: { rows: PlRow[]; month: string; isMas: boolean; fc: boolean }) {
@@ -49,20 +49,20 @@ export default function PlAllStores({ rows, month, isMas, fc }: { rows: PlRow[];
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-bold text-white">PL 全店一覧</h1>
-        <Link href={`/pl?m=${monthShift(month, -1)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-white/20 bg-black/30 px-3 py-1 text-white">◀</Link>
-        <span className="font-bold text-white">{ymLabel(month)}</span>
-        <Link href={`/pl?m=${monthShift(month, 1)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-white/20 bg-black/30 px-3 py-1 text-white">▶</Link>
-        <Link href={`/pl/total?m=${month.slice(0, 7)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-white/20 bg-black/30 px-3 py-1 text-sm text-white">全店合計の帳票</Link>
-        {isMas && <Link href={`/pl?m=${month.slice(0, 7)}${fc ? "" : "&fc=1"}`} className={`rounded-full px-3 py-1 text-xs font-bold ${fc ? "bg-amber-400 text-black" : "border border-white/25 bg-white/10 text-white"}`}>FCを含める</Link>}
-        <button onClick={onImage} disabled={busy} className="ml-auto rounded-lg bg-white/15 px-3 py-1.5 text-sm font-bold text-white hover:bg-white/25 disabled:opacity-50">{busy ? "作成中…" : "画像にする"}</button>
+        <h1 className="dores-title-cream text-xl font-bold text-ink">PL 全店一覧</h1>
+        <Link href={`/pl?m=${monthShift(month, -1)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-line bg-surface px-3 py-1 text-ink">◀</Link>
+        <span className="font-bold text-ink">{ymLabel(month)}</span>
+        <Link href={`/pl?m=${monthShift(month, 1)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-line bg-surface px-3 py-1 text-ink">▶</Link>
+        <Link href={`/pl/total?m=${month.slice(0, 7)}${fc ? "&fc=1" : ""}`} className="rounded-lg border border-line bg-surface px-3 py-1 text-sm text-ink">全店合計の帳票</Link>
+        {isMas && <Link href={`/pl?m=${month.slice(0, 7)}${fc ? "" : "&fc=1"}`} className={`rounded-full px-3 py-1 text-xs font-bold ${fc ? "bg-accent text-white" : "border border-line bg-surface-soft text-white"}`}>FCを含める</Link>}
+        <button onClick={onImage} disabled={busy} className="ml-auto rounded-lg bg-[#F7E3CC] px-3 py-1.5 text-sm font-bold text-ink hover:bg-[#F7E3CC] disabled:opacity-50">{busy ? "作成中…" : "画像にする"}</button>
       </div>
 
-      <div ref={ref} className="overflow-x-auto rounded-lg bg-white p-4 text-black shadow-lg">
+      <div ref={ref} className="overflow-x-auto rounded-lg bg-white p-4 text-ink shadow-lg">
         <div className="mb-2 text-lg font-bold">PL 全店一覧 — {Number(month.slice(0, 4))}年{Number(month.slice(5, 7))}月</div>
         <table className="w-full min-w-[720px] border-collapse text-sm">
           <thead>
-            <tr className="border-b-2 border-neutral-300 text-xs text-neutral-600">
+            <tr className="border-b-2 border-neutral-300 text-xs text-ink-sub">
               <th className="sticky left-0 z-10 bg-white px-2 py-1.5 text-left">店舗</th>
               {th("sales", "売上")}<th className="px-2 py-1.5 text-right">前年比</th>
               {th("costRate", "原価率")}{th("laborRate", "人件費率")}{th("flRate", "FL率")}
@@ -83,10 +83,10 @@ export default function PlAllStores({ rows, month, isMas, fc }: { rows: PlRow[];
                     <td className="px-2 py-1.5 text-right tabular-nums"><Rate r={r.flRate} /></td>
                     <td className="px-2 py-1.5 text-right tabular-nums"><Amt n={r.op} /></td>
                     <td className="px-2 py-1.5 text-right text-xs tabular-nums"><Rate r={r.opRate} /></td>
-                    <td className="px-2 py-1.5 text-center text-xs"><span className={r.status === "confirmed" ? "text-neutral-600" : r.status === "draft" ? "text-amber-600" : "text-neutral-400"}>{statusLabel(r.status)}</span></td>
+                    <td className="px-2 py-1.5 text-center text-xs"><span className={r.status === "confirmed" ? "text-ink-sub" : r.status === "draft" ? "text-accent-strong" : "text-ink-sub"}>{statusLabel(r.status)}</span></td>
                   </tr>
                 ))}
-                <tr className="border-b border-neutral-200 text-xs font-bold text-neutral-600">
+                <tr className="border-b border-neutral-200 text-xs font-bold text-ink-sub">
                   <td className="sticky left-0 z-10 bg-white px-2 py-1">{g.name} 計</td>
                   <td className="px-2 py-1 text-right tabular-nums"><Amt n={st.sales} /></td><td />
                   <td className="px-2 py-1 text-right tabular-nums"><Rate r={st.costRate} /></td>
@@ -108,7 +108,7 @@ export default function PlAllStores({ rows, month, isMas, fc }: { rows: PlRow[];
             </tr>
           </tbody>
         </table>
-        {rows.length === 0 && <p className="py-4 text-center text-neutral-400">この月に見られる店のPLはありません。</p>}
+        {rows.length === 0 && <p className="py-4 text-center text-ink-sub">この月に見られる店のPLはありません。</p>}
       </div>
     </div>
   );

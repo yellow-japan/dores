@@ -17,7 +17,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
   const states = await featureStates(supabase);
   const { eventId } = await params;
   if (!widgetAvailable(states, "calendar")) {
-    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">予定を直す</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">この会社ではカレンダーはまだ使えません。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title-cream text-xl font-black text-ink">予定を直す</h1><p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">この会社ではカレンダーはまだ使えません。</p></div>;
   }
   const [options, detail, { data: tgs }] = await Promise.all([
     getTargetOptions(supabase),
@@ -25,10 +25,10 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
     supabase.from("calendar_targets").select("kind, ref_id, role_code, at_least").eq("event_id", eventId),
   ]);
   if (!options.canManage) {
-    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">予定を直す</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">予定を直せるのは本部だけです。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title-cream text-xl font-black text-ink">予定を直す</h1><p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">予定を直せるのは本部だけです。</p></div>;
   }
   if (!detail) {
-    return <div className="space-y-4"><h1 className="dores-title text-xl font-black text-white">予定を直す</h1><p className="rounded-xl bg-black/85 px-3 py-3 text-sm text-white/85">予定が見つかりません。</p></div>;
+    return <div className="space-y-4"><h1 className="dores-title-cream text-xl font-black text-ink">予定を直す</h1><p className="rounded-xl bg-surface px-3 py-3 text-sm text-ink">予定が見つかりません。</p></div>;
   }
   const ev = detail.ev;
   const initial: EventInitial = {
@@ -41,8 +41,8 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
   };
   return (
     <div className="space-y-4">
-      <Link href={`/calendar/${eventId}`} className="text-sm text-white/60 hover:text-white">← 予定にもどる</Link>
-      {ev.recur_freq !== "none" && <p className="rounded-lg bg-white/10 px-3 py-2 text-xs text-white/70">この予定は繰り返しです。繰り返しの決まり自体を変えるときは、作り直してください（ここでは中身と対象を直せます）。</p>}
+      <Link href={`/calendar/${eventId}`} className="text-sm text-ink-sub hover:text-ink">← 予定にもどる</Link>
+      {ev.recur_freq !== "none" && <p className="rounded-lg bg-surface-soft px-3 py-2 text-xs text-ink-sub">この予定は繰り返しです。繰り返しの決まり自体を変えるときは、作り直してください（ここでは中身と対象を直せます）。</p>}
       <EventCreateForm options={options} edit={initial} />
     </div>
   );

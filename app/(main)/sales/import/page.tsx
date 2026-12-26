@@ -12,7 +12,7 @@ function jstToday(): string {
 export default async function SalesImportPage({ searchParams }: { searchParams: Promise<{ ym?: string }> }) {
   const supabase = await createClient();
   if (!(await isMas(supabase))) {
-    return <div className="space-y-4"><h1 className={sc.h1}>売上の取り込み</h1><p className={sc.item + " text-sm text-white/80"}>これを使えるのは本部だけです。</p></div>;
+    return <div className="space-y-4"><h1 className={sc.h1}>売上の取り込み</h1><p className={sc.item + " text-sm text-ink"}>これを使えるのは本部だけです。</p></div>;
   }
 
   const sp = await searchParams;
@@ -44,7 +44,7 @@ export default async function SalesImportPage({ searchParams }: { searchParams: 
           <h2 className={sc.h2}>取り込みカレンダー</h2>
           <div className="flex items-center gap-2 text-sm">
             <Link href={`/sales/import?ym=${ymStr(prev)}`} className={sc.btnSub}>←</Link>
-            <span className="text-white/80">{y}年{m}月</span>
+            <span className="text-ink">{y}年{m}月</span>
             <Link href={`/sales/import?ym=${ymStr(next)}`} className={sc.btnSub}>→</Link>
           </div>
         </div>
@@ -54,24 +54,24 @@ export default async function SalesImportPage({ searchParams }: { searchParams: 
       {/* 取り込みの記録 */}
       <section className={sc.card + " space-y-2"}>
         <h2 className={sc.h2}>取り込みの記録</h2>
-        {logs.length === 0 ? <p className="text-sm text-white/55">まだ記録がありません。</p> : (
+        {logs.length === 0 ? <p className="text-sm text-ink-sub">まだ記録がありません。</p> : (
           <div className="space-y-1.5">
             {logs.map((l) => (
               <div key={l.id} className={`${sc.item} text-sm`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate text-white/85">{l.source_file}</span>
+                  <span className="min-w-0 truncate text-ink">{l.source_file}</span>
                   <span className={`shrink-0 font-bold ${STATUS_COLOR[l.status]}`}>{IMPORT_STATUS_LABEL[l.status]}</span>
                 </div>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-ink-sub">
                   {l.period_from ?? "日付不明"}{l.period_from !== l.period_to ? `〜${l.period_to ?? ""}` : ""}
                   ・{IMPORT_SOURCE_LABEL[l.source] ?? l.source}・取り込み {l.imported_count}店
                   {l.held_rows.length > 0 && <>・保留 {l.held_rows.length}店</>}
-                  {l.moved_to && <>・<span className={l.moved_to === "要確認" ? "text-amber-300/90" : l.moved_to === "移動できませんでした" ? "text-rose-300/90" : "text-white/55"}>{l.moved_to === "移動できませんでした" ? "移動できず" : `→${l.moved_to}`}</span></>}
+                  {l.moved_to && <>・<span className={l.moved_to === "要確認" ? "text-accent-strong" : l.moved_to === "移動できませんでした" ? "text-danger" : "text-ink-sub"}>{l.moved_to === "移動できませんでした" ? "移動できず" : `→${l.moved_to}`}</span></>}
                 </p>
                 {l.held_rows.length > 0 && (
-                  <p className="mt-0.5 text-xs text-amber-300/90">知らない店名：{l.held_rows.map((h) => h.name).join("、")}（対応表で決めてください）</p>
+                  <p className="mt-0.5 text-xs text-accent-strong">知らない店名：{l.held_rows.map((h) => h.name).join("、")}（対応表で決めてください）</p>
                 )}
-                {l.note && l.status !== "success" && <p className="mt-0.5 text-xs text-white/60">{l.note}</p>}
+                {l.note && l.status !== "success" && <p className="mt-0.5 text-xs text-ink-sub">{l.note}</p>}
               </div>
             ))}
           </div>
