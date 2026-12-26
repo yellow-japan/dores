@@ -26,6 +26,7 @@ export default async function RecruitingPage() {
         <div className="flex gap-2">
           <Link href="/recruiting/interviewers" className={rc.btnSub}>面接官</Link>
           <Link href="/recruiting/stats" className={rc.btnSub}>分析</Link>
+          {options.isMas && <Link href="/recruiting/nicknames" className={rc.btnSub}>本名のままの人</Link>}
         </div>
       </div>
 

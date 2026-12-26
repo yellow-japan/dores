@@ -56,7 +56,7 @@ export default function ApplicationList({ apps }: { apps: ApplicationRow[] }) {
             <li key={a.id}>
               <Link href={`/recruiting/${a.id}`} className={`flex items-center justify-between ${rc.item} transition hover:bg-amber-100/80`}>
                 <div className="min-w-0">
-                  <p className={`truncate text-[15px] ${rc.title}`}>{a.applicant_name ?? "（氏名なし）"}</p>
+                  <p className={`truncate text-[15px] ${rc.title}`}>{a.applicant_name ?? "（氏名なし）"}{a.status === "hired" && a.hired_name && <span className="ml-1 text-xs font-bold text-emerald-800">→ {a.hired_name}{a.hired_code ? `（${a.hired_code}）` : ""}</span>}</p>
                   <p className="truncate text-xs text-black/60">{Number(a.interview_on.slice(5, 7))}/{Number(a.interview_on.slice(8, 10))}{a.store_name ? ` ・ ${a.store_name}` : ""}{a.source_name ? ` ・ ${a.source_name}` : ""}</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${a.status === "hired" ? "bg-emerald-600 text-white" : a.status === "rejected" ? "bg-black/15 text-black/70" : "bg-black text-white"}`}>

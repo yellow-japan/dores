@@ -14,14 +14,19 @@ export type ApplicationRow = {
   interview_on: string;
   decided_by_name: string | null;
   decided_at: string | null;
+  hired_name: string | null; // 採用したあとの名簿の名前（ニックネーム）
+  hired_code: string | null; // YA番号
 };
 
 type RawApp = {
   id: string; applicant_name: string | null; status: AppStatus; interview_on: string; decided_at: string | null;
   stores: { name: string } | null; recruit_sources: { name: string } | null; decider: { display_name: string } | null;
+  hired_nickname: string | null; hired: { display_name: string; employee_code: string } | null;
 };
 
-const APP_SELECT = "id, applicant_name, status, interview_on, decided_at, stores(name), recruit_sources(name), decider:decided_by(display_name)";
+const APP_SELECT = "id, applicant_name, status, interview_on, decided_at, hired_nickname, stores(name), recruit_sources(name), decider:decided_by(display_name), hired:hired_person_id(display_name, employee_code)";
+// 採用したあとの名前：名簿が見えればその名前と番号、見えなければ採用のときのニックネーム
+const hiredOf = (a: RawApp) => ({ hired_name: a.hired?.display_name ?? a.hired_nickname ?? null, hired_code: a.hired?.employee_code ?? null });
 
 export async function isRecruiter(supabase: SupabaseClient): Promise<boolean> {
   const { data } = await supabase.rpc("is_recruiter");
@@ -32,7 +37,7 @@ export async function getApplications(supabase: SupabaseClient): Promise<Applica
   const { data } = await supabase.from("applications").select(APP_SELECT).order("interview_on", { ascending: false });
   return ((data ?? []) as unknown as RawApp[]).map((a) => ({
     id: a.id, applicant_name: a.applicant_name, store_name: a.stores?.name ?? null, source_name: a.recruit_sources?.name ?? null,
-    status: a.status, interview_on: a.interview_on, decided_by_name: a.decider?.display_name ?? null, decided_at: a.decided_at,
+    status: a.status, interview_on: a.interview_on, decided_by_name: a.decider?.display_name ?? null, decided_at: a.decided_at, ...hiredOf(a),
   }));
 }
 
@@ -60,7 +65,7 @@ export async function getApplicationDetail(supabase: SupabaseClient, id: string)
   return {
     row: {
       id: a.id, applicant_name: a.applicant_name, store_name: a.stores?.name ?? null, source_name: a.recruit_sources?.name ?? null,
-      status: a.status, interview_on: a.interview_on, decided_by_name: a.decider?.display_name ?? null, decided_at: a.decided_at,
+      status: a.status, interview_on: a.interview_on, decided_by_name: a.decider?.display_name ?? null, decided_at: a.decided_at, ...hiredOf(a),
     },
     hiredPersonId: a.hired_person_id,
     priv: pj,

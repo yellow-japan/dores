@@ -45,7 +45,7 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
 
       <section className={`space-y-3 ${rc.cardLg}`}>
         <div className="flex items-center justify-between gap-2">
-          <h1 className={rc.h1}>{row.applicant_name ?? "（氏名なし）"}</h1>
+          <h1 className={rc.h1}>{row.applicant_name ?? "（氏名なし）"}{row.status === "hired" && row.hired_name && <span className="ml-2 text-sm font-bold text-emerald-800">→ {row.hired_name}{row.hired_code ? `（${row.hired_code}）` : ""}</span>}</h1>
           <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${row.status === "hired" ? "bg-emerald-600 text-white" : row.status === "rejected" ? "bg-black/15 text-black/70" : "bg-black text-white"}`}>{APP_STATUS_LABEL[row.status]}</span>
         </div>
         <dl className="space-y-1.5 text-sm">
@@ -83,7 +83,8 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
       {/* 面接メモ（採用部・本部が打ち込む） */}
       {notes && <InterviewNotes applicationId={id} initial={notes} />}
 
-      <ApplicantDecision applicationId={id} status={row.status} hiredPersonId={hiredPersonId} interviewers={interviewers} currentInterviewerId={currentInterviewerId} />
+      <ApplicantDecision applicationId={id} status={row.status} hiredPersonId={hiredPersonId} hiredName={row.hired_name} hiredCode={row.hired_code}
+        storeName={row.store_name} interviewers={interviewers} currentInterviewerId={currentInterviewerId} />
     </div>
   );
 }
