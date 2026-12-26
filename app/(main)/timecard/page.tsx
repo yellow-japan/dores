@@ -34,13 +34,16 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
   const date = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : jstDate();
   const monthStart = date.slice(0, 7) + "-01";
 
-  const [{ data: devs }, { data: asg }, { data: shifts }, { data: days }, { data: closed }] = await Promise.all([
+  const [{ data: devs }, { data: asg }, { data: shifts }, { data: days }, { data: closed }, { data: offs }, { data: isMas }] = await Promise.all([
     supabase.from("timecard_devices").select("id, label, last_used_at, revoked_at").eq("store_id", storeId).order("created_at"),
     supabase.from("assignments").select("person_id, people(display_name)").eq("store_id", storeId).is("end_on", null),
     supabase.from("shifts").select("person_id, name, segments").eq("store_id", storeId).eq("business_date", date),
     supabase.from("timecard_days").select("person_id, in_at, out_at, work_min, break_min, night_min").eq("store_id", storeId).eq("business_date", date),
     supabase.from("timecard_month_close").select("month").eq("store_id", storeId).eq("month", monthStart).maybeSingle(),
+    supabase.from("timecard_punches").select("person_id").eq("store_id", storeId).eq("business_date", date).eq("offline", true).eq("voided", false),
+    supabase.rpc("is_mas"),
   ]);
+  const offline = new Set(((offs ?? []) as { person_id: string }[]).map((o) => o.person_id));
 
   const name = new Map<string, string>();
   for (const a of (asg ?? []) as unknown as { person_id: string; people: { display_name: string } | null }[]) name.set(a.person_id, a.people?.display_name ?? "（名前なし）");
@@ -56,7 +59,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
   const ids = new Set<string>([...name.keys(), ...shiftBy.keys(), ...dayBy.keys()]);
   const rows: TRow[] = [...ids].map((pid) => ({
     personId: pid, name: name.get(pid) ?? "（名前なし）",
-    shift: shiftBy.get(pid) ?? null, day: dayBy.get(pid) ?? null,
+    shift: shiftBy.get(pid) ?? null, day: dayBy.get(pid) ?? null, offline: offline.has(pid),
   })).sort((a, b) => a.name.localeCompare(b.name, "ja"));
 
   const devices: TDevice[] = ((devs ?? []) as { id: string; label: string; last_used_at: string | null; revoked_at: string | null }[])
@@ -67,7 +70,9 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/store" className="text-sm text-white/60">‹ 店舗</Link>
         <h1 className="text-xl font-bold text-white">タイムカード（{store.name}）</h1>
-        <Link href={`/shift/settings?s=${storeId}`} className="ml-auto rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">店の設定</Link>
+        <Link href={`/timecard/review?s=${storeId}`} className="ml-auto rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-bold text-black">確かめること</Link>
+        {isMas === true && <Link href="/timecard/fixes" className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">直した記録（本部）</Link>}
+        <Link href={`/shift/settings?s=${storeId}`} className="rounded-lg border border-white/20 px-2.5 py-1 text-xs text-white/85">店の設定</Link>
       </div>
       {stores.length > 1 && (
         <div className="mt-2 flex flex-wrap gap-1.5">

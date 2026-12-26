@@ -7,6 +7,7 @@ export type TRow = {
   personId: string; name: string;
   shift: { start: number; end: number } | null;
   day: { in_at: string | null; out_at: string | null; work_min: number; break_min: number; night_min: number } | null;
+  offline?: boolean; // Wi‑Fi が切れていたときの打刻がある
 };
 export type TDevice = { id: string; label: string; lastUsed: string | null; revoked: boolean };
 
@@ -32,7 +33,7 @@ export default function TimecardManage(props: { storeId: string; date: string; m
     setBusy("");
     if (r.ok && r.token) { setNewToken(r.token); setLabel(""); router.refresh(); } else setMsg(r.error ?? "登録できませんでした");
   }
-  function useOnThisDevice(token: string) {
+  function openOnThisDevice(token: string) {
     try { localStorage.setItem("dores_timecard_token", token); } catch { /* ignore */ }
     window.open("/timecard/kiosk", "_blank");
   }
@@ -73,6 +74,7 @@ export default function TimecardManage(props: { storeId: string; date: string; m
     if (r.shift && r.day?.in_at && jstMin(r.day.in_at) > r.shift.start + 5) out.push({ text: "遅刻", cls: "bg-amber-500/25 text-amber-200" });
     if (r.shift && r.day?.out_at && jstMin(r.day.out_at) < r.shift.end - 5) out.push({ text: "早退", cls: "bg-sky-500/25 text-sky-200" });
     if (r.day?.in_at && !r.day?.out_at) out.push({ text: "退勤おし忘れ", cls: "bg-rose-500/25 text-rose-200" });
+    if (r.offline) out.push({ text: "オフライン", cls: "bg-orange-400/25 text-orange-100" });
     return out;
   }
 
@@ -101,7 +103,7 @@ export default function TimecardManage(props: { storeId: string; date: string; m
             <p className="text-xs text-amber-100">端末の鍵を発行しました（1回だけ表示）。このiPadで使うなら下のボタン、ほかのiPadなら鍵をコピーして貼り付け。</p>
             <p className="mt-1 break-all rounded bg-black/40 px-2 py-1 font-mono text-[11px] text-white/80">{newToken}</p>
             <div className="mt-1 flex gap-2">
-              <button onClick={() => useOnThisDevice(newToken)} className="rounded bg-amber-400 px-2 py-1 text-xs font-bold text-black">このiPadを打刻画面にする</button>
+              <button onClick={() => openOnThisDevice(newToken)} className="rounded bg-amber-400 px-2 py-1 text-xs font-bold text-black">このiPadを打刻画面にする</button>
               <button onClick={() => navigator.clipboard?.writeText(newToken)} className="rounded border border-white/20 px-2 py-1 text-xs text-white/80">鍵をコピー</button>
             </div>
           </div>

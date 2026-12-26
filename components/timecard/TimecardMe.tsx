@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { setMyPin } from "@/app/(main)/timecard/actions";
 
 export type MyDay = { business_date: string; in_at: string | null; out_at: string | null; work_min: number; break_min: number };
@@ -27,6 +28,7 @@ export default function TimecardMe({ days }: { days: MyDay[] }) {
         </div>
         {msg && <p className="mt-1 text-xs text-white/70">{msg}</p>}
       </div>
+      <Link href="/timecard/me" className="inline-block rounded-lg border border-amber-300/50 px-3 py-1.5 text-sm font-bold text-amber-200">自分の打刻・直してください ›</Link>
       {days.length > 0 && (
         <div>
           <p className="mb-1 text-xs font-bold text-white/70">最近の打刻</p>

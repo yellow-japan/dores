@@ -52,7 +52,7 @@ ok('端末の鍵で名簿が取れる', roster.some(r => r.person_id === BAITO.p
 const r1 = await one(`select timecard_punch($1,$2,'4321','in') j`, [token, BAITO.p])
 ok('正しい暗証番号で打刻できる', r1.j.ok === true && r1.j.name === 'バイトA')
 // 暗証番号ちがい
-let bad = false; try { await one(`select timecard_punch($1,$2,'0000','out') j`, [token, BAITO.p]) } catch { bad = true }
+let bad = false; try { const w = await one(`select timecard_punch($1,$2,'0000','out') j`, [token, BAITO.p]); bad = w.j.ok === false } catch { bad = true }
 ok('暗証番号ちがいは打刻できない', bad)
 // 端末を取り消すと打刻できない
 await role('authenticated'); await claims(MAS.u)
